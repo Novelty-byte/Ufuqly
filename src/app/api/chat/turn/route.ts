@@ -21,8 +21,10 @@ export async function POST(request: Request) {
   let boardData;
   try {
     boardData = await loadBoardData(db);
-  } catch {
-    return Response.json({ error: "unavailable" }, { status: 503 });
+  } catch (e) {
+    // The code (e.g. a PostgREST error code) holds no secrets; the full message goes to the server log.
+    console.error("chat turn: board data unavailable:", (e as Error).message);
+    return Response.json({ error: "unavailable", code: (e as { code?: string }).code ?? "network" }, { status: 503 });
   }
   const reply = await handleTurn(
     body,
