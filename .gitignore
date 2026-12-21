@@ -1,11 +1,35 @@
 # secrets: never commit
 .env*.local
 .env
-
-# deps and builds
-node_modules/
-.next/
-out/
+.env*
+!.env.example
 
 # private seed data (the full records stay out of the public repo)
 supabase/seed/private/
+
+# dependencies
+/node_modules
+/.pnp
+.pnp.*
+
+# testing
+/coverage
+/test-results/
+/playwright-report/
+
+# next.js
+/.next/
+/out/
+/build
+
+# misc
+.DS_Store
+*.pem
+npm-debug.log*
+
+# vercel
+.vercel
+
+# typescript
+*.tsbuildinfo
+next-env.d.ts
