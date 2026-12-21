@@ -38,8 +38,8 @@ let cache: { at: number; data: BoardData } | null = null;
 /** Boards and their result history, cached for 10 minutes per server instance. */
 export async function loadBoardData(db: SupabaseClient, now = Date.now()): Promise<BoardData> {
   if (cache && now - cache.at < CACHE_MS) return cache.data;
-  const { data, error } = await db.from("board_result_history").select("board, region, exam, year, student_group, status, exam_end, result_date");
-  if (error) throw Object.assign(new Error(`board_result_history: ${error.message}`), { code: error.code || "query" });
+  const { data, error, status } = await db.from("board_result_history").select("board, region, exam, year, student_group, status, exam_end, result_date");
+  if (error) throw Object.assign(new Error(`board_result_history: ${error.message}`), { code: error.code || `http_${status}` });
   const rows = z.array(historyRow).parse(data);
   const history = new Map<string, BoardResultRow[]>();
   const regions = new Map<string, string>();
