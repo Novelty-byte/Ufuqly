@@ -1,6 +1,6 @@
 // The reply-check cases of UFUQLY_BUILD_NOTES.md section 5. Records are made-up fixtures.
 import { describe, expect, it } from "vitest";
-import { keepRecordIds, type ChatRecord, type ScholarshipRecord } from "./records";
+import { keepRecordIds, lookupQuery, type ChatRecord, type ScholarshipRecord } from "./records";
 import { checkReply } from "./reply-check";
 import { formatRecord, templateReply, type ReplyContext } from "./reply";
 
@@ -112,6 +112,10 @@ describe("reply check: the section 5 cases", () => {
     expect(failures("The Fixture Beta Grant deadline is 15 March 2027.", ctx)).toContain("varies_date");
     expect(failures("For Fixture Beta, each university sets its own deadline. Fixture Alpha closes on 15 March 2027.", ctx)).toEqual([]);
     expect(failures("The deadline is 15 March 2027.", context({}, [beta]))).toEqual(expect.arrayContaining(["varies_date"]));
+  });
+
+  it("looks records up by the question's own words, not common ones", () => {
+    expect(lookupQuery("What is the Turkey scholarship deadline?")).toBe("turkey deadline turkiye");
   });
 
   it("rejects an empty reply", () => {

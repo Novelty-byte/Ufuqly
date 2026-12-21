@@ -116,7 +116,7 @@ describe("side questions", () => {
     const d = deps(question, { reply: "Fixture Alpha Scholarship covers tuition.", record_ids: ["fixture-1"] });
     const first = await runTurn(started, text("tell me about fixture alpha"), d, opts);
     const second = await runTurn(first.state, text("what does it cover"), d, opts);
-    expect(d.lookups).toEqual(["tell me about fixture alpha", "what does it cover", "tell me about fixture alpha"]);
+    expect(d.lookups).toEqual(["fixture alpha", "cover", "fixture alpha"]);
     expect(second.records.map((x) => x.id)).toEqual(["fixture-1"]);
   });
 

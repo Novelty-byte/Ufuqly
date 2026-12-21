@@ -52,9 +52,16 @@ export type ChatRecord = ScholarshipRecord | CompetitionRecord;
 // "Turkey" in a question should find "Türkiye" in a record's name.
 const QUERY_ALIASES: Readonly<Record<string, string>> = { turkey: "turkiye" };
 
+// Words that never name a programme ("the" would match "The University of ...").
+const STOPWORDS = new Set(
+  "the and for are any can how what when where which who why about does did with from this that there have has get its you your me my tell know give need want apply last date much many also other more info information please will would should could okay thanks plz pls kya hai".split(
+    " ",
+  ),
+);
+
 /** A question's words, normalized like `match_key`, for the name lookup. */
 export function lookupQuery(message: string): string {
-  const words = normalizeKeyPart(message).split(" ").filter(Boolean);
+  const words = normalizeKeyPart(message).split(" ").filter((w) => w.length >= 3 && !STOPWORDS.has(w));
   const aliases = words.flatMap((w) => (QUERY_ALIASES[w] ? [QUERY_ALIASES[w]] : []));
   return [...new Set([...words, ...aliases])].join(" ").slice(0, 300);
 }
