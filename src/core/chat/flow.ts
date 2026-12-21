@@ -1,0 +1,307 @@
+// The chat's six modules and the next-question picker (UFUQLY_BUILD_NOTES.md section 5, step 1, and the
+// plan doc's module table). The modules are code's checklist of facts still needed, not screens: the
+// student can answer anything at any time, and code always picks the next question, so the flow can't
+// break or wander.
+import { messages } from "@/messages/en";
+import { yearOf } from "../dates";
+import { isALevelBoard, type ResultClockKind } from "../result-clock";
+import { STUDENT_GROUPS, type IsoDate } from "../types";
+import { POPULAR_COUNTRIES, countryName } from "./countries";
+import {
+  BUDGET_BAND_IDS,
+  CHAT_STAGES,
+  FACT_IDS,
+  FIELD_KEYS,
+  MAX_COUNTRIES,
+  OTHER_BOARD,
+  RESULT_MONTHS_AHEAD,
+  asksCitizenship,
+  checkFacts,
+  describeFact,
+  isBudgetBand,
+  isGroup,
+  isStage,
+  requiredBasis,
+  type FactId,
+  type Facts,
+  type RawFacts,
+  type Refusal,
+} from "./facts";
+import { formatShortMonth } from "./format";
+
+const t = messages.chat;
+
+export const MODULES = [
+  { id: "about_you", questions: ["intro", "birthYear", "citizenship"] },
+  { id: "school", questions: ["board", "group", "stage", "resultMonth"] },
+  { id: "marks", questions: ["marks"] },
+  { id: "goals", questions: ["countries", "fields"] },
+  { id: "money_tests", questions: ["budget", "english", "sat"] },
+  { id: "summary", questions: ["summary"] },
+] as const;
+
+export type QuestionId = (typeof MODULES)[number]["questions"][number];
+export const QUESTION_IDS = MODULES.flatMap((m) => [...m.questions]) as QuestionId[];
+
+/** The question that asks each fact. */
+export const QUESTION_FOR: Record<FactId, QuestionId> = {
+  birthYear: "birthYear",
+  isPakistani: "citizenship",
+  board: "board",
+  group: "group",
+  stage: "stage",
+  resultMonth: "resultMonth",
+  marks: "marks",
+  countries: "countries",
+  fields: "fields",
+  budget: "budget",
+  english: "english",
+  sat: "sat",
+};
+
+export type FlowContext = {
+  /** Messages the student has sent so far: the open first question is answered by the first one. */
+  turns: number;
+  /** The Result Clock's kind for her board and stage; "needs_month" means the board has no usable dates. */
+  clockKind: ResultClockKind | null;
+};
+
+function needed(q: QuestionId, facts: Facts, ctx: FlowContext): boolean {
+  switch (q) {
+    case "intro":
+      return ctx.turns === 0;
+    case "citizenship":
+      return asksCitizenship(facts.board);
+    case "resultMonth":
+      return facts.stage !== undefined && facts.stage !== "finished" && (facts.board === OTHER_BOARD || ctx.clockKind === "needs_month");
+    case "sat":
+      // The SAT matters for US colleges only.
+      return facts.countries !== undefined && (facts.countries.length === 0 || facts.countries.includes("US"));
+    default:
+      return true;
+  }
+}
+
+/** Marks count once they fit her stage and board (Part I % for Class 12, grades for A-levels). */
+export function marksDone(facts: Facts): boolean {
+  const m = facts.marks;
+  if (!m) return false;
+  if (m.unknown) return true;
+  const basis = requiredBasis(facts);
+  if (basis === null) return false;
+  if (basis === "grades" || facts.board === OTHER_BOARD) return m.pct !== null || m.grades !== null;
+  return m.pct !== null && m.grades === null && (m.basis === null || m.basis === basis);
+}
+
+function answered(q: QuestionId, facts: Facts): boolean {
+  switch (q) {
+    case "intro":
+    case "summary":
+      return false;
+    case "birthYear":
+      return facts.birthYear !== undefined;
+    case "citizenship":
+      return facts.isPakistani !== undefined;
+    case "marks":
+      return marksDone(facts);
+    default:
+      return facts[q] !== undefined;
+  }
+}
+
+/** The first question still needed, module by module. A fact the student tapped to fix comes first. */
+export function nextQuestion(facts: Facts, ctx: FlowContext, focus: FactId | null = null): QuestionId {
+  if (focus) return QUESTION_FOR[focus];
+  for (const module of MODULES) {
+    for (const q of module.questions) {
+      if (needed(q, facts, ctx) && !answered(q, facts)) return q;
+    }
+  }
+  return "summary";
+}
+
+export type Chip = { value: string; label: string; group?: string };
+export type QuestionView = { id: QuestionId; text: string; chips: Chip[]; multi: boolean; max?: number };
+export type BoardOption = { name: string; region: string };
+export type ViewContext = FlowContext & { boards: readonly BoardOption[]; today: IsoDate };
+
+function months(today: IsoDate): string[] {
+  const start = yearOf(today) * 12 + Number(today.slice(5, 7)) - 1;
+  return Array.from({ length: RESULT_MONTHS_AHEAD + 1 }, (_, i) => {
+    const index = start + i;
+    return `${Math.floor(index / 12)}-${String((index % 12) + 1).padStart(2, "0")}`;
+  });
+}
+
+function marksText(facts: Facts): string {
+  const basis = requiredBasis(facts);
+  if (basis === "grades") {
+    return facts.stage === "class_11" ? t.questions.marks.gradesClass11 : facts.stage === "class_12" ? t.questions.marks.gradesClass12 : t.questions.marks.gradesFinished;
+  }
+  if (facts.board === OTHER_BOARD) return t.questions.marks.other;
+  return t.questions.marks[basis ?? "part1"];
+}
+
+/** The question's words and its tap chips. Chips are always shown beside the text box. */
+export function questionView(q: QuestionId, facts: Facts, ctx: ViewContext): QuestionView {
+  const aLevel = isALevelBoard(facts.board ?? null);
+  const view = (text: string, chips: Chip[], extra: Partial<QuestionView> = {}): QuestionView => ({ id: q, text, chips, multi: false, ...extra });
+  switch (q) {
+    case "intro":
+      return view(t.questions.intro, [{ value: "step_by_step", label: t.chips.stepByStep }]);
+    case "birthYear": {
+      const y = yearOf(ctx.today);
+      const years = [19, 18, 17, 16, 15].map((age) => String(y - age));
+      return view(t.questions.birthYear, [...years.map((v) => ({ value: v, label: v })), { value: "prefer_not", label: t.chips.preferNot }]);
+    }
+    case "citizenship":
+      return view(t.questions.citizenship, [
+        { value: "yes", label: t.chips.yes },
+        { value: "no", label: t.chips.no },
+      ]);
+    case "board":
+      return view(t.questions.board, [
+        ...ctx.boards.map((b) => ({ value: b.name, label: b.name, group: b.region })),
+        { value: OTHER_BOARD, label: t.chips.otherBoard },
+      ]);
+    case "group":
+      return view(aLevel ? t.questions.groupALevel : t.questions.group, STUDENT_GROUPS.map((g) => ({ value: g, label: t.groups[g] })));
+    case "stage":
+      return view(t.questions.stage, CHAT_STAGES.map((s) => ({ value: s, label: (aLevel ? t.stagesALevel : t.stages)[s] })));
+    case "resultMonth":
+      return view(t.questions.resultMonth, months(ctx.today).map((m) => ({ value: m, label: formatShortMonth(m) })));
+    case "marks":
+      return view(marksText(facts), [{ value: "dont_know", label: t.chips.dontKnow }]);
+    case "countries":
+      return view(
+        t.questions.countries,
+        [...POPULAR_COUNTRIES.map((c) => ({ value: c, label: countryName(c) })), { value: "anywhere", label: t.chips.anywhere }],
+        { multi: true, max: MAX_COUNTRIES },
+      );
+    case "fields":
+      return view(t.questions.fields, [...FIELD_KEYS.map((f) => ({ value: f, label: t.fields[f] })), { value: "not_sure", label: t.chips.notSure }], {
+        multi: true,
+      });
+    case "budget":
+      return view(t.questions.budget, BUDGET_BAND_IDS.map((b) => ({ value: b, label: t.budget[b] })));
+    case "english":
+      return view(t.questions.english, [
+        { value: "not_yet", label: t.chips.notYet },
+        ...[6, 6.5, 7, 7.5].map((s) => ({ value: `ielts:${s}`, label: t.chips.ielts(s) })),
+      ]);
+    case "sat":
+      return view(t.questions.sat, [{ value: "not_yet", label: t.chips.notYet }]);
+    case "summary":
+      return view(t.questions.summary, [
+        { value: "looks_right", label: t.chips.looksRight },
+        ...summaryItems(facts, ctx).map((item) => ({ value: `fix:${item.fact}`, label: `${item.label}: ${item.value}` })),
+      ]);
+  }
+}
+
+export function reasonText(r: Refusal): string {
+  switch (r.reason) {
+    case "marks_over_100":
+      return t.reasons.marksOver100;
+    case "marks_negative":
+      return t.reasons.marksNegative;
+    case "marks_over_total":
+      return t.reasons.marksOverTotal;
+    case "marks_need_percent":
+      return t.reasons.marksNeedPercent;
+    case "grades_invalid":
+      return t.reasons.gradesInvalid;
+    case "birth_year":
+      return t.reasons.birthYear;
+    case "result_month":
+      return t.reasons.resultMonth;
+    case "countries_max":
+      return t.reasons.countriesMax;
+    case "score_range":
+      return t.reasons.score[r.test ?? "ielts"];
+  }
+}
+
+/** A refused value is asked again with its reason: "Marks are out of 100. Did you mean 74%?" */
+export function reAskView(refusal: Refusal, facts: Facts, ctx: ViewContext): QuestionView {
+  const base = questionView(QUESTION_FOR[refusal.fact], facts, ctx);
+  const reason = reasonText(refusal);
+  if (refusal.reason === "marks_over_100" && refusal.suggestion !== undefined) {
+    const s = refusal.suggestion;
+    return { ...base, text: `${reason} ${t.questions.suggestMarks(s)}`, chips: [{ value: `pct:${s}`, label: `${s}%` }, ...base.chips] };
+  }
+  if (refusal.reason === "countries_max") return { ...base, text: `${reason} ${t.questions.countriesMax}` };
+  return { ...base, text: `${reason} ${base.text}` };
+}
+
+export type SummaryItem = { fact: FactId; label: string; value: string };
+
+/** The summary card: every known fact that applies to her, each one a chip she can tap to fix. */
+export function summaryItems(facts: Facts, ctx: FlowContext): SummaryItem[] {
+  return FACT_IDS.flatMap((fact) => {
+    if (!needed(QUESTION_FOR[fact], facts, ctx)) return [];
+    const value = describeFact(fact, facts);
+    return value === null ? [] : [{ fact, label: t.summaryLabels[fact], value }];
+  });
+}
+
+export type ChipResult = {
+  /** False when the chip doesn't belong to this question: it is treated like an unclear message. */
+  valid: boolean;
+  accepted: Partial<Facts>;
+  refused: Refusal[];
+  /** The chip's own words, kept in the chat history. */
+  label: string;
+  complete?: boolean;
+  fix?: FactId;
+};
+
+/** A tapped chip sets its fact directly, through the same checks as a typed answer (no Gemini call). */
+export function applyChip(q: QuestionId, value: string | readonly string[], facts: Facts, ctx: ViewContext): ChipResult {
+  const values = typeof value === "string" ? [value] : [...value];
+  const one = values[0] ?? "";
+  const chips = questionView(q, facts, ctx).chips;
+  const label = values.map((v) => chips.find((c) => c.value === v)?.label ?? v).join(", ");
+  const ok = (accepted: Partial<Facts>, extra: Partial<ChipResult> = {}): ChipResult => ({ valid: true, accepted, refused: [], label, ...extra });
+  const invalid: ChipResult = { valid: false, accepted: {}, refused: [], label };
+  const fromRaw = (raw: RawFacts): ChipResult => {
+    const check = checkFacts(raw, { boards: ctx.boards.map((b) => b.name), today: ctx.today, facts });
+    return Object.keys(check.accepted).length === 0 && check.refused.length === 0 ? invalid : { valid: true, ...check, label };
+  };
+
+  switch (q) {
+    case "intro":
+      return one === "step_by_step" ? ok({}) : invalid;
+    case "birthYear":
+      return one === "prefer_not" ? ok({ birthYear: null }) : /^\d{4}$/.test(one) ? fromRaw({ birth_year: Number(one) }) : invalid;
+    case "citizenship":
+      return one === "yes" ? ok({ isPakistani: true }) : one === "no" ? ok({ isPakistani: false }) : invalid;
+    case "board":
+      return one === OTHER_BOARD || ctx.boards.some((b) => b.name === one) ? ok({ board: one }) : invalid;
+    case "group":
+      return isGroup(one) ? ok({ group: one }) : invalid;
+    case "stage":
+      return isStage(one) ? ok({ stage: one }) : invalid;
+    case "resultMonth":
+      return fromRaw({ result_month: one });
+    case "marks":
+      if (one === "dont_know") return ok({ marks: { basis: requiredBasis(facts), pct: null, grades: null, unknown: true } });
+      return /^pct:\d+(\.\d+)?$/.test(one) ? fromRaw({ marks_percent: Number(one.slice(4)) }) : invalid;
+    case "countries":
+      return values.includes("anywhere") ? ok({ countries: [] }) : fromRaw({ countries: values });
+    case "fields":
+      return values.includes("not_sure") ? ok({ fields: [] }) : fromRaw({ fields: values });
+    case "budget":
+      return isBudgetBand(one) ? ok({ budget: one }) : invalid;
+    case "english":
+      if (one === "not_yet") return ok({ english: null });
+      return /^ielts:\d(\.5)?$/.test(one) ? fromRaw({ ielts: Number(one.slice(6)) }) : invalid;
+    case "sat":
+      return one === "not_yet" ? ok({ sat: null }) : invalid;
+    case "summary": {
+      if (one === "looks_right") return ok({}, { complete: true });
+      const fact = one.startsWith("fix:") ? (one.slice(4) as FactId) : null;
+      return fact && (FACT_IDS as readonly string[]).includes(fact) ? ok({}, { fix: fact }) : invalid;
+    }
+  }
+}
