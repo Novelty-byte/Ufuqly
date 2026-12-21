@@ -148,6 +148,13 @@ describe("other turns", () => {
     expect(r.trace).toMatchObject({ call2: "skipped", refused: ["marks_over_100"] });
   });
 
+  it("still asks a refused value again when call 1 has low confidence", async () => {
+    const state: ChatState = { ...started, facts: { birthYear: 2008, board: "Test Board", group: "ics", stage: "class_12" } };
+    const r = await runTurn(state, text("ielts 12"), deps({ confidence: "low", facts: { ielts: 12 } }), opts);
+    expect(r.trace.refused).toEqual(["score_range"]);
+    expect(r.question?.text).toMatch(/^IELTS scores go from 0 to 9/);
+  });
+
   it("treats low confidence and answers with nothing usable as unclear: chips for the same question", async () => {
     const low = await runTurn(started, text("idk"), deps({ confidence: "low", facts: { board: "Test Board" } }), opts);
     expect(low.reply).toBe("No problem. Pick an option below, or type it in your own words.");

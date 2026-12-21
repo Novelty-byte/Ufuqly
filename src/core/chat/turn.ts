@@ -190,9 +190,18 @@ export async function runTurn(previous: ChatState | null, input: TurnInput, deps
   }
   trace.call1 = "ok";
 
-  let kind: TurnKind = call1.value.confidence === "low" ? "unclear" : call1.value.kind;
+  let kind: TurnKind = call1.value.kind;
   const usesFacts = kind === "answer" || kind === "correction" || kind === "question";
-  const check: FactCheck = usesFacts ? checkFacts(call1.value.facts, { boards: boardNames, today, facts: state.facts }) : { accepted: {}, refused: [] };
+  let check: FactCheck = usesFacts ? checkFacts(call1.value.facts, { boards: boardNames, today, facts: state.facts }) : { accepted: {}, refused: [] };
+  if (call1.value.confidence === "low") {
+    // Low confidence: nothing is stored. A value that was only refused is still asked again with its reason.
+    const onlyRefused = Object.keys(check.accepted).length === 0 && check.refused.length > 0;
+    if (onlyRefused) kind = "answer";
+    else {
+      kind = "unclear";
+      check = { accepted: {}, refused: [] };
+    }
+  }
   if ((kind === "answer" || kind === "correction") && Object.keys(check.accepted).length === 0 && check.refused.length === 0) kind = "unclear";
   const s = await settle(check, state.focus);
   const steerBack = kind === "question" && state.sideRun >= SIDE_RUN_LIMIT;

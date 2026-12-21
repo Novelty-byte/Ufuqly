@@ -24,6 +24,7 @@ describe("marks", () => {
   it("turns marks out of a total into a percentage, and refuses more than the total", () => {
     expect(check({ marks_obtained: 950, marks_total: 1100, marks_exam: "matric" }).accepted.marks).toEqual({ basis: "matric", pct: 86.36, grades: null, unknown: false });
     expect(check({ marks_obtained: 600, marks_total: 550 }, class12).refused[0].reason).toBe("marks_over_total");
+    expect(check({ marks_obtained: 82 }, class12).accepted.marks?.pct).toBe(82);
   });
 
   it("converts A-level grades with the IBCC table, and refuses grades from a Pakistani board", () => {

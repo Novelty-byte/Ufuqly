@@ -234,13 +234,15 @@ function checkMarks(raw: RawFacts, facts: Facts): { marks?: Marks; refusal?: Ref
     if (!(raw.marks_total > 0) || raw.marks_obtained < 0) return { refusal: { fact: "marks", value, reason: "marks_negative" } };
     if (raw.marks_obtained > raw.marks_total) return { refusal: { fact: "marks", value, reason: "marks_over_total" } };
     pct = round2((raw.marks_obtained / raw.marks_total) * 100);
-  } else if (raw.marks_percent !== undefined) {
-    const value = `${raw.marks_percent}%`;
-    if (raw.marks_percent < 0) return { refusal: { fact: "marks", value, reason: "marks_negative" } };
-    if (raw.marks_percent > 100) {
-      return { refusal: { fact: "marks", value, reason: "marks_over_100", suggestion: marksSuggestion(raw.marks_percent) } };
+  } else if (raw.marks_percent !== undefined || raw.marks_obtained !== undefined) {
+    // Marks without a total ("my part 1 was 82") are a percentage.
+    const percent = (raw.marks_percent ?? raw.marks_obtained) as number;
+    const value = `${percent}%`;
+    if (percent < 0) return { refusal: { fact: "marks", value, reason: "marks_negative" } };
+    if (percent > 100) {
+      return { refusal: { fact: "marks", value, reason: "marks_over_100", suggestion: marksSuggestion(percent) } };
     }
-    pct = round2(raw.marks_percent);
+    pct = round2(percent);
   } else {
     return null;
   }

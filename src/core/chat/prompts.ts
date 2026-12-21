@@ -130,7 +130,7 @@ facts: a list of {name, value} pairs, one value each, only for what the student 
 - board: a name exactly as written in the boards list. "Federal board" is FBISE, "Karachi board" is BIEK Karachi, "Lahore board" is BISE Lahore; Cambridge, O/A-levels or CAIE is "CAIE (Cambridge)". A board not in the list is "Other".
 - class: class_11 (1st year, first year, Part I, 11th, AS year), class_12 (2nd year, Part II, 12th, A2 year) or finished (Class 12 or A-levels done).
 - group: pre_medical (FSc pre-medical, biology), pre_engineering (FSc pre-engineering), ics (computer science), commerce (I.Com), humanities (FA, arts) or general_science.
-- marks_percent: the percentage exactly as written, even an impossible one: "140%" is "140". Marks out of a total are marks_obtained and marks_total ("950/1100").
+- marks_percent: the percentage exactly as written, even an impossible one: "140%" is "140". Marks out of a total are marks_obtained and marks_total together ("950/1100"); a mark without a total is marks_percent.
 - marks_exam: which exam the marks are from: matric (Matric, SSC, 10th), part1 (1st year, Part I), part2 (2nd year, Part II, final), o_level, as_level or a_level.
 - grade: one O-level or A-level grade per pair, like "A*".
 - birth_year if given; age only if they give an age instead.

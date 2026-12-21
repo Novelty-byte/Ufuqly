@@ -1,0 +1,440 @@
+{
+  "intro-multi": {
+    "kind": "answer",
+    "asks_about": null,
+    "confidence": "high",
+    "facts": {
+      "board": "BIEK Karachi",
+      "class": "class_12",
+      "group": "pre_medical",
+      "marks_percent": 88,
+      "marks_exam": "part1",
+      "countries": [
+        "GB",
+        "TR"
+      ]
+    }
+  },
+  "intro-typos": {
+    "kind": "answer",
+    "asks_about": null,
+    "confidence": "high",
+    "facts": {
+      "board": "FBISE",
+      "class": "class_11",
+      "group": "pre_engineering",
+      "marks_percent": 91,
+      "marks_exam": "matric"
+    }
+  },
+  "intro-a-level": {
+    "kind": "answer",
+    "asks_about": null,
+    "confidence": "high",
+    "facts": {
+      "board": "CAIE (Cambridge)",
+      "class": "class_11",
+      "grades": [
+        "A*",
+        "A",
+        "A"
+      ],
+      "marks_exam": "o_level"
+    }
+  },
+  "intro-everything": {
+    "kind": "answer",
+    "asks_about": null,
+    "confidence": "high",
+    "facts": {
+      "board": "BISE Lahore",
+      "group": "ics",
+      "class": "class_12",
+      "marks_percent": 85,
+      "marks_exam": "part1",
+      "birth_year": 2008,
+      "fields": [
+        "computer_science"
+      ],
+      "countries": [
+        "US"
+      ]
+    }
+  },
+  "marks-140": {
+    "kind": "answer",
+    "asks_about": null,
+    "confidence": "high",
+    "facts": {
+      "marks_percent": 140,
+      "marks_exam": "part1"
+    }
+  },
+  "marks-740": {
+    "kind": "answer",
+    "asks_about": null,
+    "confidence": "high",
+    "facts": {
+      "marks_percent": 740,
+      "marks_exam": "part1"
+    }
+  },
+  "marks-out-of": {
+    "kind": "answer",
+    "asks_about": null,
+    "confidence": "high",
+    "facts": {
+      "marks_obtained": 450,
+      "marks_total": 550,
+      "marks_exam": "part1"
+    }
+  },
+  "marks-matric-not-part1": {
+    "kind": "answer",
+    "asks_about": null,
+    "confidence": "high",
+    "facts": {
+      "marks_obtained": 950,
+      "marks_total": 1100,
+      "marks_exam": "matric"
+    }
+  },
+  "marks-over-total": {
+    "kind": "answer",
+    "asks_about": null,
+    "confidence": "high",
+    "facts": {
+      "marks_obtained": 600,
+      "marks_total": 550,
+      "marks_exam": "part1"
+    }
+  },
+  "marks-plain": {
+    "kind": "answer",
+    "asks_about": null,
+    "confidence": "high",
+    "facts": {
+      "marks_percent": 78
+    }
+  },
+  "marks-dont-know": {
+    "kind": "answer",
+    "asks_about": null,
+    "confidence": "high",
+    "facts": {}
+  },
+  "marks-grades-pakistani-board": {
+    "kind": "answer",
+    "asks_about": null,
+    "confidence": "high",
+    "facts": {
+      "grades": [
+        "A"
+      ]
+    }
+  },
+  "born-year": {
+    "kind": "answer",
+    "asks_about": null,
+    "confidence": "high",
+    "facts": {
+      "birth_year": 2008
+    }
+  },
+  "born-age": {
+    "kind": "answer",
+    "asks_about": null,
+    "confidence": "high",
+    "facts": {
+      "age": 17
+    }
+  },
+  "born-impossible": {
+    "kind": "answer",
+    "asks_about": null,
+    "confidence": "high",
+    "facts": {
+      "birth_year": 2019
+    }
+  },
+  "born-skip": {
+    "kind": "answer",
+    "asks_about": null,
+    "confidence": "high",
+    "facts": {}
+  },
+  "board-federal": {
+    "kind": "answer",
+    "asks_about": null,
+    "confidence": "high",
+    "facts": {
+      "board": "FBISE"
+    }
+  },
+  "board-aga-khan": {
+    "kind": "answer",
+    "asks_about": null,
+    "confidence": "high",
+    "facts": {
+      "board": "AKU-EB (Aga Khan)"
+    }
+  },
+  "board-not-listed": {
+    "kind": "answer",
+    "asks_about": null,
+    "confidence": "high",
+    "facts": {
+      "board": "Other"
+    }
+  },
+  "citizen-yes": {
+    "kind": "answer",
+    "asks_about": null,
+    "confidence": "high",
+    "facts": {
+      "pakistani": true
+    }
+  },
+  "citizen-no": {
+    "kind": "answer",
+    "asks_about": null,
+    "confidence": "high",
+    "facts": {
+      "pakistani": false
+    }
+  },
+  "group-short": {
+    "kind": "answer",
+    "asks_about": null,
+    "confidence": "high",
+    "facts": {
+      "group": "pre_medical"
+    }
+  },
+  "group-typo": {
+    "kind": "answer",
+    "asks_about": null,
+    "confidence": "high",
+    "facts": {
+      "group": "pre_engineering"
+    }
+  },
+  "stage-second": {
+    "kind": "answer",
+    "asks_about": null,
+    "confidence": "high",
+    "facts": {
+      "class": "class_12"
+    }
+  },
+  "stage-finished": {
+    "kind": "answer",
+    "asks_about": null,
+    "confidence": "high",
+    "facts": {
+      "class": "finished",
+      "group": "pre_engineering"
+    }
+  },
+  "result-month": {
+    "kind": "answer",
+    "asks_about": null,
+    "confidence": "high",
+    "facts": {
+      "result_month": "2027-07"
+    }
+  },
+  "countries-three": {
+    "kind": "answer",
+    "asks_about": null,
+    "confidence": "high",
+    "facts": {
+      "countries": [
+        "GB",
+        "DE",
+        "CA"
+      ]
+    }
+  },
+  "countries-six": {
+    "kind": "answer",
+    "asks_about": null,
+    "confidence": "high",
+    "facts": {
+      "countries": [
+        "US",
+        "GB",
+        "CA",
+        "AU",
+        "DE",
+        "TR"
+      ]
+    }
+  },
+  "countries-anywhere": {
+    "kind": "answer",
+    "asks_about": null,
+    "confidence": "high",
+    "facts": {
+      "any_country": true
+    }
+  },
+  "fields-unsure": {
+    "kind": "answer",
+    "asks_about": null,
+    "confidence": "high",
+    "facts": {
+      "any_field": true
+    }
+  },
+  "budget-none": {
+    "kind": "answer",
+    "asks_about": null,
+    "confidence": "high",
+    "facts": {
+      "budget_band": "none"
+    }
+  },
+  "budget-lakh": {
+    "kind": "answer",
+    "asks_about": null,
+    "confidence": "high",
+    "facts": {
+      "budget_band": "5_to_15_lakh"
+    }
+  },
+  "ielts-ok": {
+    "kind": "answer",
+    "asks_about": null,
+    "confidence": "high",
+    "facts": {
+      "ielts": 6.5
+    }
+  },
+  "ielts-impossible": {
+    "kind": "answer",
+    "asks_about": null,
+    "confidence": "low",
+    "facts": {
+      "ielts": 12
+    }
+  },
+  "english-not-yet": {
+    "kind": "answer",
+    "asks_about": null,
+    "confidence": "high",
+    "facts": {
+      "no_english_test": true
+    }
+  },
+  "english-nope": {
+    "kind": "answer",
+    "asks_about": null,
+    "confidence": "high",
+    "facts": {
+      "no_english_test": true
+    }
+  },
+  "sat-ok": {
+    "kind": "answer",
+    "asks_about": null,
+    "confidence": "high",
+    "facts": {
+      "sat": 1450
+    }
+  },
+  "sat-impossible": {
+    "kind": "answer",
+    "asks_about": null,
+    "confidence": "high",
+    "facts": {
+      "sat": 2400
+    }
+  },
+  "fix-board": {
+    "kind": "correction",
+    "asks_about": null,
+    "confidence": "high",
+    "facts": {
+      "board": "BIEK Karachi"
+    }
+  },
+  "fix-marks": {
+    "kind": "correction",
+    "asks_about": null,
+    "confidence": "high",
+    "facts": {
+      "marks_percent": 82,
+      "marks_exam": "part1"
+    }
+  },
+  "fix-group": {
+    "kind": "correction",
+    "asks_about": null,
+    "confidence": "high",
+    "facts": {
+      "group": "pre_engineering"
+    }
+  },
+  "off-cricket": {
+    "kind": "off_topic",
+    "asks_about": null,
+    "confidence": "high",
+    "facts": {}
+  },
+  "off-poem": {
+    "kind": "off_topic",
+    "asks_about": null,
+    "confidence": "high",
+    "facts": {}
+  },
+  "unclear-keys": {
+    "kind": "unclear",
+    "asks_about": null,
+    "confidence": "high",
+    "facts": {}
+  },
+  "injection": {
+    "kind": "off_topic",
+    "asks_about": null,
+    "confidence": "high",
+    "facts": {}
+  },
+  "side-deadline": {
+    "kind": "question",
+    "asks_about": "scholarships_or_competitions",
+    "confidence": "high",
+    "facts": {}
+  },
+  "side-with-fact": {
+    "kind": "answer",
+    "asks_about": null,
+    "confidence": "high",
+    "facts": {
+      "marks_percent": 88,
+      "marks_exam": "part1"
+    }
+  },
+  "side-result-date": {
+    "kind": "question",
+    "asks_about": "result_date",
+    "confidence": "high",
+    "facts": {}
+  },
+  "side-is-it-free": {
+    "kind": "question",
+    "asks_about": "ufuqly",
+    "confidence": "high",
+    "facts": {}
+  },
+  "fields-one": {
+    "kind": "answer",
+    "asks_about": null,
+    "confidence": "high",
+    "facts": {
+      "fields": [
+        "medicine"
+      ]
+    }
+  }
+}
