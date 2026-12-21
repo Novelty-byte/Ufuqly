@@ -1,0 +1,11 @@
+# secrets: never commit
+.env*.local
+.env
+
+# deps and builds
+node_modules/
+.next/
+out/
+
+# private seed data (the full records stay out of the public repo)
+supabase/seed/private/
