@@ -1,0 +1,210 @@
+// Result Clock: when will the student's board result really arrive?
+// Follows UFUQLY_BUILD_NOTES.md section 1 exactly: the class-stage table, the "Result Clock confidence"
+// table, the "Other / my board isn't listed" month picker, and the 3–6 week IBCC paperwork range for
+// Pakistani students. The Master's stage ("bachelors") shows the student's own month, as in "Master's applicants".
+import { addDays, daysBetween, endOfMonth, monthOf, moveToYear, yearOf } from "./dates";
+import type { BoardResultRow, Confidence, ExamCode, IsoDate, Stage, StudentGroup } from "./types";
+
+/** Board names as stored in `board_result_history`. */
+export const A_LEVEL_BOARDS = ["CAIE (Cambridge)", "Pearson Edexcel"] as const;
+
+export function isALevelBoard(board: string | null): boolean {
+  return board !== null && (A_LEVEL_BOARDS as readonly string[]).includes(board);
+}
+
+/** Board verification plus IBCC attestation: about 3 to 6 weeks. */
+export const PAPERWORK_DAYS = { from: 21, to: 42 } as const;
+
+/** Two past gaps "agree" when they are at most this many days apart. */
+export const GAP_AGREEMENT_DAYS = 10;
+
+/**
+ * The year of the next result session. Results come out by the end of September, so from October a
+ * "Class 12" student belongs to the next year's session.
+ */
+export function sessionYear(today: IsoDate): number {
+  return monthOf(today) >= 10 ? yearOf(today) + 1 : yearOf(today);
+}
+
+export type EstimateMethod = "announced" | "exam_end_plus_gap" | "latest_date_moved";
+
+export type Estimate = {
+  exam: ExamCode;
+  year: number;
+  resultDate: IsoDate;
+  confidence: Confidence;
+  method: EstimateMethod;
+  /** What the estimate was built from, for the card's "how we worked this out" line. */
+  basis: { examEnd?: IsoDate; gapDays?: number; gapYear?: number; otherGapDays?: number; movedFromYear?: number };
+};
+
+export type ResultClockKind =
+  | "estimate" // from the board's data
+  | "student_estimate" // the month the student gave ("your estimate"); no confidence level
+  | "in_hand" // finished: every result rule is already met
+  | "needs_month"; // no data for this board and no month given yet: ask for one
+
+export type ResultClock = {
+  kind: ResultClockKind;
+  /** The date the lane rules compare. For a student's month, the last day of that month. */
+  resultDate: IsoDate | null;
+  confidence: Confidence | null;
+  /** The board estimate (kind "estimate"). */
+  target: Estimate | null;
+  /** Class 11 / AS year: the Part I (AS) result in the coming session, shown as a milestone. */
+  milestone: Estimate | null;
+  /** kind "student_estimate": the first day of the month the student gave. */
+  estimateMonth: IsoDate | null;
+  papersReadyFrom: IsoDate | null;
+  papersReadyTo: IsoDate | null;
+  /** Finished and Pakistani: "allow 3–6 weeks for IBCC attestation if it isn't done". */
+  ibccReminder: boolean;
+  /** Master's stage: "Get your degree attested by HEC before applying abroad". */
+  hecReminder: boolean;
+};
+
+export type ResultClockInput = {
+  /** Null when the student picked "Other / my board isn't listed". */
+  board: string | null;
+  stage: Stage;
+  group: StudentGroup | null;
+  isPakistani: boolean;
+  /** First day of the month the student gave (month picker), or null. */
+  expectedResultMonth: IsoDate | null;
+  /** `board_result_history` rows; rows of other boards are ignored. */
+  history: readonly BoardResultRow[];
+  today: IsoDate;
+};
+
+type YearData = { examEnd: IsoDate | null; resultDate: IsoDate | null; announced: boolean };
+
+/** One year's dates, using the group's own result date when there is one, otherwise the main date. */
+function yearData(rows: readonly BoardResultRow[], year: number, group: StudentGroup | null): YearData {
+  const main = rows.find((r) => r.year === year && r.student_group === "all");
+  const own = group ? rows.find((r) => r.year === year && r.student_group === group) : undefined;
+  const resultDate = own?.result_date ?? main?.result_date ?? null;
+  const status = (own?.result_date ? own.status : main?.status) ?? "not_announced";
+  return {
+    examEnd: main?.exam_end ?? own?.exam_end ?? null,
+    resultDate,
+    announced: resultDate !== null && (status === "result_out" || status === "date_announced"),
+  };
+}
+
+function gap(d: YearData): number | null {
+  return d.examEnd && d.resultDate ? daysBetween(d.examEnd, d.resultDate) : null;
+}
+
+/** The confidence table, row by row. Null when the board has no usable data for this exam. */
+export function estimateResult(
+  history: readonly BoardResultRow[],
+  board: string,
+  exam: ExamCode,
+  year: number,
+  group: StudentGroup | null,
+): Estimate | null {
+  const rows = history.filter((r) => r.board === board && r.exam === exam);
+  const y = yearData(rows, year, group);
+
+  // Row 1: the board has announced this year's official date.
+  if (y.announced && y.resultDate) {
+    return { exam, year, resultDate: y.resultDate, confidence: "high", method: "announced", basis: {} };
+  }
+
+  // Rows 2 and 3: this year's exam end + last year's gap.
+  if (y.examEnd) {
+    const last = gap(yearData(rows, year - 1, group));
+    const before = gap(yearData(rows, year - 2, group));
+    const used = last ?? before;
+    if (used !== null) {
+      const agree = last !== null && before !== null && Math.abs(last - before) <= GAP_AGREEMENT_DAYS;
+      return {
+        exam,
+        year,
+        resultDate: addDays(y.examEnd, used),
+        confidence: agree ? "medium" : "low",
+        method: "exam_end_plus_gap",
+        basis: { examEnd: y.examEnd, gapDays: used, gapYear: last !== null ? year - 1 : year - 2, ...(before !== null && last !== null ? { otherGapDays: before } : {}) },
+      };
+    }
+  }
+
+  // Row 4: no exam end (or no past gap to add to it): the latest known result date, moved to this year.
+  const latest = [...new Set(rows.map((r) => r.year))]
+    .filter((yr) => yr < year)
+    .sort((a, b) => b - a)
+    .map((yr) => ({ yr, date: yearData(rows, yr, group).resultDate }))
+    .find((d) => d.date !== null);
+  if (latest?.date) {
+    return { exam, year, resultDate: moveToYear(latest.date, year), confidence: "low", method: "latest_date_moved", basis: { movedFromYear: latest.yr } };
+  }
+
+  // Row 5: no past data for this board.
+  return null;
+}
+
+function paperwork(resultDate: IsoDate, isPakistani: boolean) {
+  return isPakistani
+    ? { papersReadyFrom: addDays(resultDate, PAPERWORK_DAYS.from), papersReadyTo: addDays(resultDate, PAPERWORK_DAYS.to) }
+    : { papersReadyFrom: null, papersReadyTo: null };
+}
+
+const EMPTY: Omit<ResultClock, "kind"> = {
+  resultDate: null,
+  confidence: null,
+  target: null,
+  milestone: null,
+  estimateMonth: null,
+  papersReadyFrom: null,
+  papersReadyTo: null,
+  ibccReminder: false,
+  hecReminder: false,
+};
+
+function fromStudentMonth(month: IsoDate | null, withPaperwork: boolean, isPakistani: boolean): ResultClock {
+  if (!month) return { ...EMPTY, kind: "needs_month" };
+  const resultDate = endOfMonth(month);
+  return {
+    ...EMPTY,
+    kind: "student_estimate",
+    resultDate,
+    estimateMonth: `${month.slice(0, 7)}-01`,
+    ...(withPaperwork ? paperwork(resultDate, isPakistani) : {}),
+  };
+}
+
+export function resultClock(input: ResultClockInput): ResultClock {
+  const { board, stage, group, isPakistani, expectedResultMonth, history, today } = input;
+
+  if (stage === "finished") return { ...EMPTY, kind: "in_hand", ibccReminder: isPakistani };
+
+  if (stage === "bachelors") {
+    // The degree's finish month; no month means the degree is finished ("Result in hand").
+    // No IBCC range and no invented HEC time, only the reminder.
+    const clock = expectedResultMonth ? fromStudentMonth(expectedResultMonth, false, isPakistani) : { ...EMPTY, kind: "in_hand" as const };
+    return { ...clock, hecReminder: true };
+  }
+
+  if (board === null) return fromStudentMonth(expectedResultMonth, true, isPakistani);
+
+  const aLevel = isALevelBoard(board);
+  const finalExam: ExamCode = aLevel ? "al_may_june" : "hssc_part2";
+  const year = sessionYear(today);
+  const isFirstYear = stage === "class_11";
+
+  // Class 11 / AS year: the final result is the year after next; the first-year result is a milestone.
+  const target = estimateResult(history, board, finalExam, isFirstYear ? year + 1 : year, aLevel ? null : group);
+  if (!target) return fromStudentMonth(expectedResultMonth, true, isPakistani);
+
+  const milestone = isFirstYear ? estimateResult(history, board, aLevel ? "al_may_june" : "hssc_part1", year, aLevel ? null : group) : null;
+
+  return {
+    ...EMPTY,
+    kind: "estimate",
+    resultDate: target.resultDate,
+    confidence: target.confidence,
+    target,
+    milestone,
+    ...paperwork(target.resultDate, isPakistani),
+  };
+}
