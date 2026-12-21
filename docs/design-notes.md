@@ -1,0 +1,147 @@
+# Ufuqly design notes
+
+Written in phase 0 (21–22 Dec 2026) after looking at each reference once. Later phases use this file
+instead of browsing again. Design skill: `taste-skill:design-taste-frontend` (kind: **software**, a
+consumer app). Reference sites are for ideas only: no code, copy, pictures or signature effect is copied.
+
+## 1. Brand (from `Ufuqly-logo/` and `ufuqly-favicon/`)
+
+- **Idea: ufuq = horizon.** The wordmark "ufuqly" is cut along one horizontal line. The top half is
+  ink; the bottom half drops a few pixels right in horizon blue, like a reflection under the horizon.
+  The favicon repeats it: a navy sky over a deep-teal sea, with a "u" cut by the line. One horizon
+  line is the motif for the whole product: dividers, the preloader, the Result Clock.
+- **Colours, sampled from the logo files:**
+
+  | Role | Light | Dark (bands, preloader, launcher) |
+  |---|---|---|
+  | Ground | `#F4F6FA` | sky `#0E1530`, sea `#0C2E45` |
+  | Ink | `#121A33` | `#F4F6FA` |
+  | Horizon | `#38A3D1` | `#7FD3F0` |
+
+- Only PNGs of the wordmark exist (2400×1280). **An SVG of the wordmark is needed for the preloader**
+  (two halves animated separately). Ask the user for the source file; otherwise trace the PNG in phase 8.
+
+## 2. Tokens (set in `src/app/globals.css`)
+
+- **Type (dealt by the skill for a software page, first pairing):** Funnel Display for headings
+  (weight 400, tracking -3% to -4% at 40px and up), Funnel Sans for text (400; 500 for buttons and
+  labels), DM Mono for dates, countdowns and record ids. Loaded with `next/font/google` (self-hosted).
+  Never 700 or 800; nothing under 13px; lines at most 62 characters.
+- **Sizes (1440 / 390):** h1 72/38, h2 48/30, h3 28/24, lead 20/18, body 16 (line 26), small 14,
+  label 13 in sentence case, stat 38/28. Fluid with `clamp()` between 390 and 1440.
+- **Colour roles:** ground, surface `#E7EAEF`, ink, muted `#5E667A` (5.3:1), horizon blue for fills
+  only (2.65:1 on the ground, so never as text), link blue `#1D6F96` (5.15:1), button = horizon
+  fill with ink text (6.0:1). Status: success `#15803D`, warning `#A15C07`, danger `#B42318` (all
+  at least 4.5:1). Inverse band: ground `#121A33`, surface `#1E273F`, muted `#959BA9`.
+- **Radius: round** (consumer app): 12px for controls, 20px for cards, 28px for panels and the chat
+  window, full for pills and chips.
+- **Spacing:** 4px base (Tailwind default scale). Tap targets at least 44px, 8px apart.
+- **Motion:** fast 150ms, base 240ms, slow 420ms; ease out `cubic-bezier(0.22, 1, 0.36, 1)`, in-out
+  `cubic-bezier(0.65, 0, 0.35, 1)`. Under `prefers-reduced-motion` every duration drops to 0 and
+  nothing stays hidden.
+- No violet or lavender anywhere (skill rule).
+
+## 3. The references, one at a time
+
+**More Nutrition** (Webflow; GSAP 3.15, SplitText, ScrollTrigger, Lenis)
+- **Preloader:** a fixed full-screen `.loader` in the brand ground (sage `#B6CBA5`) with a small
+  spinner bottom-right. Lenis is stopped (`html.lenis-stopped`) until assets load (3–7 s seen).
+  Then the logo, a Lottie on a "stage", draws itself in and **stays as the top of the hero**: the
+  preloader's logo is the hero's heading, so nothing jumps when the loader leaves.
+- One-colour type (green on sage), condensed uppercase at -3% tracking, pill nav chips, stat
+  circles joined by a line.
+- Take: the logo that hands off into the hero; scroll locked only while loading. Leave: the long
+  wait and Lottie (not in the stack; use GSAP on the SVG halves).
+
+**Budarina Studio** (light `#F2F2F2`, Inter Display 72/600 at -5%)
+- Floating nav in a white rounded bar with a soft shadow; a small proof pill above the h1; black
+  pill CTA; a status line with a green dot under it ("2 spots in Dec"); logo marquee.
+- Take: the floating rounded nav bar, and the status-dot line, which becomes the Result Clock's
+  "confidence" line.
+
+**Pheratech** (Webflow; GSAP 3.15, ScrollTrigger, Lenis; Söhne)
+- **Text loading animation:** on a near-black screen the wordmark assembles with letters arriving
+  out of order (some missing, then filled), the tagline types in character by character, and a
+  counter in the corner runs 000 → 100. After it, the hero h1 is split into characters (42 split
+  nodes) and revealed.
+- **Navigation panel:** an outlined rectangular toggle (1px border, 128×40) labelled MENU, which
+  becomes CLOSE. It opens a right-aligned list of large links (34px, -1.7px tracking) straight over
+  the dimmed page, with no panel behind them. Links come in from the right (x 11px → 0, opacity
+  0 → 1) with about 60ms stagger, top link first.
+- Take: both. The menu becomes the landing page's menu (full screen at 390, a right-aligned list on
+  desktop). The character assembly is used for the preloader's tagline and the hero heading.
+
+**Budarina, "Present UI as a PRO"** (Framer; Clash Display 80/600, Poppins)
+- A solid dark rounded-rect CTA with an icon beside a tonal grey one; a grey rounded trust strip with
+  avatars and a rating; dark sections `#161616`; card radius 20–28px.
+- Take: the CTA pair (solid plus tonal) and the strip shape, filled with real facts only (for
+  example the count of checked scholarships and boards), never ratings or quotes.
+
+**Starty** (Google Sans Flex 80/400 at -4.5%; lime accent)
+- A marker highlight under one key word (a gradient band from 62% to 92% of the line height),
+  checklist rows with done and pending states, conic-gradient progress rings, a floating pill nav.
+- Take: the marker band under one word in horizon blue; done/pending rows for the plan timeline and
+  Funded Path lanes; a conic ring for the Result Clock's confidence.
+
+**Budarina, "UI Design & Systems"** (Clash Display, Poppins, Inter)
+- A dark section with large top corners (about 72px) rising over the light page; paragraphs in grey
+  with key phrases in full white.
+- Take: the large-radius band rising over the page (landing page, once); key phrases in full ink
+  inside muted paragraphs.
+
+**Delta Cafés** (Nuxt, Lenis; trade-gothic plus a light display face in the same line)
+- Desktop nav split around a centred logo; a pill button paired with a separate round arrow button;
+  a headline that mixes a heavy and a light face ("COFFEE that AWAKENS"); tilted archive photos.
+- Take: the split nav around the centred wordmark on desktop; pill plus round arrow button. Leave:
+  tilted photos (the skill forbids tilt).
+
+**Reel: "10 design tips for better UI/UX"** (33 s; tip 10 is held back for comments)
+1. Pulse to confirm success → a chip or "Saved" button pulses once.
+2. Expand the same element → the chat launcher grows into the panel (already in the chat window spec).
+3. Crossfade icons with scale and blur → send/stop, copy/copied.
+4. Rubber band past the edge, then spring back → chat log overscroll at 390.
+5. Reveal with masks, not plain fades → Result Clock and lane cards.
+6. Stage the focus, dim the rest → dialogs. The chat panel does not dim the page, because it stays open.
+7. Fitts's law → launcher bottom-centre in the thumb zone; chips at least 44px.
+8. Hick's law → at most 3–4 chips at a time; one main action per screen.
+9. Doherty threshold, respond in under 400 ms → show the typing indicator at once; templates if Gemini is slow.
+
+## 4. The effects doc, sections named in the prompt
+
+- Part 1, section 1 (typed headline) → the hero heading types in with SplitText.
+- Part 1, section 5 (arc glow) → **a horizon arc behind the wordmark** on the landing hero: a large
+  blurred radial gradient in horizon blue on the navy band, pure CSS, slow drift. This is the
+  "ufuq = horizon" picture.
+- Part 2, section 8 (clip-path reveal) → the preloader exit opens along the horizon
+  (`clip-path: inset(50% 0 50% 0)` → `inset(0)`), and one scroll moment on the landing page.
+- Part 3 checklist → mobile first, real DOM text, reduced motion, no WebGL anywhere.
+- Part 2, section 9 (cylinder carousel) on `/compete`: **not used.** The design skill forbids
+  carousels, and a list filtered by class and tier is faster to scan on a phone (Hick's law).
+
+## 5. Preloader plan (phase 8)
+
+At most about 1.2 s, once per session (`sessionStorage`), skipped under reduced motion. It never
+holds content: the page is in the DOM underneath and the loader is `aria-hidden`.
+1. Navy screen split by the horizon: sky `#0E1530` above, sea `#0C2E45` below (as in the favicon).
+2. The top half of the wordmark slides in from the left and the blue bottom half from the right;
+   they lock on the horizon line (about 0.5 s, ease out).
+3. The tagline assembles by characters (from Pheratech).
+4. Exit: the screen opens along the horizon, the top half up and the bottom half down, and the
+   wordmark settles into the nav, so the logo hands off into the page (from More Nutrition). Lenis
+   starts.
+
+## 6. Where each pattern goes
+
+| Page | Phase | Patterns |
+|---|---|---|
+| Chat window | 3 | launcher → panel morph (tip 2), typing indicator under 400 ms (tip 9), chips ≤ 4 (tip 8), icon crossfades (tip 3), overscroll band (tip 4), `data-lenis-prevent` on the log |
+| `/plan/:id`, `/share/:token` | 4 | Result Clock with conic confidence ring and status-dot line; lanes as done/pending rows; mask reveals (tip 5) |
+| `/compete`, `/check` | 6 | filtered list with tier chips; no carousel |
+| Landing page | 8 | preloader; floating rounded nav (split around the wordmark on desktop); Pheratech menu; horizon arc hero; typed heading; one large-radius band; one clip-path moment; real product UI in a frame (the skill's rule for software pages); marker band under one word |
+
+## 7. Open points for the user
+
+- The wordmark as SVG (section 1).
+- The design skill expects a Next.js site to be a static export (`output: 'export'`), but Ufuqly
+  needs server routes, so it can't be one. Its checks can run against `next start` instead
+  (`gate.mjs --start http://localhost:3000/`). To confirm before phase 8.
