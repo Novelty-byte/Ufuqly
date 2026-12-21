@@ -1,0 +1,285 @@
+// One chat turn (UFUQLY_BUILD_NOTES.md section 5): code owns the flow and the facts. Call 1 reads the
+// message, code checks the facts and picks the next question, call 2 writes the reply from what code
+// gives it, code checks the reply and adds the question as the last line. Every Gemini step has a time
+// limit and a fallback: call 1 → chips only; call 2 → the template reply.
+import { messages } from "@/messages/en";
+import { allowedLevels } from "../matcher";
+import { resultClock, type ResultClock } from "../result-clock";
+import type { BoardResultRow, IsoDate } from "../types";
+import { applyFacts, checkFacts, describeFact, FACT_IDS, OTHER_BOARD, type FactCheck, type FactId, type Facts, type RawFacts } from "./facts";
+import { applyChip, nextQuestion, questionView, QUESTION_FOR, reAskView, reasonText, type BoardOption, type QuestionId, type QuestionView, type ViewContext } from "./flow";
+import { keepRecordIds, lookupQuery, type ChatRecord } from "./records";
+import { checkReply, type ReplyFailure } from "./reply-check";
+import { clockLines, formatRecord, templateReply, type ReplyContext, type Turn, type TurnKind } from "./reply";
+
+const t = messages.chat;
+
+export const CALL1_MS = 4000;
+export const CALL2_MS = 3000;
+export const HISTORY_TURNS = 6;
+export const TURN_TEXT_MAX = 700;
+export const MESSAGE_MAX = 280;
+/** Side questions in a row before code tells Gemini to steer back (so the 3rd one steers back). */
+export const SIDE_RUN_LIMIT = 2;
+
+export type ChatState = { v: 1; facts: Facts; turns: number; sideRun: number; focus: FactId | null; history: Turn[] };
+export const newChatState = (): ChatState => ({ v: 1, facts: {}, turns: 0, sideRun: 0, focus: null, history: [] });
+
+export type TurnInput = { type: "text"; text: string } | { type: "chip"; question: QuestionId; value: string | string[] };
+
+export const ASKS_ABOUT = ["result_date", "scholarships_or_competitions", "ufuqly", "other"] as const;
+export type AsksAbout = (typeof ASKS_ABOUT)[number];
+
+export type Call1Input = { message: string; questionId: QuestionId; question: string; recent: Turn[]; boards: readonly string[]; today: IsoDate };
+export type Call1Result = { kind: TurnKind; facts: RawFacts; asks_about: AsksAbout | null; confidence: "high" | "medium" | "low" };
+export type Call2Result = { reply: string; record_ids: string[] };
+
+export type TurnDeps = {
+  readMessage(input: Call1Input, signal: AbortSignal): Promise<Call1Result>;
+  writeReply(ctx: ReplyContext, signal: AbortSignal): Promise<Call2Result>;
+  /** Up to 3 verified records whose name matches the question (no browse-all). */
+  lookupRecords(query: string, levels: readonly string[]): Promise<ChatRecord[]>;
+  getHistory(board: string): Promise<readonly BoardResultRow[]>;
+};
+
+export type TurnOptions = { boards: readonly BoardOption[]; today: IsoDate; call1Ms?: number; call2Ms?: number };
+
+export type CallStatus = "skipped" | "ok" | "timeout" | "error" | "rejected";
+
+export type TurnResponse = {
+  state: ChatState;
+  reply: string;
+  /** The next question, always with its chips. Null once the student taps Looks right. */
+  question: QuestionView | null;
+  /** What the chat window shows: the reply, then the next question as the last line. */
+  message: string;
+  records: ChatRecord[];
+  complete: boolean;
+  trace: {
+    kind: TurnKind | "chip";
+    call1: CallStatus;
+    call2: CallStatus;
+    failures: ReplyFailure[];
+    accepted: FactId[];
+    refused: string[];
+    steerBack: boolean;
+  };
+};
+
+type Timed<T> = { ok: true; value: T } | { ok: false; status: "timeout" | "error" };
+
+/** Runs a Gemini step with a time limit. On timeout the request is aborted and the step falls back. */
+export async function withTimeout<T>(ms: number, fn: (signal: AbortSignal) => Promise<T>): Promise<Timed<T>> {
+  const controller = new AbortController();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<Timed<T>>((resolve) => {
+    timer = setTimeout(() => {
+      controller.abort();
+      resolve({ ok: false, status: "timeout" });
+    }, ms);
+  });
+  const run = fn(controller.signal).then(
+    (value): Timed<T> => ({ ok: true, value }),
+    (): Timed<T> => ({ ok: false, status: "error" }),
+  );
+  try {
+    return await Promise.race([run, timeout]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+const clip = (text: string) => text.slice(0, TURN_TEXT_MAX);
+const addTurns = (history: Turn[], student: string, ufuqly: string): Turn[] =>
+  [...history, { role: "student" as const, text: clip(student) }, { role: "ufuqly" as const, text: clip(ufuqly) }].slice(-HISTORY_TURNS);
+const joinMessage = (reply: string, question: QuestionView | null) => [reply, question?.text ?? ""].filter(Boolean).join("\n\n");
+
+export async function runTurn(previous: ChatState | null, input: TurnInput, deps: TurnDeps, opts: TurnOptions): Promise<TurnResponse> {
+  const state = previous ?? newChatState();
+  const { today, boards } = opts;
+  const boardNames = boards.map((b) => b.name);
+
+  async function clockFor(facts: Facts): Promise<ResultClock | null> {
+    if (!facts.board || !facts.stage) return null;
+    let history: readonly BoardResultRow[] = [];
+    if (facts.board !== OTHER_BOARD) {
+      try {
+        history = await deps.getHistory(facts.board);
+      } catch {
+        return null; // without the board's dates, the clock (and the month question) waits
+      }
+    }
+    return resultClock({
+      board: facts.board === OTHER_BOARD ? null : facts.board,
+      stage: facts.stage,
+      group: facts.group ?? null,
+      isPakistani: facts.isPakistani ?? true,
+      expectedResultMonth: facts.resultMonth ? `${facts.resultMonth}-01` : null,
+      history,
+      today,
+    });
+  }
+  const viewCtx = (turns: number, clock: ResultClock | null): ViewContext => ({ turns, clockKind: clock?.kind ?? null, boards, today });
+
+  const prevClock = await clockFor(state.facts);
+  const prevCtx = viewCtx(state.turns, prevClock);
+  const pending = nextQuestion(state.facts, prevCtx, state.focus);
+  const pendingView = questionView(pending, state.facts, prevCtx);
+  const turns = state.turns + 1;
+  const trace: TurnResponse["trace"] = { kind: "chip", call1: "skipped", call2: "skipped", failures: [], accepted: [], refused: [], steerBack: false };
+
+  /** Stores checked facts and works out the next question (a refused value is asked again first). */
+  async function settle(check: FactCheck, focus: FactId | null) {
+    const applied = applyFacts(state.facts, check.accepted);
+    const accepted = Object.keys(check.accepted) as FactId[];
+    const nextFocus = focus && accepted.includes(focus) ? null : focus;
+    const clock = await clockFor(applied.facts);
+    const ctx = viewCtx(turns, clock);
+    const view = check.refused.length
+      ? reAskView(check.refused[0], applied.facts, ctx)
+      : questionView(nextQuestion(applied.facts, ctx, nextFocus), applied.facts, ctx);
+    trace.accepted = accepted;
+    trace.refused = check.refused.map((r) => r.reason);
+    return { ...applied, accepted, focus: nextFocus, clock, view };
+  }
+
+  // ---------- A tapped chip: no Gemini call ----------
+  if (input.type === "chip") {
+    const chip = applyChip(input.question, input.value, state.facts, prevCtx);
+    const done = (reply: string, question: QuestionView | null, next: Partial<ChatState>, complete = false): TurnResponse => {
+      const message = joinMessage(reply, question);
+      return {
+        state: { ...state, turns, sideRun: 0, history: addTurns(state.history, chip.label, message), ...next },
+        reply,
+        question,
+        message,
+        records: [],
+        complete,
+        trace,
+      };
+    };
+    if (!chip.valid) return done(t.templates.unclear, pendingView, {});
+    if (chip.complete) return done(t.templates.complete, null, {}, true);
+    if (chip.fix) {
+      const ctx = viewCtx(turns, prevClock);
+      return done(t.templates.fix, questionView(QUESTION_FOR[chip.fix], state.facts, ctx), { focus: chip.fix });
+    }
+    const s = await settle(chip, state.focus);
+    const reply = s.changed.length ? t.templates.correction(t.list(s.changed.map((id) => describeFact(id, s.facts) ?? ""))) : "";
+    return done(reply, s.view, { facts: s.facts, focus: s.focus });
+  }
+
+  // ---------- A typed message ----------
+  const text = input.text.trim().slice(0, MESSAGE_MAX);
+  const recent = state.history.slice(-4);
+  const call1 = await withTimeout(opts.call1Ms ?? CALL1_MS, (signal) =>
+    deps.readMessage({ message: text, questionId: pending, question: pendingView.text, recent, boards: boardNames, today }, signal),
+  );
+  if (!call1.ok) {
+    trace.call1 = call1.status;
+    const message = joinMessage(t.templates.readFailed, pendingView);
+    return {
+      state: { ...state, turns, history: addTurns(state.history, text, message) },
+      reply: t.templates.readFailed,
+      question: pendingView,
+      message,
+      records: [],
+      complete: false,
+      trace: { ...trace, kind: "unclear" },
+    };
+  }
+  trace.call1 = "ok";
+
+  let kind: TurnKind = call1.value.confidence === "low" ? "unclear" : call1.value.kind;
+  const usesFacts = kind === "answer" || kind === "correction" || kind === "question";
+  const check: FactCheck = usesFacts ? checkFacts(call1.value.facts, { boards: boardNames, today, facts: state.facts }) : { accepted: {}, refused: [] };
+  if ((kind === "answer" || kind === "correction") && Object.keys(check.accepted).length === 0 && check.refused.length === 0) kind = "unclear";
+  const s = await settle(check, state.focus);
+  const steerBack = kind === "question" && state.sideRun >= SIDE_RUN_LIMIT;
+  trace.kind = kind;
+  trace.steerBack = steerBack;
+
+  // Sources for a side question: records, the Result Clock, or what Ufuqly is.
+  const asks = call1.value.asks_about;
+  let records: ChatRecord[] = [];
+  const clock = kind === "question" ? clockLines(s.clock) : [];
+  const appFacts = kind === "question" && asks === "ufuqly";
+  if (kind === "question" && (asks === "scholarships_or_competitions" || asks === "other" || asks === null)) {
+    const levels = allowedLevels(s.facts.stage ?? "class_12");
+    const lookup = async (message: string) => {
+      try {
+        return (await deps.lookupRecords(lookupQuery(message), levels)).slice(0, 3);
+      } catch {
+        return [];
+      }
+    };
+    records = await lookup(text);
+    // A follow-up ("what about its deadline") names nothing: use the previous side question.
+    const previousQuestion = [...state.history].reverse().find((turn) => turn.role === "student")?.text;
+    if (records.length === 0 && state.sideRun > 0 && previousQuestion) records = await lookup(previousQuestion);
+  }
+  const covered = records.length > 0 || appFacts || (asks === "result_date" && clock.length > 0);
+
+  const changed = s.changed.map((id) => ({ was: describeFact(id, state.facts) ?? "", now: describeFact(id, s.facts) ?? "" }));
+  const understood = s.accepted.filter((id) => !s.changed.includes(id)).map((id) => describeFact(id, s.facts)).filter((p): p is string => p !== null);
+  const template = (): string => {
+    if (kind === "question" && !covered && !steerBack && asks === "result_date") {
+      return [templateReply({ kind: "answer", understood, changed, records: [], clock: [], appFacts: false, steerBack: false }), t.clock.needsInfo].filter(Boolean).join(" ");
+    }
+    return templateReply({ kind, understood, changed, records, clock: asks === "result_date" ? clock : [], appFacts, steerBack });
+  };
+
+  // Call 2 only when there is something to write from.
+  const writes = kind === "off_topic" || (kind === "question" && covered) || ((kind === "answer" || kind === "correction") && s.accepted.length > 0);
+  let reply = template();
+  let cards = records;
+  if (writes) {
+    const ctx: ReplyContext = {
+      kind,
+      student_message: text,
+      recent_turns: recent,
+      known_facts: FACT_IDS.map((id) => describeFact(id, s.facts)).filter((p): p is string => p !== null),
+      understood_now: understood,
+      changed,
+      refused: check.refused.map((r) => ({ value: r.value, reason: reasonText(r) })),
+      next_question: s.view.text,
+      steer_back: steerBack,
+      records: records.map((r) => formatRecord(r, today)),
+      result_clock: clock,
+      app_facts: appFacts ? [...t.appFacts] : [],
+    };
+    const call2 = await withTimeout(opts.call2Ms ?? CALL2_MS, (signal) => deps.writeReply(ctx, signal));
+    if (!call2.ok) {
+      trace.call2 = call2.status;
+    } else {
+      const result = checkReply(call2.value.reply, ctx);
+      trace.failures = result.failures;
+      if (result.ok) {
+        trace.call2 = "ok";
+        reply = call2.value.reply.trim();
+        const ids = keepRecordIds(call2.value.record_ids, records);
+        if (ids.length) cards = records.filter((r) => ids.includes(r.id));
+      } else {
+        trace.call2 = "rejected";
+      }
+    }
+  }
+
+  const message = joinMessage(reply, s.view);
+  return {
+    state: {
+      v: 1,
+      facts: s.facts,
+      turns,
+      sideRun: kind === "question" ? state.sideRun + 1 : 0,
+      focus: s.focus,
+      history: addTurns(state.history, text, message),
+    },
+    reply,
+    question: s.view,
+    message,
+    records: cards,
+    complete: false,
+    trace,
+  };
+}
