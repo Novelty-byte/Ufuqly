@@ -139,9 +139,10 @@ holds content: the page is in the DOM underneath and the loader is `aria-hidden`
 | `/compete`, `/check` | 6 | filtered list with tier chips; no carousel |
 | Landing page | 8 | preloader; floating rounded nav (split around the wordmark on desktop); Pheratech menu; horizon arc hero; typed heading; one large-radius band; one clip-path moment; real product UI in a frame (the skill's rule for software pages); marker band under one word |
 
-## 7. Open points for the user
+## 7. Decisions (22 Dec 2026)
 
-- The wordmark as SVG (section 1).
-- The design skill expects a Next.js site to be a static export (`output: 'export'`), but Ufuqly
-  needs server routes, so it can't be one. Its checks can run against `next start` instead
-  (`gate.mjs --start http://localhost:3000/`). To confirm before phase 8.
+- **Wordmark SVG:** the user approved making it from the PNG in `../Ufuqly-logo`. It is made when
+  the first page that shows the logo is built.
+- **Design skill checks:** Ufuqly needs server routes, so it can't be a static export. The skill's
+  checks and gate run against the production server instead: `npm run build && npx next start`,
+  then `gate.mjs --start http://localhost:3000/` (the user chose this on 22 Dec).

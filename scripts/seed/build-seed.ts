@@ -19,8 +19,9 @@ function lit(v: unknown): string {
 const json = (v: unknown) => `${lit(JSON.stringify(v))}::jsonb`;
 const str = (v: unknown) => (typeof v === "string" ? v : "");
 
-// verified means a person checked the record; rows checked only by Claude are left unverified.
-const humanChecked = (by: unknown) => typeof by === "string" && !/^claude\b/i.test(by.trim());
+// Every seeded row was checked against its official page, by a person or by Claude, and the user
+// decided on 22 Dec 2026 that both count: all seeded rows are verified.
+const VERIFIED = "true";
 
 function upsert(table: string, conflict: string, rows: Record<string, string>[]): string {
   if (rows.length === 0) return "";
@@ -46,7 +47,7 @@ const scholarships = data.scholarships.map((s) => ({
   fields_of_study: lit(s.fields_of_study), tests_needed: lit(s.tests_needed),
   official_url: lit(s.official_url), apply_url: lit(s.apply_url), college_unitid: lit(s.college_unitid),
   free_to_apply: lit(s.free_to_apply), last_checked: lit(s.last_checked), checked_by: lit(s.checked_by),
-  verified: lit(humanChecked(s.checked_by)), notes: lit(s.notes),
+  verified: VERIFIED, notes: lit(s.notes),
 }));
 
 // Contests have no level; the key is the organiser + name.
@@ -56,7 +57,7 @@ const competitions = data.competitions.map((c) => ({
   mode: lit(c.mode), eligibility: json(c.eligibility), open_date: lit(c.open_date), deadline: lit(c.deadline),
   contest_dates: lit(c.contest_dates), entry_fee: lit(c.entry_fee), leads_to: lit(c.leads_to),
   official_url: lit(c.official_url), date_source_url: lit(c.date_source_url), last_checked: lit(c.last_checked),
-  checked_by: lit(c.checked_by), verified: lit(humanChecked(c.checked_by)), notes: lit(c.notes),
+  checked_by: lit(c.checked_by), verified: VERIFIED, notes: lit(c.notes),
 }));
 
 const boardDates = data.board_result_history.map((b) => ({
