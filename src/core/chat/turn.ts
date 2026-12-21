@@ -15,7 +15,8 @@ import { clockLines, formatRecord, templateReply, type ReplyContext, type Turn, 
 const t = messages.chat;
 
 export const CALL1_MS = 4000;
-export const CALL2_MS = 3000;
+// Raised from the notes' 3 s to 6 s on 22 Dec 2026: live call 2 took 4–8 s most of the time.
+export const CALL2_MS = 6000;
 export const HISTORY_TURNS = 6;
 export const TURN_TEXT_MAX = 700;
 export const MESSAGE_MAX = 280;
