@@ -33,3 +33,7 @@ npm-debug.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# local tool state (Serena, impeccable)
+/.serena/
+/.impeccable/
