@@ -62,7 +62,7 @@ export const QUESTION_FOR: Record<FactId, QuestionId> = {
 export type FlowContext = {
   /** Messages the student has sent so far: the open first question is answered by the first one. */
   turns: number;
-  /** The Result Clock's kind for her board and stage; "needs_month" means the board has no usable dates. */
+  /** The Result Clock's kind for the student's board and stage; "needs_month" means the board has no usable dates. */
   clockKind: ResultClockKind | null;
 };
 
@@ -82,7 +82,7 @@ function needed(q: QuestionId, facts: Facts, ctx: FlowContext): boolean {
   }
 }
 
-/** Marks count once they fit her stage and board (Part I % for Class 12, grades for A-levels). */
+/** Marks count once they fit the stage and board (Part I % for Class 12, grades for A-levels). */
 export function marksDone(facts: Facts): boolean {
   const m = facts.marks;
   if (!m) return false;
@@ -112,8 +112,8 @@ function answered(q: QuestionId, facts: Facts): boolean {
 /** The first question still needed, module by module. A fact the student tapped to fix comes first. */
 export function nextQuestion(facts: Facts, ctx: FlowContext, focus: FactId | null = null): QuestionId {
   if (focus) return QUESTION_FOR[focus];
-  for (const module of MODULES) {
-    for (const q of module.questions) {
+  for (const step of MODULES) {
+    for (const q of step.questions) {
       if (needed(q, facts, ctx) && !answered(q, facts)) return q;
     }
   }
@@ -236,7 +236,7 @@ export function reAskView(refusal: Refusal, facts: Facts, ctx: ViewContext): Que
 
 export type SummaryItem = { fact: FactId; label: string; value: string };
 
-/** The summary card: every known fact that applies to her, each one a chip she can tap to fix. */
+/** The summary card: every known fact that applies, each one a chip the student can tap to fix. */
 export function summaryItems(facts: Facts, ctx: FlowContext): SummaryItem[] {
   return FACT_IDS.flatMap((fact) => {
     if (!needed(QUESTION_FOR[fact], facts, ctx)) return [];

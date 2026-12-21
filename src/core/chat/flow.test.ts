@@ -51,13 +51,13 @@ describe("next question", () => {
     expect(nextQuestion({ ...done, marks: { basis: "part1", pct: null, grades: null, unknown: true } }, after())).toBe("summary");
   });
 
-  it("asks the SAT only when the US is among her countries, or any country is fine", () => {
+  it("asks the SAT only when the US is among the chosen countries, or any country is fine", () => {
     expect(nextQuestion({ ...done, countries: ["US", "GB"] }, after())).toBe("sat");
     expect(nextQuestion({ ...done, countries: [] }, after())).toBe("sat");
     expect(nextQuestion({ ...done, countries: [], sat: null }, after())).toBe("summary");
   });
 
-  it("puts a fact she is fixing first", () => {
+  it("puts a fact being fixed first", () => {
     expect(nextQuestion(done, after(), "board")).toBe("board");
   });
 });
@@ -94,7 +94,7 @@ describe("question views", () => {
     );
   });
 
-  it("lists only the facts that apply to her on the summary card", () => {
+  it("lists only the facts that apply on the summary card", () => {
     const items = summaryItems({ ...done, isPakistani: false }, after());
     expect(items.map((i) => i.fact)).not.toContain("isPakistani");
     expect(items.find((i) => i.fact === "marks")).toEqual({ fact: "marks", label: "Marks", value: "88% in Part I" });

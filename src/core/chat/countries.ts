@@ -25,14 +25,3 @@ export const countryName = (code: string): string => names.of(code) ?? code;
 
 /** Chips for the countries question: common choices; any other country can be typed. */
 export const POPULAR_COUNTRIES = ["US", "GB", "TR", "CN", "SA", "DE", "CA", "AU", "KR", "JP"] as const;
-
-/** Other ways people write these countries (used so a reply may say "UK" for GB). */
-export const COUNTRY_ALIASES: Readonly<Record<string, readonly string[]>> = {
-  US: ["USA", "US", "America"],
-  GB: ["UK", "Britain", "England"],
-  TR: ["Turkey", "Türkiye"],
-  AE: ["UAE"],
-  KR: ["Korea"],
-  SA: ["Saudi"],
-  EU: ["Europe", "EU"],
-};

@@ -83,7 +83,7 @@ export function fieldFit(text: string | null, studentFields: readonly FieldKey[]
 
 // ---------- Countries ----------
 
-const COUNTRY_ALIASES: readonly (readonly string[])[] = [
+export const COUNTRY_ALIASES: readonly (readonly string[])[] = [
   ["usa", "us", "united states", "america"],
   ["uk", "united kingdom", "britain", "great britain", "england", "scotland", "wales"],
   ["turkiye", "turkey"],

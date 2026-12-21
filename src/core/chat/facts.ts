@@ -244,7 +244,7 @@ function checkMarks(raw: RawFacts, facts: Facts): { marks?: Marks; refusal?: Ref
   } else {
     return null;
   }
-  // Without a named exam, the marks answer the marks question for her stage.
+  // Without a named exam, the marks answer the marks question for the student's stage.
   const basis = aLevel ? "grades" : (examBasis(raw.marks_exam) ?? requiredBasis(facts));
   return { marks: { basis, pct, grades: null, unknown: false } };
 }
