@@ -1,0 +1,37 @@
+// POST /api/chat/turn: one chat turn (UFUQLY_BUILD_NOTES.md section 5). The record lookup for side
+// questions happens here, through the server-key-gated functions: there is no other records endpoint.
+import { createClient } from "@supabase/supabase-js";
+import { karachiToday } from "@/core/dates";
+import { geminiCalls } from "@/lib/chat/gemini-calls";
+import { loadBoardData, lookupRecords } from "@/lib/chat/data";
+import { handleTurn } from "@/lib/chat/handler";
+import { serverEnv } from "@/lib/env";
+import { geminiClient } from "@/lib/gemini";
+
+export async function POST(request: Request) {
+  let body: unknown;
+  try {
+    body = await request.json();
+  } catch {
+    return Response.json({ error: "bad_request" }, { status: 400 });
+  }
+  const env = serverEnv();
+  const db = createClient(env.NEXT_PUBLIC_SUPABASE_URL, env.NEXT_PUBLIC_SUPABASE_ANON_KEY, { auth: { persistSession: false } });
+  const today = karachiToday();
+  let boardData;
+  try {
+    boardData = await loadBoardData(db);
+  } catch {
+    return Response.json({ error: "unavailable" }, { status: 503 });
+  }
+  const reply = await handleTurn(
+    body,
+    {
+      ...geminiCalls(geminiClient(), env.GEMINI_MODEL, today),
+      lookupRecords: (query, levels) => lookupRecords(db, env.SERVER_RECORDS_KEY, query, levels),
+      getHistory: async (board) => boardData.history.get(board) ?? [],
+    },
+    { boards: boardData.boards, today, withTrace: process.env.NODE_ENV !== "production" },
+  );
+  return Response.json(reply.body, { status: reply.status, headers: { "Cache-Control": "no-store" } });
+}
