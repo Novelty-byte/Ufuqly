@@ -114,7 +114,7 @@ consumer app). Reference sites are for ideas only: no code, copy, pictures or si
   "ufuq = horizon" picture.
 - Part 2, section 8 (clip-path reveal) → the preloader exit opens along the horizon
   (`clip-path: inset(50% 0 50% 0)` → `inset(0)`), and one scroll moment on the landing page.
-- Part 3 checklist → mobile first, real DOM text, reduced motion, no WebGL anywhere.
+- Part 3 checklist → mobile first, real DOM text, reduced motion, no WebGL outside the landing hero (section 7).
 - Part 2, section 9 (cylinder carousel) on `/compete`: **not used.** The design skill forbids
   carousels, and a list filtered by class and tier is faster to scan on a phone (Hick's law).
 
@@ -146,10 +146,16 @@ holds content: the page is in the DOM underneath and the loader is `aria-hidden`
 - **Design skill checks:** Ufuqly needs server routes, so it can't be a static export. The skill's
   checks and gate run against the production server instead: `npm run build && npx next start`,
   then `gate.mjs --start http://localhost:3000/` (the user chose this on 22 Dec).
-- **Three.js (22 Dec, the user's words):** "you may use Three.js in the hero section or the landing
-  page", possibly with glass morphism or jelly morphism, "but no WebGL". This applies to the landing
-  hero only. Three.js normally draws with WebGL, so the renderer is settled with the user before phase 8.
-- **Chat window (22 Dec):** one shape in the favicon's colours, navy sky over deep-teal sea, always in
-  `.dark`. A glowing horizon line sits above the chips and text box; short chats start just above it.
-  The launcher and panel are the same element: GSAP moves only its `clip-path`. Ufuqly's replies are
-  plain text with the question in full ink; the student's messages are horizon-blue bubbles.
+- **Three.js (settled 22 Dec):** Three.js with WebGL is allowed in the landing page hero only (phase 8),
+  in a glass or jelly look. The website must load properly: the hero's text and the chat never wait for
+  it, and a phone without WebGL, or with reduced motion, gets a still picture. No WebGL anywhere else.
+- **Chat window (22 Dec):** one shape in a clear horizon blue (`#2A6799` over `#1F5A86`), lighter than
+  the navy bands, always in `.dark.chat-shell`. Chips and the text box are a darker tint of it, cards are
+  `#123B5E`, and the student's bubbles are pale horizon blue `#A5E3F8` with navy text. Lowest contrast:
+  4.55:1 (links on the panel); reply text 4.66:1, chips 7.1:1, cards 9:1 and up. A glowing horizon line
+  sits above the chips and text box; short chats start just above it. Ufuqly's replies are plain text
+  with the question in full ink.
+- **Launcher (22 Dec):** under a mouse it widens into a message bar and narrows again when the mouse
+  leaves; that is CSS only. A click, a tap or the keyboard opens the full chat, which only the close
+  button or Esc closes. The launcher and panel are the same element: GSAP moves only its `clip-path`,
+  from the launcher's or the bar's width.

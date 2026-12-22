@@ -257,6 +257,9 @@
   .chat-shell[data-phase="open"] {
     box-shadow: 0 28px 64px -24px rgb(14 21 48 / 55%);
   }
+  .chat-shell:not([data-phase="open"]) {
+    border-radius: 0; /* the clip rounds the shape until the panel is fully open */
+  }
   .chat-shell:not([data-phase="closed"]) .chat-launcher {
     opacity: 0;
   }
