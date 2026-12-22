@@ -16,7 +16,7 @@ name, and the notes need no change.** New details the notes don't mention are ma
   |---|---|---|
   | `college` | the record's `college_unitid` (IPEDS id) | integer or string |
   | `major` | an exact `name` (or `cip_code`) from `GET /v1/colleges/{unit_id}/majors` | a loose name is a 400 |
-  | `state` | two letters; see "Open decisions" | required, never assumed |
+  | `state` | two letters; see "Decisions" | required, never assumed |
   | `degree_type` *(new)* | `bachelors`, or `masters` for the Master's path (phase 7) | must be in the college's `degrees`; default is the first one. `masters` uses graduate loan rules |
   | `family_income` | a fixed value (see below) | required while `fill_defaults` is true; only feeds the grant estimate |
   | `show_federal_loans` | `false` | |
@@ -90,11 +90,33 @@ Two calls, `college: 174066` (the spec's own example college), `major: "Economic
 - **The two answers are identical** (only `defaults.filled` differs). So once `scholarships` is
   sent, `family_income` has no effect on the result.
 
-## Open decisions (from the notes, for phase 5; please confirm)
+## Decisions (phase 5, 22 Dec 2026)
 
-- `state`: suggested default `CA`, or `NY` when the college is in CA (a Pakistani student pays
-  out-of-state tuition, so never the college's own state).
-- `major`: map the student's field of interest onto that college's majors list, with a fallback
-  major from the same list when nothing matches.
-- `family_income`: send a fixed `0`. The live check shows it doesn't change the result while
-  `scholarships` is sent, and it's never stored or put in the link.
+The project owner confirmed `state`, `major`, `family_income` and `partner`; the other two were made
+while building.
+
+- **`state`:** `CA`, or `NY` when the college is in CA. A Pakistani student pays out-of-state
+  tuition, so never the college's own state.
+- **`major`:** the first of the student's fields that the college reports (`at_school: true`),
+  matched by CIP code; otherwise a broad major from the same list (liberal arts, economics, then
+  biology). The page says when it used a fallback. Medicine is sent as biology and law as legal
+  studies, because both are graduate degrees in the US. Code: `matchMajor` in `src/core/gradbuddy.ts`.
+- **`family_income`:** a fixed `0`. It doesn't change the result while `scholarships` is sent.
+- **`scholarships`:** `[]`. No US record gives an amount in dollars, so the gap is before any aid,
+  and the card says so.
+- **`parent_contribution`:** left out (the API's default is 0). The student's budget is in rupees and
+  we have no exchange rate to use.
+- **`partner`:** left out while `GRADBUDDY_PARTNER_ID` is missing, empty or blank.
+
+## How we call it
+
+- One lookup, `GET /v1/colleges/{unit_id}`, gives the college's state and its majors with their pay,
+  so `/majors` isn't called. It is kept in `gradbuddy_lists` for a day, then asked for with
+  `If-None-Match`; a 304 keeps it for another day.
+- Answers are kept per student in `gradbuddy_cache` for 7 days. The key is a hash of the college, the
+  fields, the campus job and the partner id, so a changed field asks again.
+- If GradBuddy fails, an older saved answer is shown; with none, the page says it isn't answering.
+- `explanation.lead` is shown word for word, and it can mention a private loan. The page adds that a
+  US private loan usually needs a US cosigner. The `private` fix is always dropped.
+- The tests run on real answers recorded on 22 Dec 2026 in `src/core/gradbuddy/recorded/`. Our own
+  requests have all loans off and got a `years` gap; the `monthly` answer was recorded with loans on.
