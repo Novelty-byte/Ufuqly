@@ -93,9 +93,18 @@ export const COUNTRY_ALIASES: readonly (readonly string[])[] = [
   ["eu", "europe"],
 ];
 
+/** What "Europe" covers besides records that say "EU" or "Europe". Türkiye has its own chip, so it isn't here. */
+const EUROPEAN_COUNTRIES = [
+  ...["albania", "andorra", "austria", "belarus", "belgium", "bosnia", "bulgaria", "croatia", "cyprus", "czechia", "czech republic"],
+  ...["denmark", "estonia", "finland", "france", "germany", "greece", "hungary", "iceland", "ireland", "italy", "kosovo", "latvia"],
+  ...["liechtenstein", "lithuania", "luxembourg", "malta", "moldova", "monaco", "montenegro", "netherlands", "north macedonia", "norway"],
+  ...["poland", "portugal", "romania", "serbia", "slovakia", "slovenia", "spain", "sweden", "switzerland", "ukraine"],
+];
+
 function aliasesOf(country: string): readonly string[] {
   const n = norm(country);
-  return COUNTRY_ALIASES.find((group) => group.includes(n)) ?? [n];
+  const group = COUNTRY_ALIASES.find((names) => names.includes(n)) ?? [n];
+  return group.includes("europe") ? [...group, ...EUROPEAN_COUNTRIES, ...aliasesOf("uk")] : group;
 }
 
 /** Does the record's country text (e.g. "USA", "Multiple (UK, USA, Japan)") include one of these countries? */

@@ -28,7 +28,7 @@ import {
   type Refusal,
 } from "./facts";
 import { formatShortMonth } from "./format";
-import { INTRO_QUESTION } from "./intro";
+import { INTRO_QUESTION, PLAN_QUESTION } from "./intro";
 
 const t = messages.chat;
 
@@ -41,8 +41,9 @@ export const MODULES = [
   { id: "summary", questions: ["summary"] },
 ] as const;
 
-export type QuestionId = (typeof MODULES)[number]["questions"][number];
-export const QUESTION_IDS = MODULES.flatMap((m) => [...m.questions]) as QuestionId[];
+/** "plan": the plan is built from these facts, so nothing is asked until the student changes one. */
+export type QuestionId = (typeof MODULES)[number]["questions"][number] | "plan";
+export const QUESTION_IDS = [...MODULES.flatMap((m) => [...m.questions]), "plan"] as QuestionId[];
 
 /** The question that asks each fact. */
 export const QUESTION_FOR: Record<FactId, QuestionId> = {
@@ -99,6 +100,7 @@ function answered(q: QuestionId, facts: Facts): boolean {
   switch (q) {
     case "intro":
     case "summary":
+    case "plan":
       return false;
     case "birthYear":
       return facts.birthYear !== undefined;
@@ -151,6 +153,8 @@ export function questionView(q: QuestionId, facts: Facts, ctx: ViewContext): Que
   switch (q) {
     case "intro":
       return INTRO_QUESTION;
+    case "plan":
+      return PLAN_QUESTION;
     case "birthYear": {
       const y = yearOf(ctx.today);
       const years = [19, 18, 17, 16, 15].map((age) => String(y - age));
@@ -274,6 +278,8 @@ export function applyChip(q: QuestionId, value: string | readonly string[], fact
   switch (q) {
     case "intro":
       return one === "step_by_step" ? ok({}) : invalid;
+    case "plan":
+      return one === "change" ? ok({}) : invalid;
     case "birthYear":
       return one === "prefer_not" ? ok({ birthYear: null }) : /^\d{4}$/.test(one) ? fromRaw({ birth_year: Number(one) }) : invalid;
     case "citizenship":

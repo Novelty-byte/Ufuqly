@@ -2,7 +2,8 @@
 // one store shared by every page with the chat window, kept in sessionStorage so a reload (or Android
 // dropping the tab) loses nothing, and gone when the tab closes, because students share phones.
 import type { QuestionView } from "@/core/chat/flow";
-import { INTRO_QUESTION } from "@/core/chat/intro";
+import type { Facts } from "@/core/chat/facts";
+import { INTRO_QUESTION, PLAN_QUESTION } from "@/core/chat/intro";
 import type { ChatRecord } from "@/core/chat/records";
 import type { ChatState, TurnInput, TurnResponse } from "@/core/chat/turn";
 import { messages } from "@/messages/en";
@@ -25,8 +26,8 @@ export type TurnResult = Pick<TurnResponse, "state" | "reply" | "question" | "re
 
 export type ChatDeps = {
   sendTurn(body: { state: ChatState | null; input: TurnInput }): Promise<TurnResult>;
-  /** Saves the profile and returns the plan's id. */
-  saveProfile(facts: ChatState["facts"]): Promise<string>;
+  /** Saves the profile, builds the plan from it and returns the plan's id. */
+  savePlan(facts: Facts): Promise<string>;
   storage(): Pick<Storage, "getItem" | "setItem"> | null;
 };
 
@@ -69,7 +70,7 @@ export function createChatStore(deps: ChatDeps) {
 
   const busy = () => get().status === "sending" || get().status === "saving";
 
-  /** Runs the pending turn. Returns the plan's id once the student has confirmed and the profile is saved. */
+  /** Runs the pending turn. Returns the plan's id once the student has confirmed and the plan is built. */
   async function run(input: TurnInput): Promise<string | null> {
     set({ status: "sending", pending: input });
     let result: TurnResult;
@@ -90,8 +91,8 @@ export function createChatStore(deps: ChatDeps) {
     });
     if (!complete) return null;
     try {
-      const id = await deps.saveProfile(state.facts);
-      set({ status: "idle" });
+      const id = await deps.savePlan(state.facts);
+      set({ status: "idle", state: { ...state, planned: true }, question: PLAN_QUESTION });
       return id;
     } catch {
       set({ status: "save_failed" });
@@ -110,6 +111,15 @@ export function createChatStore(deps: ChatDeps) {
       if (busy()) return null;
       set({ log: [...get().log, { role: "student", text: shown }] });
       return run(input);
+    },
+    /** On the plan page: a chat that hasn't started in this tab picks up from the saved profile. */
+    openPlan(facts: Facts) {
+      if (get().state) return;
+      set({
+        state: { v: 1, facts, turns: 1, sideRun: 0, focus: null, history: [], planned: true },
+        log: [{ role: "ufuqly", reply: messages.chat.planGreeting, question: "", records: [] }],
+        question: PLAN_QUESTION,
+      });
     },
     async retry(): Promise<string | null> {
       const { pending } = get();

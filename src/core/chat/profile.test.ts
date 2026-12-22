@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { countryMatches } from "../requirements";
 import type { Facts } from "./facts";
-import { recordCountryName, toProfile } from "./profile";
+import { recordCountryName, toFacts, toProfile, type ProfileColumns } from "./profile";
 
 const ayesha: Facts = {
   birthYear: 2008,
@@ -74,6 +74,16 @@ describe("chat facts to profile columns", () => {
 
   it("saves the SAT only when the student is looking at the US", () => {
     expect(toProfile({ ...ayesha, countries: ["GB"] }, "estimate")?.tests).toEqual({ ielts: 6.5 });
+  });
+
+  it("reads a saved profile back into the same facts, so saving it again changes nothing", () => {
+    const profiles = [
+      toProfile(ayesha, "estimate"),
+      toProfile({ ...ayesha, board: "Other", isPakistani: false, resultMonth: "2027-08", countries: ["EU", "TR"], budget: "none", english: null }, "student_estimate"),
+      toProfile({ ...ayesha, birthYear: null, marks: { basis: null, pct: null, grades: null, unknown: true }, countries: [], fields: [], budget: "15_lakh_plus" }, "estimate"),
+    ] as ProfileColumns[];
+    for (const p of profiles) expect(toProfile(toFacts(p), p.board ? "estimate" : "student_estimate")).toEqual(p);
+    expect(toFacts(profiles[1]).countries).toEqual(["EU", "TR"]);
   });
 
   it("names countries the way the records do", () => {

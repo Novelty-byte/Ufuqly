@@ -63,6 +63,14 @@ describe("countries", () => {
     expect(countryMatches("South Korea", ["Korea"])).toBe(true);
     expect(countryMatches("UAE", ["UK"])).toBe(false);
   });
+
+  it("Europe covers single European countries and the UK, but not Türkiye", () => {
+    for (const country of ["Germany", "Hungary", "Italy", "Switzerland", "Romania", "UK", "Multiple EU countries", "Multiple (UK, USA, Japan, Sweden)"]) {
+      expect(countryMatches(country, ["Europe"]), country).toBe(true);
+    }
+    for (const country of ["Türkiye", "USA", "Saudi Arabia"]) expect(countryMatches(country, ["Europe"]), country).toBe(false);
+    expect(countryMatches("Germany", ["Italy"])).toBe(false);
+  });
 });
 
 describe("tests needed", () => {

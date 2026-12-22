@@ -256,3 +256,48 @@ describe("other turns", () => {
     expect((await runTurn(started, text("yes"), d, opts)).complete).toBe(false);
   });
 });
+
+describe("beside a finished plan", () => {
+  const facts: ChatState["facts"] = {
+    birthYear: 2008,
+    board: "Test Board",
+    group: "pre_medical",
+    stage: "class_12",
+    marks: { basis: "part1", pct: 88, grades: null, unknown: false },
+    resultMonth: "2027-08",
+    countries: ["GB"],
+    fields: ["medicine"],
+    budget: "none",
+    english: null,
+  };
+  const planned: ChatState = { ...newChatState(), turns: 9, facts, planned: true };
+
+  it("answers side questions without asking for the summary again, however many there are", async () => {
+    const d = deps({ kind: "question", asks_about: "scholarships_or_competitions" }, { reply: "It covers tuition.", record_ids: ["fixture-1"] });
+    const r = await runTurn({ ...planned, sideRun: 5 }, text("what does alpha cover?"), d, opts);
+    expect(r.question).toMatchObject({ id: "plan", text: "" });
+    expect(r.trace.steerBack).toBe(false);
+    expect(r.records.map((x) => x.id)).toEqual(["fixture-1"]);
+    expect(r.state.planned).toBe(true);
+  });
+
+  it("shows no card when the reply isn't about any record", async () => {
+    const d = deps({ kind: "question", asks_about: "scholarships_or_competitions" }, { reply: "I don't have that information.", record_ids: [] });
+    expect((await runTurn(planned, text("is alpha hard to get?"), d, opts)).records).toEqual([]);
+  });
+
+  it("a correction shows the summary card again, and Looks right builds the plan again", async () => {
+    const d = deps({ kind: "correction", facts: { marks_percent: 91 } });
+    const changed = await runTurn(planned, text("actually I got 91%"), d, opts);
+    expect(changed.question?.id).toBe("summary");
+    expect(changed.state).toMatchObject({ planned: false, facts: { marks: { pct: 91 } } });
+    const confirmed = await runTurn(changed.state, { type: "chip", question: "summary", value: "looks_right" }, d, opts);
+    expect(confirmed.complete).toBe(true);
+  });
+
+  it("Change my details opens the summary card", async () => {
+    const r = await runTurn(planned, { type: "chip", question: "plan", value: "change" }, deps({}), opts);
+    expect(r.question?.id).toBe("summary");
+    expect(r.question?.chips.length).toBeGreaterThan(5);
+  });
+});

@@ -55,7 +55,7 @@ export async function loadBoardData(db: SupabaseClient, now = Date.now()): Promi
   return cache.data;
 }
 
-const scholarshipRow = z.object({
+export const scholarshipRow = z.object({
   id: z.string(),
   name: z.string(),
   provider: z.string(),
@@ -94,7 +94,7 @@ const competitionRow = z.object({
 });
 
 const COVERAGE_VALUES = new Set(["yes", "partly", "no", "not_stated"]);
-function coverageOf(raw: Record<string, unknown> | null): Coverage {
+export function coverageOf(raw: Record<string, unknown> | null): Coverage {
   const coverage: Coverage = {};
   for (const item of COVERAGE_ITEMS) {
     const v = raw?.[item];
@@ -103,7 +103,7 @@ function coverageOf(raw: Record<string, unknown> | null): Coverage {
   return coverage;
 }
 
-const classesText = (v: unknown): string | null =>
+export const classesText = (v: unknown): string | null =>
   Array.isArray(v) ? (v.length ? v.join(", ") : null) : typeof v === "string" && v ? v : typeof v === "number" ? String(v) : null;
 
 /** Up to 3 verified records whose name matches the query: scholarships first, then competitions. */

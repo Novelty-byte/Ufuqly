@@ -8,7 +8,7 @@ const turn: TurnResult = { state: { ...newChatState(), turns: 1 }, reply: "Got i
 function setup(over: Partial<ChatDeps> = {}) {
   const data = new Map<string, string>();
   const storage = { getItem: (k: string) => data.get(k) ?? null, setItem: (k: string, v: string) => void data.set(k, v) };
-  const deps: ChatDeps = { sendTurn: vi.fn(async () => turn), saveProfile: vi.fn(async () => "user-1"), storage: () => storage, ...over };
+  const deps: ChatDeps = { sendTurn: vi.fn(async () => turn), savePlan: vi.fn(async () => "user-1"), storage: () => storage, ...over };
   return { deps, data, store: createChatStore(deps) };
 }
 
@@ -65,19 +65,29 @@ describe("chat session", () => {
     expect(blocked.store.get().status).toBe("idle");
   });
 
-  it("saves the profile after Looks right and keeps the summary on screen", async () => {
+  it("builds the plan after Looks right; the summary stays until it is built", async () => {
     const summary = { id: "summary" as const, text: "Here's what I have.", chips: [{ value: "looks_right", label: "Looks right" }], multi: false };
     const sendTurn = vi
       .fn()
       .mockResolvedValueOnce({ ...turn, question: summary })
       .mockResolvedValue({ ...turn, reply: "Great.", question: null, complete: true });
-    const saveProfile = vi.fn().mockRejectedValueOnce(new Error("offline")).mockResolvedValue("user-1");
-    const { store } = setup({ sendTurn, saveProfile });
+    const savePlan = vi.fn().mockRejectedValueOnce(new Error("offline")).mockResolvedValue("user-1");
+    const { store } = setup({ sendTurn, savePlan });
     const looksRight = () => store.send({ type: "chip", question: "summary", value: "looks_right" }, "Looks right");
     await store.send({ type: "text", text: "hi" }, "hi");
     expect(await looksRight()).toBeNull();
     expect(store.get()).toMatchObject({ status: "save_failed", question: summary });
     expect(await looksRight()).toBe("user-1");
-    expect(store.get()).toMatchObject({ status: "idle", question: summary });
+    expect(store.get()).toMatchObject({ status: "idle", question: { id: "plan" }, state: { planned: true } });
+  });
+
+  it("starts from the saved profile on the plan page, unless this tab already has a chat", async () => {
+    const fresh = setup();
+    fresh.store.openPlan({ birthYear: 2008 });
+    expect(fresh.store.get()).toMatchObject({ question: { id: "plan" }, state: { planned: true, facts: { birthYear: 2008 } } });
+    const { store } = setup();
+    await store.send({ type: "text", text: "hi" }, "hi");
+    store.openPlan({ birthYear: 2008 });
+    expect(store.get().question).toEqual(question);
   });
 });

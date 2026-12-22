@@ -93,10 +93,15 @@ export function placeRecords(records: readonly LaneRecord[], ctx: LaneContext): 
   return records.map((r) => placeRecord(r, ctx));
 }
 
+/** The same student with every result date some days later. */
+export function lateContext(ctx: LaneContext, days: number = WHAT_IF_DAYS): LaneContext {
+  const shift = (d: IsoDate | null) => (d === null ? null : addDays(d, days));
+  return { ...ctx, resultDate: shift(ctx.resultDate), part1ResultDate: shift(ctx.part1ResultDate), papersReadyTo: shift(ctx.papersReadyTo) };
+}
+
 /** Extra 1, "What if my result is late?": the same rules with every result date 2 weeks later. */
 export function whatIfLate(records: readonly LaneRecord[], ctx: LaneContext, days: number = WHAT_IF_DAYS) {
-  const shift = (d: IsoDate | null) => (d === null ? null : addDays(d, days));
-  const late: LaneContext = { ...ctx, resultDate: shift(ctx.resultDate), part1ResultDate: shift(ctx.part1ResultDate), papersReadyTo: shift(ctx.papersReadyTo) };
+  const late = lateContext(ctx, days);
   const before = placeRecords(records, ctx);
   const after = placeRecords(records, late);
   const changes = after

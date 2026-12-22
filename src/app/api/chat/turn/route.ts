@@ -1,12 +1,15 @@
 // POST /api/chat/turn: one chat turn (UFUQLY_BUILD_NOTES.md section 5). The record lookup for side
 // questions happens here, through the server-key-gated functions: there is no other records endpoint.
 import { createClient } from "@supabase/supabase-js";
+import { pickFromShortlist } from "@/core/chat/shortlist";
 import { karachiToday } from "@/core/dates";
 import { geminiCalls } from "@/lib/chat/gemini-calls";
 import { loadBoardData, lookupRecords } from "@/lib/chat/data";
 import { handleTurn } from "@/lib/chat/handler";
 import { serverEnv } from "@/lib/env";
 import { geminiClient } from "@/lib/gemini";
+import { loadPlan, toChatRecord } from "@/lib/plan/data";
+import { currentUserId, supabaseServer } from "@/lib/supabase/server";
 
 export async function POST(request: Request) {
   let body: unknown;
@@ -32,7 +35,14 @@ export async function POST(request: Request) {
     body,
     {
       ...geminiCalls(geminiClient(), { main: env.GEMINI_MODEL, backup: env.GEMINI_BACKUP_MODEL }, today),
-      lookupRecords: (query, levels) => lookupRecords(db, env.SERVER_RECORDS_KEY, query, levels),
+      lookupRecords: async (query, levels, message) => {
+        // The student's own shortlist, once they have one; the session's own rows only (RLS).
+        const own = await supabaseServer();
+        const id = await currentUserId(own);
+        const plan = id ? await loadPlan({ db: own, serverKey: env.SERVER_RECORDS_KEY }, id) : null;
+        if (plan) return pickFromShortlist(query, message, plan.records.map(toChatRecord), today);
+        return lookupRecords(db, env.SERVER_RECORDS_KEY, query, levels);
+      },
       getHistory: async (board) => boardData.history.get(board) ?? [],
     },
     { boards: boardData.boards, today, withTrace: process.env.NODE_ENV !== "production" },

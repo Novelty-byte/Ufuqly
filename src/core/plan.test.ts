@@ -1,0 +1,188 @@
+import { describe, expect, it } from "vitest";
+import { whatIfLate } from "./lanes";
+import {
+  buildPlan,
+  canEnter,
+  groupByLane,
+  laneGroup,
+  noUpfrontCost,
+  sharedPlan,
+  whileYouWait,
+  withRecords,
+  type PlanCompetition,
+  type PlanProfile,
+  type PlanRecord,
+} from "./plan";
+import type { BoardResultRow } from "./types";
+
+const TODAY = "2026-12-22";
+const profile: PlanProfile = {
+  board: "Test Board",
+  student_group: "pre_medical",
+  stage: "class_12",
+  marks_basis: "part1",
+  marks_pct: 88,
+  is_pakistani: true,
+  birth_year: 2008,
+  expected_result_month: null,
+  budget_pkr: 100_000,
+  countries: ["UK"],
+  fields: ["medicine"],
+  tests: { ielts: 6.5 },
+};
+// The Part II result is estimated for 5 Aug 2027 from last year's date.
+const history: BoardResultRow[] = [
+  { board: "Test Board", exam: "hssc_part2", year: 2026, student_group: "all", status: "result_out", exam_end: "2026-05-20", result_date: "2026-08-05" },
+];
+
+// Test fixtures only: made-up records, not real scholarships or competitions.
+const rec = (id: string, extra: Partial<PlanRecord> = {}): PlanRecord => ({
+  id,
+  name: `Fixture ${id}`,
+  provider: "Fixture Foundation",
+  country: "UK",
+  level: "bachelors",
+  coverage: { tuition: "yes", stipend: "yes" },
+  deadline: "2027-03-01",
+  deadline_varies: false,
+  result_rule: "provisional_ok",
+  min_pct: null,
+  age_max: null,
+  groups_allowed: "Any",
+  fields_of_study: "Any",
+  tests_needed: "none",
+  official_url: `https://${id}.example.org/`,
+  free_to_apply: true,
+  last_checked: "2026-12-01",
+  ...extra,
+});
+const varies = (id: string, extra: Partial<PlanRecord> = {}) => rec(id, { deadline: null, deadline_varies: true, ...extra });
+const records = [
+  rec("later", { deadline: "2027-05-01" }),
+  rec("sooner", { deadline: "2027-02-01", coverage: { tuition: "yes" }, free_to_apply: null }),
+  rec("after", { result_rule: "final_required", deadline: "2027-08-15" }),
+  rec("passed", { deadline: "2026-11-01" }),
+  varies("v1"),
+  varies("v2", { coverage: { tuition: "partly" } }),
+  varies("v3", { country: "Japan" }),
+  varies("v4", { country: "Japan", coverage: {} }),
+];
+const plan = buildPlan(profile, records, history, TODAY);
+const ctx = { ...plan.result_estimate.lanes, today: TODAY };
+const ids = (placed: { item: { record: PlanRecord } }[]) => placed.map((p) => p.item.record.id);
+
+describe("building a plan", () => {
+  it("saves the shortlist's ids with their score parts, the Result Clock and its confidence", () => {
+    expect(plan.result_estimate.clock).toMatchObject({ kind: "estimate", resultDate: "2027-08-05" });
+    expect(plan.confidence).toBe("low");
+    expect(plan.items[0]).toEqual({ id: expect.any(String), score: expect.any(Number), parts: expect.objectContaining({ funding: expect.anything() }) });
+    // nothing from the profile is copied into the items
+    expect(JSON.stringify(plan.items)).not.toContain("marks_pct");
+    expect(plan.result_estimate.lanes).not.toHaveProperty("today");
+  });
+
+  it("keeps the 3 best records whose deadline each university sets", () => {
+    expect(plan.items.map((i) => i.id)).toEqual(expect.arrayContaining(["v1", "v2", "v3"]));
+    expect(plan.items.map((i) => i.id)).not.toContain("v4");
+  });
+});
+
+describe("the three lanes", () => {
+  const groups = groupByLane(withRecords(plan.items, records), ctx);
+
+  it("puts records in lanes, soonest deadline first, with the others in their own group", () => {
+    expect(ids(groups.now)).toEqual(["sooner", "later"]);
+    expect(ids(groups.after)).toEqual(["after"]);
+    expect(ids(groups.next)).toEqual(["passed"]);
+    expect(ids(groups.varies)).toEqual(["v1", "v2", "v3"]);
+    expect(laneGroup("deadline_varies")).toBeNull();
+  });
+
+  it("moves a record to Next cycle once its deadline passes, without building the plan again", () => {
+    const later = groupByLane(withRecords(plan.items, records), { ...ctx, today: "2027-02-02" });
+    expect(ids(later.next)).toContain("sooner");
+  });
+
+  it("extra 1: a deadline inside the 2 late weeks changes lane, and nothing else does", () => {
+    expect(whatIfLate(records, ctx).changes).toEqual([{ id: "after", from: "apply_after_result", to: "next_cycle" }]);
+  });
+
+  it("drops a record that is no longer verified", () => {
+    expect(withRecords(plan.items, records.slice(1)).map((i) => i.id)).not.toContain("later");
+  });
+});
+
+describe("extra 7: no upfront cost", () => {
+  const check = (extra: Partial<PlanRecord>, tests = profile.tests) => noUpfrontCost(rec("x", extra), tests);
+  it("keeps free applications that need no test, or only a test the student has", () => {
+    expect(check({ tests_needed: "none" })).toBe(true);
+    expect(check({ tests_needed: "IELTS 6.0" })).toBe(true);
+    expect(check({ tests_needed: "IELTS 6.0 or TOEFL 80" })).toBe(true);
+  });
+  it("leaves out fees, missing or low tests, and anything not stated", () => {
+    expect(check({ free_to_apply: false })).toBe(false);
+    expect(check({ free_to_apply: null })).toBe(false);
+    expect(check({ tests_needed: null })).toBe(false);
+    expect(check({ tests_needed: "SAT 1400" })).toBe(false);
+    expect(check({ tests_needed: "IELTS 7.0" })).toBe(false);
+    expect(check({ tests_needed: "IELTS 6.0; SAT" })).toBe(false);
+    expect(check({ tests_needed: "As set by the university" })).toBe(false);
+    expect(check({ tests_needed: "IELTS 6.0" }, {})).toBe(false);
+  });
+});
+
+describe("extra 8: while you wait", () => {
+  const comp = (id: string, classes: string | null, extra: Partial<PlanCompetition> = {}): PlanCompetition => ({
+    id,
+    name: `Contest ${id}`,
+    tier: "C",
+    subject: "Physics",
+    classes,
+    max_age: null,
+    deadline: "2027-02-10",
+    official_url: `https://${id}.example.org/`,
+    ...extra,
+  });
+  const enter = (classes: string | null, stage: PlanProfile["stage"], birth_year: number | null = 2009, extra = {}) => canEnter(comp("c", classes, extra), { stage, birth_year });
+
+  it("reads who can enter from the record's own words", () => {
+    expect(enter("Class 9-12", "class_12")).toBe(true);
+    expect(enter("Class 9-10 (under 16 on 31 Dec)", "class_12")).toBe(false);
+    expect(enter("Class 9-12", "finished")).toBe(false);
+    expect(enter("Ages 13-18", "class_12")).toBe(true);
+    expect(enter("Ages 13-18", "class_12", 2005)).toBe(false);
+    expect(enter("Ages 19 and under", "class_12", 2005, { max_age: 19 })).toBe(false);
+    expect(enter("All classes (8+ age)", "class_11")).toBe(true);
+    expect(enter("Pre-college students (open to all)", "class_12")).toBe(true);
+    expect(enter("Middle and high school students (teams of 1-6)", "class_12")).toBe(true);
+    expect(enter("All", "finished")).toBe(true);
+    expect(enter(null, "class_12")).toBe(false);
+  });
+
+  it("puts the student's fields first, then the tier, then the deadline, and leaves out passed ones", () => {
+    const all = [
+      comp("late-c", "Class 9-12", { deadline: "2027-03-01" }),
+      comp("soon-c", "Class 9-12"),
+      comp("s-tier", "Class 9-12", { tier: "S" }),
+      comp("medical", "Class 9-12", { subject: "Medicine" }),
+      comp("passed", "Class 9-12", { tier: "S", deadline: "2026-12-01" }),
+    ];
+    expect(whileYouWait(all, profile, TODAY).map((c) => c.id)).toEqual(["medical", "s-tier", "soon-c", "late-c"]);
+    expect(whileYouWait(Array.from({ length: 9 }, (_, i) => comp(String(i), "All")), profile, TODAY)).toHaveLength(6);
+  });
+});
+
+describe("extra 6: the shared plan", () => {
+  const shared = sharedPlan(plan.items, plan.result_estimate, records, TODAY);
+
+  it("holds only the result date, confidence, counts, lanes, item names and official links", () => {
+    expect(Object.keys(shared).sort()).toEqual(["confidence", "kind", "lanes", "resultDate", "summary"]);
+    expect(shared).toMatchObject({ resultDate: "2027-08-05", confidence: "low", kind: "estimate" });
+    for (const item of Object.values(shared.lanes).flat()) expect(Object.keys(item).sort()).toEqual(["name", "official_url"]);
+    expect(shared.lanes.now.map((i) => i.name)).toEqual(["Fixture sooner", "Fixture later"]);
+  });
+
+  it("counts fully funded items (tuition and stipend) and items marked free to apply", () => {
+    expect(shared.summary).toEqual({ total: 7, fullyFunded: 5, freeToApply: 6 });
+  });
+});

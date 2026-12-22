@@ -7,7 +7,7 @@ import { allowedLevels } from "../matcher";
 import { resultClock, type ResultClock } from "../result-clock";
 import type { BoardResultRow, IsoDate } from "../types";
 import { applyFacts, checkFacts, describeFact, FACT_IDS, OTHER_BOARD, type FactCheck, type FactId, type Facts, type RawFacts } from "./facts";
-import { applyChip, nextQuestion, questionView, QUESTION_FOR, reAskView, reasonText, type BoardOption, type QuestionId, type QuestionView, type ViewContext } from "./flow";
+import { applyChip, nextQuestion, questionView, QUESTION_FOR, reAskView, reasonText, type BoardOption, type FlowContext, type QuestionId, type QuestionView, type ViewContext } from "./flow";
 import { MESSAGE_MAX } from "./limits";
 import { keepRecordIds, lookupQuery, type ChatRecord } from "./records";
 import { checkReply, type ReplyFailure } from "./reply-check";
@@ -29,7 +29,16 @@ export const SIDE_RUN_LIMIT = 2;
 /** Typed at the summary card, these mean the same as tapping Looks right. */
 const CONFIRMS = /^(yes|yeah|yep|ok|okay|correct|right|all good|(yes,? )?((it|that|this|all) )?looks (right|good|fine|correct))[\s.!]*$/i;
 
-export type ChatState = { v: 1; facts: Facts; turns: number; sideRun: number; focus: FactId | null; history: Turn[] };
+export type ChatState = {
+  v: 1;
+  facts: Facts;
+  turns: number;
+  sideRun: number;
+  focus: FactId | null;
+  history: Turn[];
+  /** The student's plan is built from exactly these facts. A changed fact brings the summary card back. */
+  planned?: boolean;
+};
 export const newChatState = (): ChatState => ({ v: 1, facts: {}, turns: 0, sideRun: 0, focus: null, history: [] });
 
 export type TurnInput = { type: "text"; text: string } | { type: "chip"; question: QuestionId; value: string | string[] };
@@ -45,8 +54,11 @@ export type TurnDeps = {
   /** `backup` asks the second model. */
   readMessage(input: Call1Input, signal: AbortSignal, backup: boolean): Promise<Call1Result>;
   writeReply(ctx: ReplyContext, signal: AbortSignal, backup: boolean): Promise<Call2Result>;
-  /** Up to 3 verified records whose name matches the question (no browse-all). */
-  lookupRecords(query: string, levels: readonly string[]): Promise<ChatRecord[]>;
+  /**
+   * Up to 3 verified records for the question (no browse-all): from the student's own shortlist once they
+   * have a plan, otherwise those whose name matches. `query` is the message's words, ready for the match.
+   */
+  lookupRecords(query: string, levels: readonly string[], message: string): Promise<ChatRecord[]>;
   getHistory(board: string): Promise<readonly BoardResultRow[]>;
 };
 
@@ -169,7 +181,11 @@ export async function runTurn(previous: ChatState | null, input: TurnInput, deps
 
   const prevClock = await clockFor(state.facts);
   const prevCtx = viewCtx(state.turns, prevClock);
-  const pending = nextQuestion(state.facts, prevCtx, state.focus);
+  const ask = (facts: Facts, ctx: FlowContext, focus: FactId | null, planned: boolean | undefined): QuestionId => {
+    const next = nextQuestion(facts, ctx, focus);
+    return next === "summary" && planned ? "plan" : next;
+  };
+  const pending = ask(state.facts, prevCtx, state.focus, state.planned);
   const pendingView = questionView(pending, state.facts, prevCtx);
   const turns = state.turns + 1;
   const trace: TurnResponse["trace"] = { kind: "chip", call1: "skipped", call2: "skipped", ms: { call1: 0, call2: 0 }, failures: [], accepted: [], refused: [], steerBack: false };
@@ -181,12 +197,13 @@ export async function runTurn(previous: ChatState | null, input: TurnInput, deps
     const nextFocus = focus && accepted.includes(focus) ? null : focus;
     const clock = await clockFor(applied.facts);
     const ctx = viewCtx(turns, clock);
+    const planned = state.planned && JSON.stringify(applied.facts) === JSON.stringify(state.facts);
     const view = check.refused.length
       ? reAskView(check.refused[0], applied.facts, ctx)
-      : questionView(nextQuestion(applied.facts, ctx, nextFocus), applied.facts, ctx);
+      : questionView(ask(applied.facts, ctx, nextFocus, planned), applied.facts, ctx);
     trace.accepted = accepted;
     trace.refused = check.refused.map((r) => r.reason);
-    return { ...applied, accepted, focus: nextFocus, clock, view };
+    return { ...applied, accepted, focus: nextFocus, clock, view, planned };
   }
 
   // ---------- A tapped chip: no Gemini call ----------
@@ -207,15 +224,16 @@ export async function runTurn(previous: ChatState | null, input: TurnInput, deps
     if (!chip.valid) return done(t.templates.unclear, pendingView, {});
     if (chip.complete) {
       // Looks right counts only when nothing is left to ask; otherwise the open question comes back.
-      return pending === "summary" ? done(t.templates.complete, null, {}, true) : done("", pendingView, {});
+      return pending === "summary" || pending === "plan" ? done(t.templates.complete, null, {}, true) : done("", pendingView, {});
     }
     if (chip.fix) {
       const ctx = viewCtx(turns, prevClock);
       return done(t.templates.fix, questionView(QUESTION_FOR[chip.fix], state.facts, ctx), { focus: chip.fix });
     }
+    if (input.question === "plan") return done("", questionView("summary", state.facts, viewCtx(turns, prevClock)), { planned: false });
     const s = await settle(chip, state.focus);
     const reply = s.changed.length ? t.templates.correction(t.list(s.changed.map((id) => describeFact(id, s.facts) ?? ""))) : "";
-    return done(reply, s.view, { facts: s.facts, focus: s.focus });
+    return done(reply, s.view, { facts: s.facts, focus: s.focus, planned: s.planned });
   }
 
   // ---------- A typed message ----------
@@ -258,7 +276,8 @@ export async function runTurn(previous: ChatState | null, input: TurnInput, deps
   }
   if ((kind === "answer" || kind === "correction") && Object.keys(check.accepted).length === 0 && check.refused.length === 0) kind = "unclear";
   const s = await settle(check, state.focus);
-  const steerBack = kind === "question" && state.sideRun >= SIDE_RUN_LIMIT;
+  // With a finished plan there is nothing to steer back to.
+  const steerBack = kind === "question" && !s.planned && state.sideRun >= SIDE_RUN_LIMIT;
   trace.kind = kind;
   trace.steerBack = steerBack;
 
@@ -271,7 +290,7 @@ export async function runTurn(previous: ChatState | null, input: TurnInput, deps
     const levels = allowedLevels(s.facts.stage ?? "class_12");
     const lookup = async (message: string) => {
       try {
-        return (await deps.lookupRecords(lookupQuery(message), levels)).slice(0, 3);
+        return (await deps.lookupRecords(lookupQuery(message), levels, message)).slice(0, 3);
       } catch {
         return [];
       }
@@ -322,7 +341,9 @@ export async function runTurn(previous: ChatState | null, input: TurnInput, deps
         trace.call2 = "ok";
         reply = call2.value.reply.trim();
         const ids = keepRecordIds(call2.value.record_ids, records);
-        if (ids.length) cards = records.filter((r) => ids.includes(r.id));
+        // Beside a plan the records come from the shortlist, not from the question's words alone: a card
+        // shows only when the reply is about it.
+        if (ids.length || s.planned) cards = records.filter((r) => ids.includes(r.id));
       } else {
         trace.call2 = "rejected";
       }
@@ -338,6 +359,7 @@ export async function runTurn(previous: ChatState | null, input: TurnInput, deps
       sideRun: kind === "question" ? state.sideRun + 1 : 0,
       focus: s.focus,
       history: addTurns(state.history, text, message),
+      planned: s.planned,
     },
     reply,
     question: s.view,

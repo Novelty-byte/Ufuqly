@@ -1,0 +1,96 @@
+// Database reads and the one write of the plan. The student's own rows go through their session (RLS);
+// records come through the server-key functions of supabase/migrations/20261222085638_plan_records.sql.
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { z } from "zod";
+import type { ProfileColumns } from "@/core/chat/profile";
+import type { ScholarshipRecord } from "@/core/chat/records";
+import { sharedPlan, type buildPlan, type PlanCompetition, type PlanRecord, type SavedEstimate, type SavedItem, type SharedPlan } from "@/core/plan";
+import type { IsoDate } from "@/core/types";
+import { classesText, coverageOf, scholarshipRow } from "@/lib/chat/data";
+
+export type PlanDb = { db: SupabaseClient; serverKey: string };
+
+const PROFILE_COLUMNS = "board, student_group, stage, marks_basis, marks_pct, is_pakistani, birth_year, expected_result_month, budget_pkr, countries, fields, tests";
+
+function check<T>(what: string, result: { data: T; error: { code?: string; message: string } | null }): T {
+  if (result.error) throw new Error(`${what}: ${result.error.code ?? ""} ${result.error.message}`);
+  return result.data;
+}
+
+export async function loadProfile(db: SupabaseClient, id: string): Promise<ProfileColumns | null> {
+  return check("profiles", await db.from("profiles").select(PROFILE_COLUMNS).eq("id", id).maybeSingle()) as ProfileColumns | null;
+}
+
+const toRecords = (data: unknown): PlanRecord[] => z.array(scholarshipRow).parse(data).map((r) => ({ ...r, coverage: coverageOf(r.coverage) }));
+
+/** Every record at these levels, for the matcher only: a student is sent their shortlist, never this list. */
+export async function planCandidates({ db, serverKey }: PlanDb, levels: readonly string[]): Promise<PlanRecord[]> {
+  return toRecords(check("plan_candidates", await db.rpc("plan_candidates", { p_key: serverKey, p_levels: levels })));
+}
+
+async function planRecords({ db, serverKey }: PlanDb, items: readonly SavedItem[]): Promise<PlanRecord[]> {
+  return toRecords(check("plan_records", await db.rpc("plan_records", { p_key: serverKey, p_ids: items.map((i) => i.id) })));
+}
+
+const competitionRow = z.object({
+  id: z.string(),
+  name: z.string(),
+  tier: z.string(),
+  subject: z.string().nullable(),
+  eligibility: z.object({ classes: z.unknown().optional(), max_age: z.number().nullable().optional() }).nullable(),
+  deadline: z.string(),
+  official_url: z.string(),
+});
+
+export async function planCompetitions({ db, serverKey }: PlanDb): Promise<PlanCompetition[]> {
+  const rows = z.array(competitionRow).parse(check("plan_competitions", await db.rpc("plan_competitions", { p_key: serverKey })));
+  return rows.map(({ eligibility, ...c }) => ({ ...c, classes: classesText(eligibility?.classes), max_age: eligibility?.max_age ?? null }));
+}
+
+/** Saves the plan over the student's last one. The share link stays the same. */
+export async function savePlan(db: SupabaseClient, id: string, plan: ReturnType<typeof buildPlan>): Promise<void> {
+  check("plans", await db.from("plans").upsert({ profile_id: id, generated_at: new Date().toISOString(), ...plan }, { onConflict: "profile_id" }));
+}
+
+export type OwnPlan = { shareToken: string; items: SavedItem[]; estimate: SavedEstimate; records: PlanRecord[] };
+
+/** The signed-in student's saved plan with its records as they are now, or null when there is none. */
+export async function loadPlan(at: PlanDb, id: string): Promise<OwnPlan | null> {
+  const row = check("plans", await at.db.from("plans").select("items, result_estimate, share_token").eq("profile_id", id).maybeSingle()) as {
+    items: SavedItem[];
+    result_estimate: SavedEstimate | null;
+    share_token: string;
+  } | null;
+  if (!row?.result_estimate) return null;
+  return { shareToken: row.share_token, items: row.items, estimate: row.result_estimate, records: await planRecords(at, row.items) };
+}
+
+/** What a shared link shows, or null when the token isn't a plan's. */
+export async function loadSharedPlan(at: PlanDb, token: string, today: IsoDate): Promise<SharedPlan | null> {
+  if (!/^[0-9a-f]{64}$/.test(token)) return null;
+  const rows = check("shared_plan", await at.db.rpc("shared_plan", { p_key: at.serverKey, p_token: token })) as { items: SavedItem[]; result_estimate: SavedEstimate | null }[];
+  const row = rows[0];
+  return row?.result_estimate ? sharedPlan(row.items, row.result_estimate, await planRecords(at, row.items), today) : null;
+}
+
+/** A plan's record as the chat's cards and Gemini's second call take it. */
+export const toChatRecord = (r: PlanRecord): ScholarshipRecord => ({
+  kind: "scholarship",
+  id: r.id,
+  name: r.name,
+  provider: r.provider,
+  country: r.country,
+  level: r.level,
+  coverage: r.coverage,
+  deadline: r.deadline,
+  deadlineVaries: r.deadline_varies,
+  resultRule: r.result_rule,
+  minPct: r.min_pct,
+  ageMax: r.age_max,
+  groupsAllowed: r.groups_allowed,
+  fieldsOfStudy: r.fields_of_study,
+  testsNeeded: r.tests_needed,
+  officialUrl: r.official_url,
+  freeToApply: r.free_to_apply,
+  lastChecked: r.last_checked,
+});

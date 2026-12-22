@@ -3,8 +3,9 @@
 import type { ResultClockKind } from "../result-clock";
 import type { FieldKey, StudentTests } from "../requirements";
 import type { IsoDate, MarksBasis, StudentGroup } from "../types";
-import { countryName } from "./countries";
-import { BUDGET_BANDS, OTHER_BOARD, requiredBasis, type ChatStage, type Facts } from "./facts";
+import { ENGLISH_TESTS } from "../requirements";
+import { COUNTRY_CODES, countryName } from "./countries";
+import { asksCitizenship, BUDGET_BAND_IDS, BUDGET_BANDS, OTHER_BOARD, requiredBasis, type ChatStage, type Facts } from "./facts";
 import { needed, nextQuestion, type FlowContext } from "./flow";
 
 /** What the chat writes. `lang`, `email` and `email_opt_in` keep their defaults or their saved values. */
@@ -54,5 +55,25 @@ export function toProfile(facts: Facts, clockKind: ResultClockKind | null): Prof
     countries: (facts.countries ?? []).map(recordCountryName),
     fields: facts.fields ?? [],
     tests,
+  };
+}
+
+/** The chat's facts for a saved profile, so the plan page's chat can change them in a new tab. */
+export function toFacts(p: ProfileColumns): Facts {
+  const board = p.board ?? OTHER_BOARD;
+  const english = ENGLISH_TESTS.find((test) => p.tests[test] !== undefined);
+  return {
+    birthYear: p.birth_year,
+    ...(asksCitizenship(board) ? { isPakistani: p.is_pakistani } : {}),
+    board,
+    group: p.student_group,
+    stage: p.stage,
+    ...(p.expected_result_month ? { resultMonth: p.expected_result_month.slice(0, 7) } : {}),
+    marks: { basis: p.marks_basis === "cgpa" ? null : p.marks_basis, pct: p.marks_pct, grades: null, unknown: p.marks_pct === null },
+    countries: p.countries.flatMap((name) => COUNTRY_CODES.find((code) => recordCountryName(code) === name) ?? []),
+    fields: p.fields,
+    budget: BUDGET_BAND_IDS.findLast((band) => BUDGET_BANDS[band] <= p.budget_pkr) ?? "none",
+    english: english ? { test: english, score: p.tests[english] as number } : null,
+    sat: p.tests.sat ?? null,
   };
 }
