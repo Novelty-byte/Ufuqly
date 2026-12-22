@@ -132,9 +132,17 @@ export function PlanView({ today, clock, ctx, items, wait, shareUrl, reminderEma
         </section>
       )}
 
-      <Link href="/settings" className="mt-10 inline-flex min-h-11 items-center font-medium text-link underline decoration-link/40 hover:decoration-link">
-        {messages.settings.link}
-      </Link>
+      <nav className="mt-10 flex flex-wrap gap-x-6">
+        {[
+          ["/compete", messages.compete.title],
+          ["/check", messages.check.title],
+          ["/settings", messages.settings.link],
+        ].map(([href, label]) => (
+          <Link key={href} href={href} className="inline-flex min-h-11 items-center font-medium text-link underline decoration-link/40 hover:decoration-link">
+            {label}
+          </Link>
+        ))}
+      </nav>
     </main>
   );
 }
