@@ -9,6 +9,8 @@ const schema = z.object({
   GEMINI_MODEL: z.string().min(1),
   /** Asked when the main model is late or fails: it has its own queue and quota. */
   GEMINI_BACKUP_MODEL: z.string().optional().transform((v) => v?.trim() || "gemini-3.5-flash-lite"),
+  /** The backup request's own key. Quota is counted per Google project, so it should come from a second one. */
+  GEMINI_BACKUP_API_KEY: z.string().optional().transform((v) => v?.trim() || undefined),
   SERVER_RECORDS_KEY: z.string().min(32),
 });
 export type ServerEnv = z.infer<typeof schema>;

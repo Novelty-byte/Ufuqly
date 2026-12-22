@@ -7,7 +7,7 @@ import { geminiCalls } from "@/lib/chat/gemini-calls";
 import { loadBoardData, lookupRecords } from "@/lib/chat/data";
 import { handleTurn } from "@/lib/chat/handler";
 import { serverEnv } from "@/lib/env";
-import { geminiClient } from "@/lib/gemini";
+import { geminiClients } from "@/lib/gemini";
 import { loadPlan, toChatRecord } from "@/lib/plan/data";
 import { currentUserId, supabaseServer } from "@/lib/supabase/server";
 
@@ -21,6 +21,7 @@ export async function POST(request: Request) {
   const env = serverEnv();
   const db = createClient(env.NEXT_PUBLIC_SUPABASE_URL, env.NEXT_PUBLIC_SUPABASE_ANON_KEY, { auth: { persistSession: false } });
   const today = karachiToday();
+  const gemini = geminiClients();
   let boardData;
   const start = performance.now();
   try {
@@ -34,7 +35,7 @@ export async function POST(request: Request) {
   const reply = await handleTurn(
     body,
     {
-      ...geminiCalls(geminiClient(), { main: env.GEMINI_MODEL, backup: env.GEMINI_BACKUP_MODEL }, today),
+      ...geminiCalls(gemini.main, { main: env.GEMINI_MODEL, backup: env.GEMINI_BACKUP_MODEL }, today, gemini.backup),
       lookupRecords: async (query, levels, message) => {
         // The student's own shortlist, once they have one; the session's own rows only (RLS).
         const own = await supabaseServer();

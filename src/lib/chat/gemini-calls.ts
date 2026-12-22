@@ -30,18 +30,19 @@ async function generateJson<S extends z.ZodType>(
   return schema.parse(JSON.parse(response.text ?? ""));
 }
 
-export function geminiCalls(ai: GoogleGenAI, models: { main: string; backup: string }, today: IsoDate): Pick<TurnDeps, "readMessage" | "writeReply"> {
-  const pick = (backup: boolean) => (backup ? models.backup : models.main);
+/** `backupAi` is the client with the backup key; without one, the backup request uses the main key. */
+export function geminiCalls(ai: GoogleGenAI, models: { main: string; backup: string }, today: IsoDate, backupAi: GoogleGenAI = ai): Pick<TurnDeps, "readMessage" | "writeReply"> {
+  const pick = (backup: boolean) => (backup ? ([backupAi, models.backup] as const) : ([ai, models.main] as const));
   const call1Json = geminiSchema(call1Schema);
   const call2Json = geminiSchema(call2Schema);
   return {
     async readMessage(input, signal, backup): Promise<Call1Result> {
-      const out = await generateJson(ai, pick(backup), call1Schema, call1Json, CALL1_SYSTEM, call1Prompt(input, today), signal);
+      const out = await generateJson(...pick(backup), call1Schema, call1Json, CALL1_SYSTEM, call1Prompt(input, today), signal);
       const asks = out.asks_about === "none" ? null : out.asks_about;
       return { kind: out.kind, asks_about: asks, confidence: out.confidence, facts: toRawFacts(out.facts, input.boards) };
     },
     async writeReply(ctx, signal, backup) {
-      return generateJson(ai, pick(backup), call2Schema, call2Json, CALL2_SYSTEM, call2Prompt(ctx), signal);
+      return generateJson(...pick(backup), call2Schema, call2Json, CALL2_SYSTEM, call2Prompt(ctx), signal);
     },
   };
 }
