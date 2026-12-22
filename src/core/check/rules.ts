@@ -82,11 +82,12 @@ const WORD_RULES: Record<Exclude<RuleId, "short_link">, { patterns: RegExp[]; co
   },
 };
 
-const QUOTE_MAX = 90;
+const QUOTE_MAX = 70;
 
 /** The match with a few words on each side, on one line. */
 function quote(text: string, m: RegExpExecArray): string {
-  const { before, after } = around(text, m.index, m[0].length);
+  const { before, after: rest } = around(text, m.index, m[0].length);
+  const after = rest.split(/(?<!\b(?:rs|no))\.(?=\s)/i)[0]; // "Rs. 500" isn't the end of a sentence
   const room = Math.max(0, QUOTE_MAX - m[0].length);
   const head = before.length > room / 2 ? before.slice(-Math.floor(room / 2)).replace(/^\S*\s/, "") : before;
   const tail = after.length > room / 2 ? after.slice(0, Math.floor(room / 2)).replace(/\s\S*$/, "") : after;

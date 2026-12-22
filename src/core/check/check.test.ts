@@ -67,7 +67,7 @@ describe("rules", () => {
     const hits = scanRules(cleanPost("Send processing fee Rs. 3,500 to 0345-1234567 through Easypaisa"));
     expect(hits.find((h) => h.rule === "fee")?.quote).toContain("processing fee Rs. 3,500");
     expect(JSON.stringify(hits)).not.toMatch(/0345|1234567/);
-    expect(hits.every((h) => h.quote.length <= 110)).toBe(true);
+    expect(scanRules(cleanPost("100% selection guaranteed by our agent. Processing fee Rs. 500 only. Hurry!")).map((h) => h.quote)).toEqual(["Processing fee Rs. 500 only", "100% selection guaranteed by our agent", "Hurry"]);
   });
 });
 

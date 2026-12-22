@@ -1,9 +1,7 @@
 // A pasted post, cleaned for the checks (UFUQLY_BUILD_NOTES.md section 1, "Scam check"), and the copy of it
 // that may be sent to Gemini: no phone numbers, CNIC numbers or email addresses.
+import { POST_MAX } from "./limits";
 import { URL_IN_TEXT } from "./links";
-
-/** The longest post the check takes. */
-export const POST_MAX = 4000;
 
 const EASTERN_DIGITS = /[\u0660-\u0669\u06f0-\u06f9]/g;
 
