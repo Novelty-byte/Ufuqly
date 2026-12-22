@@ -88,15 +88,19 @@ export function laneGroup(placement: Placement): LaneGroup | null {
 
 export type Placed<T> = { item: T; lane: LaneResult };
 
-/** Items by lane: soonest deadline first where the student can apply, best score first elsewhere. */
-export function groupByLane<T extends { record: PlanRecord; score: number }>(items: readonly T[], ctx: LaneContext): Record<LaneGroup | "varies", Placed<T>[]> {
+/**
+ * Items by lane. Where the student can apply, the countries they chose come first, then the soonest
+ * deadline; elsewhere the best score comes first.
+ */
+export function groupByLane<T extends SavedItem & { record: PlanRecord }>(items: readonly T[], ctx: LaneContext): Record<LaneGroup | "varies", Placed<T>[]> {
   const groups: Record<LaneGroup | "varies", Placed<T>[]> = { now: [], after: [], next: [], varies: [] };
   for (const item of items) {
     const lane = placeRecord(item.record, ctx);
     groups[laneGroup(lane.placement) ?? "varies"].push({ item, lane });
   }
   const byScore = (a: Placed<T>, b: Placed<T>) => b.item.score - a.item.score || a.item.record.name.localeCompare(b.item.record.name);
-  const byDeadline = (a: Placed<T>, b: Placed<T>) => (a.item.record.deadline ?? "").localeCompare(b.item.record.deadline ?? "") || byScore(a, b);
+  const elsewhere = (p: Placed<T>) => Number(p.item.parts.country.fit === "other");
+  const byDeadline = (a: Placed<T>, b: Placed<T>) => elsewhere(a) - elsewhere(b) || (a.item.record.deadline ?? "").localeCompare(b.item.record.deadline ?? "") || byScore(a, b);
   groups.now.sort(byDeadline);
   groups.after.sort(byDeadline);
   groups.next.sort(byScore);

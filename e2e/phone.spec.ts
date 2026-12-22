@@ -18,7 +18,7 @@ const ANSWERS: Record<string, string[]> = {
   english: ["IELTS 6.5"],
 };
 
-test("Gate 1: a tap opens the chat, and chatting creates a real profiles row", async ({ page, context }) => {
+test("chat to plan: a tap opens the chat, chatting creates a real profiles row, and Looks right opens the plan", async ({ page, context }) => {
   await page.goto("/");
   await launcher(page).tap();
   await expect(page.locator("[data-phase]")).toHaveAttribute("data-phase", "open");
@@ -39,7 +39,9 @@ test("Gate 1: a tap opens the chat, and chatting creates a real profiles row", a
   await expect(page.getByRole("button", { name: /^Board FBISE/ })).toBeVisible();
   await page.getByRole("button", { name: "Looks right" }).tap();
   await page.waitForURL(/\/plan\/[0-9a-f-]{36}$/, { timeout: 25_000 });
-  await expect(page.getByRole("heading", { name: "Your details are saved" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Your board result is expected around" })).toBeVisible();
+  for (const lane of ["Apply now", "After your result", "Next cycle"]) await expect(page.getByRole("heading", { name: lane })).toBeVisible();
+  expect(await page.getByRole("article").count()).toBeGreaterThan(3);
 
   // read the row back with the student's own session, then remove it
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL as string;

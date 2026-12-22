@@ -33,7 +33,7 @@ export type ReplyContext = {
   app_facts: string[];
 };
 
-function ruleText(rule: string): string {
+export function ruleText(rule: string): string {
   const upload = uploadDate(rule);
   if (upload) return t.rules.uploadBy(formatDate(upload));
   return rule === "part1_ok" || rule === "provisional_ok" || rule === "final_required" ? t.rules[rule] : t.record.notStated;

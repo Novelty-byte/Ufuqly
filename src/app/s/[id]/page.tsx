@@ -1,0 +1,191 @@
+import { ArrowLeft, Check, CircleAlert, CircleHelp, Contrast, X } from "lucide-react";
+import type { Metadata } from "next";
+import Link from "next/link";
+import { Suspense, type ReactNode } from "react";
+import { HoldingPage } from "@/components/holding-page";
+import { coveredList, OfficialLink } from "@/components/plan/plan-card";
+import { formatDate } from "@/core/chat/format";
+import { ruleText } from "@/core/chat/reply";
+import { daysBetween, karachiToday } from "@/core/dates";
+import { placeRecord, type LaneResult } from "@/core/lanes";
+import type { ScoreParts } from "@/core/matcher";
+import { fullyFunded, readiness, withRecords, type PlanProfile, type PlanRecord } from "@/core/plan";
+import { COVERAGE_ITEMS, type CoverageValue, type IsoDate } from "@/core/types";
+import { serverEnv } from "@/lib/env";
+import { loadPlan, loadProfile } from "@/lib/plan/data";
+import { currentUserId, supabaseServer } from "@/lib/supabase/server";
+import { messages } from "@/messages/en";
+
+const t = messages.scholarship;
+const card = messages.plan.card;
+
+export const metadata: Metadata = { title: `${messages.chat.card.scholarship} | ${messages.site.name}`, robots: { index: false } };
+
+export default function ScholarshipPage({ params }: PageProps<"/s/[id]">) {
+  return (
+    <Suspense fallback={<HoldingPage title={messages.plan.title} text={t.loading} />}>
+      <Scholarship params={params} />
+    </Suspense>
+  );
+}
+
+const linkClass = "inline-flex min-h-11 items-center gap-1.5 font-medium text-link underline decoration-link/40 hover:decoration-link";
+
+/** A scholarship opens only from the student's own plan: there is no page that lists or opens the others. */
+async function Scholarship({ params }: Pick<PageProps<"/s/[id]">, "params">) {
+  const { id } = await params;
+  const db = await supabaseServer();
+  const student = await currentUserId(db);
+  const at = { db, serverKey: serverEnv().SERVER_RECORDS_KEY };
+  const [profile, plan] = student ? await Promise.all([loadProfile(db, student), loadPlan(at, student)]) : [null, null];
+  const item = plan && withRecords(plan.items, plan.records).find((i) => i.id === id);
+  if (!profile || !plan || !item) {
+    return (
+      <HoldingPage title={t.missing} text={t.missingText}>
+        <Link href={plan ? `/plan/${student}` : "/start"} className={linkClass}>
+          {plan ? t.back : messages.plan.start}
+        </Link>
+      </HoldingPage>
+    );
+  }
+
+  const { record, parts } = item;
+  const today = karachiToday();
+  const lane = placeRecord(record, { ...plan.estimate.lanes, today });
+  return (
+    <main className="mx-auto max-w-3xl px-5 pt-6 pb-16 sm:px-6 sm:pt-10">
+      <Link href={`/plan/${student}`} className={linkClass}>
+        <ArrowLeft aria-hidden className="size-4" />
+        {t.back}
+      </Link>
+      <h1 className="mt-3 text-h2">{record.name}</h1>
+      <p className="mt-2 text-lead text-muted-foreground">
+        {record.provider}, {record.country}
+      </p>
+
+      <Deadline record={record} lane={lane} today={today} resultDate={plan.estimate.clock.resultDate} />
+
+      <Section title={t.covers}>
+        <ul className="divide-y rounded-card border bg-card">
+          {COVERAGE_ITEMS.map((key) => {
+            const value = record.coverage[key] ?? "not_stated";
+            return (
+              <li key={key} className="flex items-center gap-3 px-4 py-3">
+                <CoverageIcon value={value} />
+                <span className="grow first-letter:uppercase">{messages.chat.coverage[key]}</span>
+                <span className="text-small text-muted-foreground">{t.coverageValues[value]}</span>
+              </li>
+            );
+          })}
+        </ul>
+      </Section>
+
+      <Section title={t.ready}>
+        <ul className="space-y-2.5">
+          {readyLines(record, profile, parts).map(({ text, ok }) => (
+            <li key={text} className="flex gap-2.5">
+              {ok === "yes" ? <Check aria-hidden className="mt-0.5 size-5 shrink-0 text-success" /> : ok === "no" ? <CircleAlert aria-hidden className="mt-0.5 size-5 shrink-0 text-warning" /> : <CircleHelp aria-hidden className="mt-0.5 size-5 shrink-0 text-muted-foreground" />}
+              {text}
+            </li>
+          ))}
+        </ul>
+      </Section>
+
+      <Section title={t.why}>
+        <ul className="list-disc space-y-1.5 pl-5 marker:text-horizon">
+          {reasons(record, parts).map((reason) => (
+            <li key={reason}>{reason}</li>
+          ))}
+        </ul>
+      </Section>
+
+      <div className="mt-10 flex flex-wrap items-center gap-x-6 gap-y-2 border-t pt-5">
+        <OfficialLink href={record.official_url}>{t.official}</OfficialLink>
+        <p className="text-small text-muted-foreground">{t.checked(formatDate(record.last_checked))}</p>
+      </div>
+    </main>
+  );
+}
+
+function Section({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="mt-10">
+      <h2 className="mb-4 text-h3">{title}</h2>
+      {children}
+    </section>
+  );
+}
+
+function Deadline({ record, lane, today, resultDate }: { record: PlanRecord; lane: LaneResult; today: IsoDate; resultDate: IsoDate | null }) {
+  const rule = lane.placement === "next_cycle" ? null : ruleText(record.result_rule);
+  const varies = lane.placement === "deadline_varies";
+  const date = record.deadline && formatDate(record.deadline);
+  return (
+    <section aria-label={t.deadline} className="mt-6 rounded-card bg-secondary p-5">
+      <p className="font-medium">{messages.plan.placements[lane.placement]}</p>
+      {varies ? (
+        <>
+          <p>{card.varies}</p>
+          {resultDate && <p>{card.result(formatDate(resultDate))}</p>}
+        </>
+      ) : lane.placement === "next_cycle" ? (
+        <>
+          <p>{date && (record.deadline! < today ? card.lastDeadline(date) : card.thisDeadline(date))}</p>
+          <p>{card.nextUnknown}</p>
+        </>
+      ) : (
+        <p className="font-mono">
+          {date}, {card.daysLeft(daysBetween(today, record.deadline!)).toLowerCase()}
+        </p>
+      )}
+      {rule && <p className="mt-1">{rule}</p>}
+      {lane.ibccTight && <p className="mt-1 text-warning">{card.tight}</p>}
+    </section>
+  );
+}
+
+function CoverageIcon({ value }: { value: CoverageValue }) {
+  if (value === "yes") return <Check aria-hidden className="size-5 text-success" />;
+  if (value === "partly") return <Contrast aria-hidden className="size-5 text-link" />;
+  if (value === "no") return <X aria-hidden className="size-5 text-destructive" />;
+  return <CircleHelp aria-hidden className="size-5 text-muted-foreground" />;
+}
+
+/** The readiness gap: tests, marks, age, who it is open to and nationality, each as met, missing or to check. */
+function readyLines(record: PlanRecord, profile: PlanProfile, parts: ScoreParts): { text: string; ok: "yes" | "no" | "check" }[] {
+  const lines: { text: string; ok: "yes" | "no" | "check" }[] = [];
+  const tests = readiness(record, profile.tests);
+  for (const { requirement, status } of tests) {
+    if (status === "met") lines.push({ text: t.tests.met(requirement.text), ok: "yes" });
+    else lines.push({ text: card.gap[status](requirement.text), ok: status === "maybe" ? "check" : "no" });
+  }
+  if (!record.tests_needed) lines.push({ text: t.tests.notStated, ok: "check" });
+  else if (tests.length === 0) lines.push(/^none\b/i.test(record.tests_needed) ? { text: t.tests.none, ok: "yes" } : { text: t.tests.asWritten(record.tests_needed), ok: "check" });
+
+  const min = record.min_pct;
+  if (min === null) lines.push({ text: t.marks.none, ok: "check" });
+  else if (profile.marks_pct !== null) lines.push({ text: t.marks.met(profile.marks_pct, min), ok: "yes" });
+  else if (parts.marks.check === "skipped_cgpa") lines.push({ text: t.marks.skipped_cgpa, ok: "check" });
+  else lines.push({ text: t.marks[parts.marks.check === "skipped_no_estimate" ? "skipped_no_estimate" : "not_given"](min), ok: "check" });
+
+  if (record.age_max) lines.push({ text: t.age(record.age_max), ok: "check" });
+  if (record.groups_allowed && !/^any$/i.test(record.groups_allowed.trim())) lines.push({ text: card.openTo(record.groups_allowed), ok: "check" });
+  if (!profile.is_pakistani) lines.push({ text: t.nationality, ok: "check" });
+  return lines;
+}
+
+/** Why it was picked, from the matcher's score parts only. */
+function reasons(record: PlanRecord, parts: ScoreParts): string[] {
+  const covered = coveredList(record, "yes");
+  const out: string[] = [];
+  if (fullyFunded(record)) out.push(t.reasons.fullFunding);
+  else if (covered) out.push(t.reasons.someFunding(covered));
+  if (parts.funding.budgetHelps) out.push(t.reasons.partFunding);
+  if (parts.country.fit === "preferred") out.push(t.reasons.country(record.country));
+  if (parts.country.fit === "no_preference") out.push(t.reasons.anyCountry);
+  if (parts.field.fit === "match") out.push(t.reasons.field);
+  if (parts.field.fit === "open") out.push(t.reasons.openField);
+  if (parts.marks.headroom) out.push(t.reasons.marks(parts.marks.headroom));
+  if (parts.country.fit === "other") out.push(t.reasons.otherCountry);
+  return out;
+}

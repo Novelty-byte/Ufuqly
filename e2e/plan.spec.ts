@@ -1,0 +1,240 @@
+// The plan page, a scholarship's page, the shared link and one test for each extra, at 390px. One student
+// is signed in and saved once, without Gemini; the plan is built by the real route from the real records.
+import { readFile } from "node:fs/promises";
+import { createServerClient } from "@supabase/ssr";
+import { createClient } from "@supabase/supabase-js";
+import { expect, test, type BrowserContext, type Page } from "@playwright/test";
+import { addDays } from "../src/core/dates";
+import { chips, fakeTurns, launcher, panel, textBox } from "./chat";
+
+process.loadEnvFile(".env.local");
+const url = process.env.NEXT_PUBLIC_SUPABASE_URL as string;
+const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY as string;
+
+const facts = {
+  birthYear: 2008,
+  board: "FBISE",
+  group: "pre_medical",
+  stage: "class_12",
+  marks: { basis: "part1", pct: 88, grades: null, unknown: false },
+  countries: ["GB", "TR", "EU"],
+  fields: ["medicine"],
+  budget: "1_to_5_lakh",
+  english: { test: "ielts", score: 6.5 },
+  sat: null,
+};
+
+let session: Awaited<ReturnType<BrowserContext["storageState"]>>;
+let planPath = "";
+const studentId = () => planPath.split("/").at(-1) as string;
+/** The student's own database client: their rows only (RLS). */
+const own = () => createServerClient(url, key, { cookies: { getAll: () => session.cookies, setAll: () => {} } });
+const lane = (page: Page, name: string) => page.locator(`[data-lane=${name}]`);
+/** Opens the plan and waits until React has taken over the page, so a tap counts. */
+async function openPlan(page: Page) {
+  await page.goto(planPath);
+  await page.waitForFunction(() => Object.keys(document.querySelector("[aria-pressed]") ?? {}).some((k) => k.startsWith("__reactProps")));
+}
+
+test.describe.configure({ mode: "serial" });
+
+test.beforeAll(async ({ browser }) => {
+  const page = await (await browser.newContext()).newPage();
+  let turn = 0;
+  const summary = { id: "summary", text: "Here's what I have.", multi: false, chips: [{ value: "looks_right", label: "Looks right" }] };
+  await fakeTurns(page, async (route) => {
+    const complete = turn++ > 0;
+    await route.fulfill({ json: { state: { v: 1, facts, turns: 9, sideRun: 0, focus: null, history: [] }, reply: "", question: complete ? null : summary, records: [], complete } });
+  });
+  await page.goto("/start");
+  await textBox(page).fill("hello");
+  await page.keyboard.press("Enter");
+  await page.getByRole("button", { name: "Looks right" }).click();
+  await page.waitForURL(/\/plan\/[0-9a-f-]{36}$/, { timeout: 30_000 });
+  planPath = new URL(page.url()).pathname;
+  session = await page.context().storageState();
+  await page.context().close();
+});
+
+test.afterAll(async () => {
+  if (planPath) expect((await own().from("profiles").delete().eq("id", studentId())).error).toBeNull();
+});
+
+test.beforeEach(async ({ context }) => {
+  await context.addCookies(session.cookies);
+});
+
+test("the plan: the Result Clock on top, three lanes, and deadlines the universities set in their own group", async ({ page }) => {
+  await openPlan(page);
+  await expect(page.getByRole("heading", { name: "Your board result is expected around" })).toBeVisible();
+  await expect(page.getByText(/^(High|Medium|Low) confidence$/)).toBeVisible();
+  for (const name of ["Apply now", "After your result", "Next cycle", "Deadline set by each university"]) await expect(page.getByRole("heading", { name })).toBeVisible();
+  // these cards show no date of their own and no days left
+  const varies = lane(page, "varies").getByRole("article");
+  expect(await varies.count()).toBeGreaterThan(0);
+  expect(await varies.count()).toBeLessThanOrEqual(3);
+  for (const text of await varies.allInnerTexts()) {
+    expect(text).toContain("Each university sets its own deadline. Check the one you apply to.");
+    expect(text.replace(/Your result is expected around .*/, "")).not.toMatch(/days? left|\d{4}/);
+  }
+  // the page fits the phone, and everything on it is big enough to tap
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+  for (const target of await page.locator("main button, main a:not(h3 a)").all()) {
+    expect((await target.boundingBox())?.height, await target.innerText()).toBeGreaterThanOrEqual(44);
+  }
+});
+
+test("a scholarship opens from the plan, and only from the student's own plan", async ({ page }) => {
+  await openPlan(page);
+  const first = lane(page, "now").getByRole("article").first();
+  const name = await first.getByRole("heading").innerText();
+  await first.getByRole("heading").getByRole("link").tap();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(name.replace(/\s+/g, " "));
+  for (const part of ["What it covers", "Are you ready for it?", "Why it was picked"]) await expect(page.getByRole("heading", { name: part })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Open the official page" })).toHaveAttribute("href", /^https?:\/\//);
+  await expect(page.getByText(/^Last checked \d+ \w+ \d{4}$/)).toBeVisible();
+  await expect(launcher(page)).toHaveCount(0);
+  await page.goto("/s/00000000-0000-4000-8000-000000000000");
+  await expect(page.getByRole("heading", { name: "This scholarship isn't in your plan" })).toBeVisible();
+});
+
+test("extra 1, what-if: a deadline inside the 2 late weeks changes lane, and the saved plan stays", async ({ page }) => {
+  await openPlan(page);
+  // A scholarship that needs the final result and still has its deadline ahead. The saved result date is
+  // moved to 5 days before it, so a result 2 weeks later misses it.
+  const more = lane(page, "next").getByRole("button", { name: /^Show all/ });
+  if (await more.count()) await more.tap();
+  const waiting = lane(page, "next").getByRole("article").filter({ hasText: "This year's deadline:" }).first();
+  test.skip((await waiting.count()) === 0, "no open scholarship in the plan needs the final result today");
+  const name = await waiting.getByRole("heading").innerText();
+  const deadline = new Date(`${(await waiting.innerText()).match(/This year's deadline: (.+)/)?.[1]} UTC`).toISOString().slice(0, 10);
+  const db = own();
+  const { data } = await db.from("plans").select("result_estimate").eq("profile_id", studentId()).single();
+  const saved = data?.result_estimate;
+  const resultDate = addDays(deadline, -5);
+  const moved = { clock: { ...saved.clock, resultDate }, lanes: { ...saved.lanes, resultDate } };
+  expect((await db.from("plans").update({ result_estimate: moved }).eq("profile_id", studentId())).error).toBeNull();
+  try {
+    await openPlan(page);
+    const card = (where: string) => lane(page, where).getByRole("article").filter({ hasText: name });
+    await expect(card("after")).toBeVisible();
+    await page.getByRole("switch", { name: /What if my result is late/ }).tap();
+    await expect(card("next")).toContainText("What if: was in After your result");
+    await expect(card("after")).toHaveCount(0);
+    await expect(page.getByRole("status").filter({ hasText: "After your result → Next cycle" })).toContainText(name);
+    // nothing was saved, and the switch puts it back
+    expect((await db.from("plans").select("result_estimate").eq("profile_id", studentId()).single()).data?.result_estimate).toEqual(moved);
+    await page.getByRole("switch", { name: /What if my result is late/ }).tap();
+    await expect(card("after")).toBeVisible();
+  } finally {
+    await db.from("plans").update({ result_estimate: saved }).eq("profile_id", studentId());
+  }
+});
+
+test("extra 4, calendar: downloads an .ics with the result, open deadlines and their alerts", async ({ page }) => {
+  await openPlan(page);
+  const varies = await lane(page, "varies").getByRole("heading", { level: 3 }).allInnerTexts();
+  const first = await lane(page, "now").getByRole("heading", { level: 3 }).first().innerText();
+  const waiting = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Add to calendar" }).tap();
+  const file = await waiting;
+  expect(file.suggestedFilename()).toBe("ufuqly-plan.ics");
+  const ics = (await readFile(await file.path(), "utf8")).replace(/\r\n /g, "");
+  expect(ics).toMatch(/^BEGIN:VCALENDAR\r\n/);
+  expect(ics).toContain("SUMMARY:Your board result is expected");
+  expect(ics).toContain(`SUMMARY:Deadline: ${first.replace(/,/g, "\\,")}`);
+  expect(ics).toContain("SUMMARY:Competition deadline:");
+  for (const alert of ["-P30D", "-P7D", "-P1D"]) expect(ics).toContain(`TRIGGER:${alert}`);
+  for (const name of varies) expect(ics).not.toContain(name);
+  const today = new Date().toISOString().slice(0, 10).replace(/-/g, "");
+  for (const [, date] of ics.matchAll(/DTSTART;VALUE=DATE:(\d{8})/g)) expect(date >= today).toBe(true);
+});
+
+test("extra 6, sharing: the WhatsApp link opens in a fresh browser, with no profile fields in the response", async ({ page, browser }) => {
+  await openPlan(page);
+  const whatsapp = new URL((await page.getByRole("link", { name: "Share on WhatsApp" }).getAttribute("href")) as string);
+  expect(whatsapp.origin).toBe("https://wa.me");
+  const share = whatsapp.searchParams.get("text")?.match(/https?:\S+\/share\/[0-9a-f]{64}$/)?.[0] as string;
+  expect(share).toBeTruthy();
+
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const parent = await context.newPage();
+  const body = await (await parent.goto(share))?.text();
+  await expect(parent.getByText("Fully funded")).toBeVisible();
+  await expect(parent.getByText("Free to apply")).toBeVisible();
+  await expect(parent.getByText("Every link goes to the official site. Ufuqly never charges fees or asks for payment.")).toBeVisible();
+  await expect(parent.getByText(/^Board result expected around/)).toBeVisible();
+  await expect(parent.getByRole("heading", { name: "Can apply now" })).toBeVisible();
+  await expect(launcher(parent)).toHaveCount(0);
+  for (const secret of [studentId(), "FBISE", "88%", "pre_medical", "Pre-Medical", "class_12", "marks", "birth", "budget", "isPakistani", "email", "IELTS", '"score"', '"parts"']) {
+    expect(body, secret).not.toContain(secret);
+  }
+  expect(await parent.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+  await parent.goto(`${new URL(share).origin}/share/${"0".repeat(64)}`);
+  await expect(parent.getByRole("heading", { name: "This link doesn't open a plan" })).toBeVisible();
+  await context.close();
+});
+
+test("extra 7, no upfront cost: keeps only free applications with no test left to take", async ({ page }) => {
+  await openPlan(page);
+  const chip = page.getByRole("button", { name: "No upfront cost" });
+  const count = async () => Number((await page.getByText(/^\d+ scholarships?/).innerText()).match(/\d+/)?.[0]);
+  const all = await count();
+  // away from the launcher: a phone's browser moves a tap that lands beside it onto it
+  await chip.evaluate((el) => el.scrollIntoView({ block: "center" }));
+  await chip.tap();
+  await expect(chip).toHaveAttribute("aria-pressed", "true");
+  const free = await count();
+  expect(free).toBeGreaterThan(0);
+  expect(free).toBeLessThan(all);
+  for (const text of await page.getByRole("article").allInnerTexts()) expect(text).not.toMatch(/Still needed|You may need|too low|PKR|\$/);
+  await chip.tap();
+  expect(await count()).toBe(all);
+});
+
+test("extra 8, while you wait: Next cycle cards name up to 2 competitions with their official links", async ({ page }) => {
+  await openPlan(page);
+  const cards = lane(page, "next").getByRole("article").filter({ hasText: "While you wait:" });
+  expect(await cards.count()).toBeGreaterThan(0);
+  const seen: string[] = [];
+  for (const card of await cards.all()) {
+    const links = card.getByRole("listitem").getByRole("link");
+    expect(await links.count()).toBeGreaterThan(0);
+    expect(await links.count()).toBeLessThanOrEqual(2);
+    for (const link of await links.all()) seen.push((await link.getAttribute("href")) as string);
+  }
+  expect(seen.every((href) => /^https?:\/\//.test(href))).toBe(true);
+  expect(new Set(seen).size).toBe(seen.length); // no competition twice
+  await expect(lane(page, "now").getByText("While you wait:")).toHaveCount(0);
+});
+
+test("the plan page's chat: a changed detail shows the summary card, and confirming it builds the plan again", async ({ page }) => {
+  await openPlan(page);
+  await launcher(page).tap();
+  await expect(panel(page)).toContainText("Ask me anything about your plan");
+  await chips(page).getByRole("button", { name: "Change my details" }).tap();
+  await page.getByRole("button", { name: /^Countries/ }).tap();
+  await chips(page).getByRole("button", { name: "United States" }).tap();
+  await chips(page).getByRole("button", { name: "Done" }).tap();
+  await expect(page.getByRole("button", { name: /^Countries.*United States/ }).last()).toBeVisible();
+  await page.getByRole("button", { name: "Looks right" }).tap();
+  await expect(page.locator("[data-phase]")).toHaveAttribute("data-phase", "closed", { timeout: 30_000 });
+  await expect(lane(page, "now").getByRole("article").first()).toContainText("USA");
+  const { data } = await own().from("profiles").select("countries, marks_pct").eq("id", studentId()).single();
+  expect(data).toEqual({ countries: ["USA"], marks_pct: 88 });
+});
+
+test("records and plans stay on the server: the public key alone gets nothing", async () => {
+  const stranger = createClient(url, key, { auth: { persistSession: false } });
+  for (const [name, args] of [
+    ["plan_candidates", { p_levels: ["bachelors"] }],
+    ["plan_records", { p_ids: [] }],
+    ["plan_competitions", {}],
+    ["shared_plan", { p_token: "0".repeat(64) }],
+  ] as const) {
+    const { data, error } = await stranger.rpc(name, { p_key: "not-the-key", ...args });
+    expect(data, name).toBeNull();
+    expect(error?.code, name).toBe("42501");
+  }
+  expect((await stranger.from("plans").select("share_token")).data ?? []).toEqual([]);
+});

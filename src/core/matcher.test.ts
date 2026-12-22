@@ -115,6 +115,16 @@ describe("shortlist", () => {
     expect(list.map((m) => m.score)).toEqual([...list.map((m) => m.score)].sort((a, b) => b - a));
   });
 
+  it("keeps places for the 5 best passed records, so open ones don't empty the Next cycle lane", () => {
+    const open = Array.from({ length: 30 }, () => rec({ country: "Japan" }));
+    const passed = Array.from({ length: 8 }, (_, i) => rec({ deadline: "2026-11-30", country: i < 5 ? "UK" : "Japan" }));
+    const list = matchScholarships(student, [...open, ...passed], TODAY);
+    expect(list).toHaveLength(SHORTLIST_MAX);
+    expect(list.slice(15).map((m) => m.record.id).sort()).toEqual(passed.slice(0, 5).map((r) => r.id).sort());
+    // with few open ones, passed records fill the rest
+    expect(matchScholarships(student, [...open.slice(0, 2), ...passed], TODAY)).toHaveLength(10);
+  });
+
   it("drops records that fail a hard filter, and ranks passed deadlines after open ones", () => {
     const passed = rec({ name: "Passed", deadline: "2026-11-30" });
     const openLower = rec({ name: "Open", country: "Japan" });

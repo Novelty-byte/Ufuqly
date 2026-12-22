@@ -1,0 +1,142 @@
+import { ArrowUpRight, CircleAlert, TriangleAlert } from "lucide-react";
+import Link from "next/link";
+import { formatDate } from "@/core/chat/format";
+import { ruleText } from "@/core/chat/reply";
+import { daysBetween } from "@/core/dates";
+import type { LaneResult } from "@/core/lanes";
+import type { PlanCompetition, PlanRecord, Readiness, SavedItem } from "@/core/plan";
+import { COVERAGE_ITEMS, type CoverageValue, type IsoDate } from "@/core/types";
+import { messages } from "@/messages/en";
+
+const t = messages.plan.card;
+
+export type PlanItem = SavedItem & { record: PlanRecord; readiness: Readiness[]; free: boolean };
+
+/** "tuition, living stipend and flights": what a record covers fully, or partly. */
+export function coveredList(record: Pick<PlanRecord, "coverage">, value: CoverageValue): string {
+  return messages.chat.list(COVERAGE_ITEMS.filter((item) => record.coverage[item] === value).map((item) => messages.chat.coverage[item]));
+}
+
+/** A link to an official page, always in a new tab. */
+export function OfficialLink({ href, name, note, children = t.official }: { href: string; name?: string; /** A second line inside the link. */ note?: string; children?: string }) {
+  const lastWord = children.lastIndexOf(" ") + 1;
+  const line = "underline decoration-link/40 group-hover/link:decoration-link";
+  return (
+    <a
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label={name && t.officialFor(name)}
+      className="group/link inline-block min-h-11 content-center font-medium text-link"
+    >
+      <span className={line}>{children.slice(0, lastWord)}</span>
+      {/* the arrow stays on the last word's line */}
+      <span className="whitespace-nowrap">
+        <span className={line}>{children.slice(lastWord)}</span>
+        <ArrowUpRight aria-hidden className="ml-1 inline size-4 transition-transform group-hover/link:translate-x-0.5 group-hover/link:-translate-y-0.5" />
+      </span>
+      {note && <span className="block font-normal text-muted-foreground">{note}</span>}
+    </a>
+  );
+}
+
+function DeadlineLine({ record, lane, today }: { record: PlanRecord; lane: LaneResult; today: IsoDate }) {
+  if (!record.deadline) return null;
+  const date = formatDate(record.deadline);
+  if (lane.placement === "next_cycle") {
+    return (
+      <p className="text-small text-muted-foreground">
+        {record.deadline < today ? t.lastDeadline(date) : t.thisDeadline(date)}
+        <span className="block">{t.nextUnknown}</span>
+      </p>
+    );
+  }
+  return (
+    <p className="flex flex-wrap items-baseline justify-between gap-x-3 font-mono text-small">
+      <span>{date}</span>
+      <span className="text-muted-foreground">{t.daysLeft(daysBetween(today, record.deadline))}</span>
+    </p>
+  );
+}
+
+export function PlanCard({
+  item,
+  lane,
+  today,
+  resultDate,
+  wait = [],
+  movedFrom,
+}: {
+  item: PlanItem;
+  lane: LaneResult;
+  today: IsoDate;
+  /** Shown on "Deadline set by each university" cards, to compare with the university's own date. */
+  resultDate: IsoDate | null;
+  wait?: PlanCompetition[];
+  /** The what-if moved this card here from another lane. */
+  movedFrom?: string;
+}) {
+  const { record } = item;
+  const varies = lane.placement === "deadline_varies";
+  const full = coveredList(record, "yes");
+  const partly = coveredList(record, "partly");
+  const gaps = item.readiness.flatMap((r) => (r.status === "met" ? [] : [t.gap[r.status](r.requirement.text)]));
+  const limits = record.groups_allowed && !/^any$/i.test(record.groups_allowed.trim()) ? record.groups_allowed : null;
+
+  return (
+    <article className="group/card relative rounded-card border bg-card p-4 text-small transition-[border-color,box-shadow] duration-(--motion-base) focus-within:border-link hover:border-link/60 hover:shadow-[0_10px_24px_-16px_rgb(14_21_48/45%)]">
+      {movedFrom && <p className="mb-2 w-fit rounded-full bg-primary px-2.5 py-0.5 text-label text-primary-foreground">{messages.plan.clock.whatIf.moved(movedFrom)}</p>}
+      <DeadlineLine record={record} lane={lane} today={today} />
+      <h3 className="mt-1.5 font-sans text-body leading-snug font-medium text-balance">
+        {/* the link covers the whole card; the links below sit above it */}
+        <Link href={`/s/${record.id}`} className="after:absolute after:inset-0 after:rounded-card after:content-[''] group-hover/card:underline">
+          {record.name}
+        </Link>
+      </h3>
+      <p className="text-muted-foreground">
+        {record.provider}, {record.country}
+      </p>
+      <div className="mt-2.5 space-y-1">
+        {full && <p>{t.covers(full)}</p>}
+        {partly && <p>{t.partly(partly)}</p>}
+        {(varies || lane.placement === "apply_now_send_later" || lane.placement === "apply_now_upload_by") && <p>{ruleText(record.result_rule)}</p>}
+        {varies && <p>{t.varies}</p>}
+        {varies && resultDate && <p>{t.result(formatDate(resultDate))}</p>}
+        {limits && <p>{t.openTo(limits)}</p>}
+      </div>
+      {(lane.ibccTight || gaps.length > 0) && (
+        <ul className="mt-2.5 space-y-1">
+          {gaps.map((gap) => (
+            <li key={gap} className="flex gap-1.5">
+              <CircleAlert aria-hidden className="mt-0.5 size-4 shrink-0 text-link" />
+              {gap}
+            </li>
+          ))}
+          {lane.ibccTight && (
+            <li className="flex gap-1.5 text-warning">
+              <TriangleAlert aria-hidden className="mt-0.5 size-4 shrink-0" />
+              {t.tight}
+            </li>
+          )}
+        </ul>
+      )}
+      <div className="relative z-1 mt-1 w-fit">
+        <OfficialLink href={record.official_url} name={record.name} />
+      </div>
+      {wait.length > 0 && (
+        <div className="relative z-1 mt-1 border-t pt-3">
+          <p className="font-medium">{t.wait}:</p>
+          <ul className="mt-1 space-y-2">
+            {wait.map((c) => (
+              <li key={c.id}>
+                <OfficialLink href={c.official_url} note={[c.classes, t.by(formatDate(c.deadline))].filter(Boolean).join(", ")}>
+                  {c.name}
+                </OfficialLink>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </article>
+  );
+}

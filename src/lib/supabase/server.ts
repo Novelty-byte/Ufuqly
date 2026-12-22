@@ -1,5 +1,6 @@
 import "server-only";
 import { createServerClient } from "@supabase/ssr";
+import { io } from "next/cache";
 import { cookies } from "next/headers";
 import { serverEnv } from "@/lib/env";
 
@@ -7,6 +8,7 @@ import { serverEnv } from "@/lib/env";
 export async function supabaseServer() {
   const env = serverEnv();
   const store = await cookies();
+  await io(); // the client reads the clock, so it is only made for a real request, never for a prefetch
   return createServerClient(env.NEXT_PUBLIC_SUPABASE_URL, env.NEXT_PUBLIC_SUPABASE_ANON_KEY, {
     cookies: {
       getAll: () => store.getAll(),

@@ -2,7 +2,7 @@
 
 import { ArrowUp, LoaderCircle, RotateCcw, X } from "lucide-react";
 import Image from "next/image";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent, type RefObject } from "react";
 import { cn } from "cn";
 import { MESSAGE_MAX } from "@/core/chat/limits";
@@ -18,6 +18,7 @@ const t = messages.chat.window;
 /** The inside of the chat window: the log, the chips and the text box. */
 export function ChatPanel({ inputRef, onClose }: { inputRef: RefObject<HTMLTextAreaElement | null>; onClose: () => void }) {
   const router = useRouter();
+  const pathname = usePathname();
   const session = useSyncExternalStore(chatStore.subscribe, chatStore.get, () => NEW_SESSION);
   const [text, setText] = useState("");
   const logRef = useRef<HTMLDivElement>(null);
@@ -46,7 +47,11 @@ export function ChatPanel({ inputRef, onClose }: { inputRef: RefObject<HTMLTextA
 
   async function open(plan: Promise<string | null>) {
     const id = await plan;
-    if (id) router.push(`/plan/${id}`);
+    if (!id) return;
+    if (pathname !== `/plan/${id}`) return router.push(`/plan/${id}`);
+    // The plan on this page was built again: show it.
+    router.refresh();
+    onClose();
   }
   function send(input: TurnInput, shown: string) {
     if (busy) return;

@@ -159,3 +159,12 @@ holds content: the page is in the DOM underneath and the loader is `aria-hidden`
   leaves; that is CSS only. A click, a tap or the keyboard opens the full chat, which only the close
   button or Esc closes. The launcher and panel are the same element: GSAP moves only its `clip-path`,
   from the launcher's or the bar's width.
+- **Result Clock (22 Dec):** the card is the horizon at night, and its glowing line is the time axis: today
+  on the left, a thin mark for each deadline the student can make, the result as a sun rising on its day,
+  and a band under the line for the weeks the IBCC papers take. This replaces the conic confidence ring
+  planned in section 6; confidence is three bars with its word. The date counts up with GSAP; reduced
+  motion and screen readers get the final date.
+- **Plan lanes (22 Dec):** three lanes ("Apply now", "After your result", "Next cycle"), stacked on a phone
+  and side by side from 64rem. Each card says its own rule in words. In the first two lanes the countries
+  the student chose come first, then the soonest deadline. A lane shows 4 cards, then "Show all"; cards
+  that the what-if moved come first in their new lane.

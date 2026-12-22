@@ -1,7 +1,15 @@
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import Link from "next/link";
 import { Suspense } from "react";
+import { ChatWindow } from "@/components/chat/chat-window";
 import { HoldingPage } from "@/components/holding-page";
+import { PlanView } from "@/components/plan/plan-view";
+import { toFacts } from "@/core/chat/profile";
+import { karachiToday } from "@/core/dates";
+import { noUpfrontCost, readiness, whileYouWait, withRecords } from "@/core/plan";
+import { serverEnv } from "@/lib/env";
+import { loadPlan, loadProfile, planCompetitions } from "@/lib/plan/data";
 import { currentUserId, supabaseServer } from "@/lib/supabase/server";
 import { messages } from "@/messages/en";
 
@@ -9,37 +17,41 @@ const t = messages.plan;
 
 export const metadata: Metadata = { title: `${t.title} | ${messages.site.name}`, robots: { index: false } };
 
-const linkClass = "inline-flex min-h-11 items-center font-medium text-link underline";
-
-// Shows that the profile is saved. Phase 4 builds the plan here.
 export default function PlanPage({ params }: PageProps<"/plan/[id]">) {
   return (
     <Suspense fallback={<HoldingPage title={t.title} text={t.loading} />}>
-      <SavedProfile params={params} />
+      <Plan params={params} />
     </Suspense>
   );
 }
 
-async function SavedProfile({ params }: Pick<PageProps<"/plan/[id]">, "params">) {
+async function Plan({ params }: Pick<PageProps<"/plan/[id]">, "params">) {
   const { id } = await params;
   const db = await supabaseServer();
-  // The id is the student's own: nobody else's profile opens, whatever the address says.
+  // The id is the student's own: nobody else's plan opens, whatever the address says.
   if ((await currentUserId(db)) === id) {
-    const { data, error } = await db.from("profiles").select("id").eq("id", id).maybeSingle();
-    if (error) throw new Error(`profiles: ${error.code}`);
-    if (data) {
+    const at = { db, serverKey: serverEnv().SERVER_RECORDS_KEY };
+    const [profile, plan, competitions] = await Promise.all([loadProfile(db, id), loadPlan(at, id), planCompetitions(at)]);
+    if (profile && plan) {
+      const today = karachiToday();
+      const items = withRecords(plan.items, plan.records).map((item) => ({
+        ...item,
+        readiness: readiness(item.record, profile.tests),
+        free: noUpfrontCost(item.record, profile.tests),
+      }));
+      const head = await headers();
+      const shareUrl = `${head.get("x-forwarded-proto") ?? "http"}://${head.get("host")}/share/${plan.shareToken}`;
       return (
-        <HoldingPage title={t.saved} text={t.savedText}>
-          <Link href="/start" className={linkClass}>
-            {t.edit}
-          </Link>
-        </HoldingPage>
+        <>
+          <PlanView today={today} clock={plan.estimate.clock} ctx={{ ...plan.estimate.lanes, today }} items={items} wait={whileYouWait(competitions, profile, today)} shareUrl={shareUrl} />
+          <ChatWindow planFacts={toFacts(profile)} />
+        </>
       );
     }
   }
   return (
     <HoldingPage title={t.missing} text={t.missingText}>
-      <Link href="/start" className={linkClass}>
+      <Link href="/start" className="inline-flex min-h-11 items-center font-medium text-link underline">
         {t.start}
       </Link>
     </HoldingPage>

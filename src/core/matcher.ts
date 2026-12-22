@@ -22,6 +22,9 @@ export const SHORTLIST_MAX = 20;
 /** The plan's target is 10–20; when fewer records pass the hard filters, all of them are shown. */
 export const SHORTLIST_MIN = 10;
 
+/** Places kept for the best records whose deadline has passed, so open ones don't empty the Next cycle lane. */
+export const PASSED_PLACES = 5;
+
 /** Points per score part; they add up to 100. */
 export const WEIGHTS = { marks: 20, funding: 35, country: 25, field: 20 } as const;
 
@@ -151,11 +154,12 @@ export function scoreRecord<R extends MatchRecord>(profile: MatchProfile, record
 
 /**
  * The shortlist: records that pass every hard filter, best score first, at most 20. Records whose
- * deadline has passed rank after those the student can still make (they can only go to Next cycle).
+ * deadline has passed rank after those the student can still make (they can only go to Next cycle), and
+ * the best of them keep PASSED_PLACES of the places.
  */
 export function matchScholarships<R extends MatchRecord>(profile: MatchProfile, records: readonly R[], today: IsoDate): Match<R>[] {
   const stillOpen = (r: MatchRecord) => r.deadline_varies || (r.deadline !== null && r.deadline >= today);
-  return records
+  const ranked = records
     .filter((r) => excludeReason(profile, r, today) === null)
     .map((r) => scoreRecord(profile, r))
     .sort(
@@ -164,6 +168,9 @@ export function matchScholarships<R extends MatchRecord>(profile: MatchProfile, 
         b.score - a.score ||
         (a.record.deadline ?? "9999").localeCompare(b.record.deadline ?? "9999") ||
         a.record.name.localeCompare(b.record.name),
-    )
-    .slice(0, SHORTLIST_MAX);
+    );
+  const open = ranked.filter((m) => stillOpen(m.record));
+  const passed = ranked.slice(open.length);
+  const places = Math.min(passed.length, Math.max(PASSED_PLACES, SHORTLIST_MAX - open.length));
+  return [...open.slice(0, SHORTLIST_MAX - places), ...passed.slice(0, places)];
 }

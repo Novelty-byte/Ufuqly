@@ -5,6 +5,8 @@ import gsap from "gsap";
 import { ArrowUp, MessageCircleMore } from "lucide-react";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { flushSync } from "react-dom";
+import type { Facts } from "@/core/chat/facts";
+import { chatStore } from "@/lib/chat/browser";
 import { messages } from "@/messages/en";
 import { ChatPanel } from "./chat-panel";
 
@@ -61,7 +63,7 @@ function buildMorph(shell: HTMLElement, launcher: HTMLElement | null, width: num
  * into a message bar, and narrows again when the mouse leaves (globals.css). Only a click, a tap or the
  * keyboard opens the chat, and only the close button or Esc closes it.
  */
-export function ChatWindow({ defaultOpen = false }: { defaultOpen?: boolean }) {
+export function ChatWindow({ defaultOpen = false, planFacts }: { defaultOpen?: boolean; /** On the plan page: the saved profile, so the chat can change it. */ planFacts?: Facts }) {
   const [phase, setPhase] = useState<Phase>(defaultOpen ? "open" : "closed");
   const isOpen = phase === "opening" || phase === "open";
   const panelId = useId();
@@ -101,6 +103,10 @@ export function ChatWindow({ defaultOpen = false }: { defaultOpen?: boolean }) {
     },
     [],
   );
+
+  useEffect(() => {
+    if (planFacts) chatStore.openPlan(planFacts);
+  }, [planFacts]);
 
   // Focus follows the window: the text box when it opens, back to the launcher when it closes.
   useEffect(() => {

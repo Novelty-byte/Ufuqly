@@ -12,7 +12,7 @@ export default defineConfig({
   reporter: "list",
   use: { baseURL: site ?? "http://localhost:3100", channel: "chrome", trace: "retain-on-failure" },
   projects: [
-    { name: "phone", testMatch: "phone.spec.ts", use: { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true } },
+    { name: "phone", testMatch: ["phone.spec.ts", "plan.spec.ts"], use: { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true } },
     { name: "desktop", testMatch: "desktop.spec.ts", use: { viewport: { width: 1440, height: 900 } } },
   ],
   webServer: site ? undefined : { command: "npm run build && npx next start -p 3100", url: "http://localhost:3100", reuseExistingServer: true, timeout: 300_000 },

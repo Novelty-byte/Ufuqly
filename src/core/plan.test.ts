@@ -98,6 +98,11 @@ describe("the three lanes", () => {
     expect(laneGroup("deadline_varies")).toBeNull();
   });
 
+  it("puts the countries the student chose first, whatever the deadline", () => {
+    const all = [...records, rec("abroad", { country: "Japan", deadline: "2027-01-05" })];
+    expect(ids(groupByLane(withRecords(buildPlan(profile, all, history, TODAY).items, all), ctx).now)).toEqual(["sooner", "later", "abroad"]);
+  });
+
   it("moves a record to Next cycle once its deadline passes, without building the plan again", () => {
     const later = groupByLane(withRecords(plan.items, records), { ...ctx, today: "2027-02-02" });
     expect(ids(later.next)).toContain("sooner");

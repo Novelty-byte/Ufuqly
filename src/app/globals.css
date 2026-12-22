@@ -192,6 +192,11 @@
   --input: rgb(244 246 250 / 45%);
 }
 
+/* the Result Clock card and the shared summary: muted text a step lighter, because the ground turns to sea */
+.dark.clock-card {
+  --muted-foreground: #b4bccb;
+}
+
 @media (prefers-reduced-motion: reduce) {
   :root {
     --motion-fast: 0ms;
@@ -416,5 +421,175 @@
   45%,
   60% {
     translate: 0 0.2rem;
+  }
+}
+
+/* ---------- Plan page (src/components/plan) ----------
+   The Result Clock is the horizon at night: sky above, sea below, and the result rising on its day. */
+@layer components {
+  .clock-card {
+    background:
+      radial-gradient(70% 45% at 50% 100%, rgb(56 163 209 / 26%), transparent 75%),
+      linear-gradient(var(--sky) 30%, var(--sea));
+  }
+  .clock-line {
+    position: relative;
+    height: 6.25rem;
+    margin-top: 1.25rem;
+    font-size: var(--text-label);
+    line-height: 1;
+  }
+  .clock-line::before {
+    content: "";
+    position: absolute;
+    inset: 4rem -0.5rem auto;
+    height: 1px;
+    background: var(--horizon);
+    box-shadow: 0 0 14px 1px rgb(127 211 240 / 40%);
+  }
+  .clock-line > * {
+    position: absolute;
+    white-space: nowrap;
+  }
+  /* a deadline: a thin mark standing on the horizon, with a wider area to point at */
+  .clock-mark {
+    top: 3.125rem;
+    width: 2px;
+    height: 0.875rem;
+    border-radius: 1px 1px 0 0;
+    background: var(--horizon);
+  }
+  .clock-mark::before {
+    content: "";
+    position: absolute;
+    inset: -0.75rem -0.5rem;
+  }
+  .clock-tip {
+    position: absolute;
+    bottom: calc(100% + 0.5rem);
+    left: -0.5rem;
+    z-index: 2;
+    padding: 0.375rem 0.625rem;
+    border-radius: 0.5rem;
+    background: var(--foreground);
+    color: var(--background);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--motion-fast);
+  }
+  .clock-mark-end .clock-tip {
+    right: -0.5rem;
+    left: auto;
+  }
+  .clock-mark:hover .clock-tip {
+    opacity: 1;
+  }
+  /* the result: a sun half over the horizon */
+  .clock-sun {
+    top: 3.25rem;
+    width: 1.5rem;
+    height: 0.75rem;
+    margin-left: -0.75rem;
+    border-radius: 1.5rem 1.5rem 0 0;
+    background: var(--foreground);
+    box-shadow:
+      0 0 0 2px var(--sea),
+      0 -4px 26px 5px rgb(127 211 240 / 60%);
+    transition: left var(--motion-slow) var(--ease-out-soft);
+  }
+  .clock-sun > span {
+    position: absolute;
+    bottom: calc(100% + 0.625rem);
+    left: 50%;
+    translate: -50%;
+    font-weight: 500;
+  }
+  /* the weeks the attested papers take: a band just under the horizon */
+  .clock-papers {
+    top: calc(4rem + 3px);
+    height: 0.375rem;
+    border-radius: 0 0 0.375rem 0.375rem;
+    background: rgb(127 211 240 / 45%);
+    transition: left var(--motion-slow) var(--ease-out-soft);
+  }
+  .clock-papers > span {
+    display: none;
+  }
+  .clock-tick {
+    top: 5.25rem;
+    font-family: var(--font-mono);
+    color: var(--muted-foreground);
+  }
+
+  /* three lanes: one under the other on a phone, along one line on a wide screen */
+  .lanes {
+    display: grid;
+    gap: 2.5rem;
+  }
+  .lane {
+    position: relative;
+    padding-left: 1.5rem;
+    animation: lane-in var(--motion-slow) var(--ease-out-soft) backwards;
+    animation-delay: calc((sibling-index() - 1) * 90ms);
+  }
+  .lane::before {
+    content: "";
+    position: absolute;
+    top: 0.625rem;
+    bottom: -3.125rem;
+    left: 5px;
+    width: 2px;
+    background: var(--border);
+  }
+  .lane:last-child::before {
+    bottom: 0;
+  }
+  .lane::after {
+    content: "";
+    position: absolute;
+    top: 0.5rem;
+    left: 0;
+    width: 0.75rem;
+    height: 0.75rem;
+    border-radius: 50%;
+    background: var(--horizon);
+    box-shadow: 0 0 0 3px var(--background);
+  }
+  .lane[data-lane="after"]::after {
+    background: var(--link);
+  }
+  .lane[data-lane="next"]::after {
+    background: var(--background);
+    box-shadow:
+      inset 0 0 0 2px var(--muted-foreground),
+      0 0 0 3px var(--background);
+  }
+  @media (width >= 64rem) {
+    .lanes {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 1.5rem;
+    }
+    .lane {
+      padding: 1.75rem 0 0;
+    }
+    .lane::before,
+    .lane:last-child::before {
+      inset: 5px -1.5rem auto 0;
+      width: auto;
+      height: 2px;
+    }
+    .lane:last-child::before {
+      right: 0;
+    }
+    .lane::after {
+      top: 0;
+    }
+  }
+}
+
+@keyframes lane-in {
+  from {
+    opacity: 0;
+    translate: 0 1.25rem;
   }
 }
