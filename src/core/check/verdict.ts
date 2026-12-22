@@ -13,8 +13,8 @@ export type SearchFinding = {
   official: { url: string; title: string } | null;
   /** Only claims whose source the search really returned. */
   warnings: { claim: string; url: string }[];
-  /** Google's own "search suggestions", which its terms ask us to show with a grounded answer. */
-  suggestions: string;
+  /** False when the post names no programme or provider, so there was nothing to search for. */
+  named: boolean;
 };
 
 export type Findings = {

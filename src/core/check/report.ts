@@ -16,7 +16,7 @@ export type Step = { id: StepId; state: "done" | "bad" | "failed"; lines: { text
 
 export type Sign = { text: string; share: string };
 /** `warning` is the text for WhatsApp, only with "Likely scam" and "Be careful". */
-export type Report = { verdict: Verdict; signs: Sign[]; official: { name: string; url: string } | null; finished: boolean; suggestions: string; warning: string | null };
+export type Report = { verdict: Verdict; signs: Sign[]; official: { name: string; url: string } | null; finished: boolean; warning: string | null };
 
 /** What POST /api/check streams, one JSON object a line. */
 export type CheckEvent =
@@ -34,10 +34,14 @@ function ruleSign({ rule, quote }: RuleHit): Sign {
   return { text, share: rule === "short_link" ? t.signs.shareShortLink : text };
 }
 
-export const ruleStep = (hits: readonly RuleHit[]): Step => ({
+/** `contest`: the one whose own entry fee the post asks for (fee.ts). */
+export const ruleStep = (hits: readonly RuleHit[], contest: CheckRecord | null = null): Step => ({
   id: "rules",
   state: hits.length > 0 ? "bad" : "done",
-  lines: hits.length > 0 ? hits.map((h) => ({ text: ruleSign(h).text })) : [{ text: t.lines.noSigns }],
+  lines: [
+    ...(contest ? [{ text: t.lines.contestFee(contest.name, contest.fee ?? "") }] : []),
+    ...(hits.length > 0 ? hits.map((h) => ({ text: ruleSign(h).text })) : [{ text: contest ? t.lines.noOtherSigns : t.lines.noSigns }]),
+  ],
 });
 
 export const recordStep = (records: readonly CheckRecord[]): Step => ({
@@ -61,13 +65,13 @@ export const linkStep = (links: readonly LinkCheck[], records: readonly CheckRec
   lines: links.length > 0 ? links.map((l) => ({ text: linkLine(l, records, known) })) : [{ text: t.lines.noLink }],
 });
 
-export const searchStep = ({ official, warnings }: SearchFinding): Step => ({
+export const searchStep = ({ official, warnings, named }: SearchFinding): Step => ({
   id: "search",
   state: warnings.length > 0 ? "bad" : "done",
   lines: [
     ...warnings.map((w) => ({ text: t.lines.searchWarning(w.claim, hostOf(w.url)), url: w.url })),
     ...(official ? [{ text: t.lines.searchOfficial(hostOf(official.url)), url: official.url }] : []),
-    ...(warnings.length === 0 ? [{ text: official ? t.lines.searchClean : t.lines.searchNothing }] : []),
+    ...(warnings.length === 0 ? [{ text: !named ? t.lines.searchNoName : official ? t.lines.searchClean : t.lines.searchNothing }] : []),
   ],
 });
 
@@ -83,7 +87,7 @@ export function makeReport(findings: Findings, known: Known): Report {
   const official = record ? { name: record.name, url: record.url } : search?.official ? { name: search.official.title, url: search.official.url } : null;
   const verdict = decide(findings, known);
   const warning = verdict === "scam" || verdict === "careful" ? whatsappWarning(verdict, signs, official) : null;
-  return { verdict, signs, official, finished: finished && search !== null, suggestions: search?.suggestions ?? "", warning };
+  return { verdict, signs, official, finished: finished && search !== null, warning };
 }
 
 /** Only what code found, in words: all that Gemini gets for the explanation. */

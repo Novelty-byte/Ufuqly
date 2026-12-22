@@ -95,6 +95,15 @@ test("/check: a real programme's post is not called a scam, and a private addres
   await expect(page.locator("[data-verdict=unconfirmed]")).toBeVisible({ timeout: 20_000 });
 });
 
+test("/check: a real contest's own fee isn't a warning sign", async ({ page }) => {
+  await open(page, "/check");
+  await page.getByLabel(t.label).fill("NSTC registration is open for Class 9 to 11. The registration fee is Rs. 1,000. Register on https://stem.edu.pk/");
+  await page.getByRole("button", { name: t.submit }).tap();
+  await expect(page.locator("[data-step=rules]")).toContainText("the same as in our record for NSTC", { timeout: 20_000 });
+  await expect(page.locator("[data-verdict]")).toBeVisible({ timeout: 20_000 });
+  expect(["verified", "careful"]).toContain(await page.locator("[data-verdict]").getAttribute("data-verdict"));
+});
+
 test("/check: a screenshot is read, then checked like a pasted post", async ({ page, context }) => {
   const paper = await context.newPage();
   await paper.setContent(`<body style="font:20px/1.5 sans-serif;padding:16px;width:358px">Congratulations! You are selected for the HEC scholarship. Send the processing fee of Rs 3,500 by EasyPaisa within 24 hours.</body>`);
@@ -117,7 +126,7 @@ test("/check: warnings from the web, an unreadable picture, a check that stops, 
       step("records", "done", t.lines.noRecord),
       step("links", "done", t.lines.noLink),
       step("search", "bad", "HEC says agents sell fake places (hec.gov.pk)", "https://www.hec.gov.pk/"),
-      { type: "report", report: { verdict: "careful", signs: [{ text: "x", share: "x" }], official: null, finished: true, suggestions: "<a href='https://www.google.com/search?q=hec'>hec scholarship scam</a>", warning: "Warning" } },
+      { type: "report", report: { verdict: "careful", signs: [{ text: "x", share: "x" }], official: null, finished: true, warning: "Warning" } },
       { type: "explanation", text: t.explain.careful },
     ],
     [{ type: "unreadable" }],
@@ -135,7 +144,6 @@ test("/check: warnings from the web, an unreadable picture, a check that stops, 
   await page.getByLabel(t.label).fill("Free places through our agent for HEC scholars");
   await submit.tap();
   await expect(page.locator("[data-verdict=careful]")).toBeVisible();
-  await expect(page.frameLocator("iframe").getByText("hec scholarship scam")).toBeVisible();
   await fitsPhone(page);
   await submit.tap();
   await expect(page.getByText(t.unreadable)).toBeVisible();

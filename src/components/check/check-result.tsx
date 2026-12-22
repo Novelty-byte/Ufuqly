@@ -39,8 +39,6 @@ export function CheckResult({ progress }: { progress: Progress }) {
           <StepRow key={id} id={id} step={steps.find((s) => s.id === id)} />
         ))}
       </ul>
-      {/* Google asks for its own search chips next to a grounded answer. They run nothing here: no scripts, no access to the page. */}
-      {report?.suggestions && <iframe title={t.steps.search} sandbox="allow-popups allow-popups-to-escape-sandbox" srcDoc={`<base target="_blank">${report.suggestions}`} className="mt-3 h-16 w-full rounded-card" />}
     </div>
   );
 }

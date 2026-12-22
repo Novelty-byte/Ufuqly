@@ -1,5 +1,5 @@
 // Step 1 of the scam check: the rules, in code. Any hit makes the verdict "Likely scam", and nothing found
-// on the web can overturn it. `text` is a post that went through cleanPost.
+// on the web can overturn it. The one exception is a contest's own entry fee (fee.ts). `text` is a post that went through cleanPost.
 import { isShortLink, linksIn, URL_IN_TEXT } from "./links";
 import { MOBILE, redact } from "./text";
 
@@ -82,21 +82,37 @@ const WORD_RULES: Record<Exclude<RuleId, "short_link">, { patterns: RegExp[]; co
   },
 };
 
+/** Up to the end of its sentence. "Rs. 500" isn't an end. */
+const sentenceEnd = (after: string) => after.split(/(?<!\b(?:rs|no))\.(?=\s)/i)[0];
+const withoutLinks = (text: string) => text.replace(URL_IN_TEXT, (url) => " ".repeat(url.length));
+
 const QUOTE_MAX = 70;
 
 /** The match with a few words on each side, on one line. */
 function quote(text: string, m: RegExpExecArray): string {
   const { before, after: rest } = around(text, m.index, m[0].length);
-  const after = rest.split(/(?<!\b(?:rs|no))\.(?=\s)/i)[0]; // "Rs. 500" isn't the end of a sentence
+  const after = sentenceEnd(rest);
   const room = Math.max(0, QUOTE_MAX - m[0].length);
   const head = before.length > room / 2 ? before.slice(-Math.floor(room / 2)).replace(/^\S*\s/, "") : before;
   const tail = after.length > room / 2 ? after.slice(0, Math.floor(room / 2)).replace(/\s\S*$/, "") : after;
   return redact(`${head}${m[0]}${tail}`).replace(/\s+/g, " ").replace(/^[\s.,!?:;-]+|[\s,:;-]+$/g, "");
 }
 
+/** Every sentence that asks for a fee, for the one exception (fee.ts). */
+export function feeSentences(text: string): string[] {
+  const words = withoutLinks(text);
+  const { patterns, counts } = WORD_RULES.fee;
+  return patterns.flatMap((pattern) =>
+    [...words.matchAll(pattern)].filter((m) => counts(words, m)).map((m) => {
+      const { before, after } = around(words, m.index, m[0].length);
+      return `${before}${m[0]}${sentenceEnd(after)}`;
+    }),
+  );
+}
+
 /** Every rule the post breaks, once each, with the words that broke it. */
 export function scanRules(text: string): RuleHit[] {
-  const words = text.replace(URL_IN_TEXT, (url) => " ".repeat(url.length));
+  const words = withoutLinks(text);
   return RULES.flatMap((rule): RuleHit[] => {
     if (rule === "short_link") {
       const link = linksIn(text).find(isShortLink);

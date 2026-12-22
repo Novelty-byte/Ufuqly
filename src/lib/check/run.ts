@@ -1,5 +1,6 @@
 // One scam check from start to end: the rules, the web checks side by side with one time limit, the verdict, and
 // then the explanation. Each step is sent as soon as it is known.
+import { contestFee } from "@/core/check/fee";
 import { linksIn, MAX_LINKS, officialDomains } from "@/core/check/links";
 import { matchRecords, type CheckRecord } from "@/core/check/match";
 import { evidenceOf, explanationOk, failedStep, linkStep, makeReport, recordStep, ruleStep, searchStep, type CheckEvent, type Step } from "@/core/check/report";
@@ -15,8 +16,8 @@ export const EXPLAIN_MS = 5_000;
 export type CheckDeps = {
   records(): Promise<CheckRecord[]>;
   follow(url: string, signal: AbortSignal): Promise<LinkCheck>;
-  /** Gets the post without phone numbers, CNIC numbers and emails. */
-  search(post: string, known: ReadonlySet<string>, signal: AbortSignal): Promise<SearchFinding>;
+  /** Gets the post without phone numbers, CNIC numbers and emails, and the record it names. */
+  search(post: string, record: CheckRecord | null, known: ReadonlySet<string>, signal: AbortSignal): Promise<SearchFinding>;
   explain(evidence: string[], signal: AbortSignal): Promise<string>;
   webMs?: number;
   explainMs?: number;
@@ -44,8 +45,11 @@ export async function runCheck(input: string, deps: CheckDeps, emit: (event: Che
     emit({ type: "step", step });
   };
 
-  const rules = scanRules(post);
-  show(ruleStep(rules));
+  let rules = scanRules(post);
+  const urls = linksIn(post).slice(0, MAX_LINKS);
+  // A fee may be a real contest's own: with a link in the post, this step waits for the records and the link.
+  const feeWaits = urls.length > 0 && rules.some((r) => r.rule === "fee");
+  if (!feeWaits) show(ruleStep(rules));
 
   const signal = AbortSignal.timeout(deps.webMs ?? WEB_MS);
   const loading = inTime("records", deps.records(), signal);
@@ -54,13 +58,18 @@ export async function runCheck(input: string, deps: CheckDeps, emit: (event: Che
     show(matched ? recordStep(matched) : failedStep("records"));
     return { matched, known: officialDomains((all ?? []).map((r) => r.url)) };
   });
-  const following = inTime("links", Promise.all(linksIn(post).slice(0, MAX_LINKS).map((url) => deps.follow(url, signal))), signal);
+  const following = inTime("links", Promise.all(urls.map((url) => deps.follow(url, signal))), signal);
   const linksDone = Promise.all([following, recordsDone]).then(([links, { matched, known }]) => {
+    if (feeWaits) {
+      const contest = contestFee(post, matched ?? [], links ?? []);
+      if (contest) rules = rules.filter((r) => r.rule !== "fee");
+      show(ruleStep(rules, contest));
+    }
     show(links ? linkStep(links, matched ?? [], known) : failedStep("links"));
     return links;
   });
   const searchDone = recordsDone
-    .then(({ known }) => inTime("search", deps.search(redact(post), known, signal), signal))
+    .then(({ matched, known }) => inTime("search", deps.search(redact(post), matched?.[0] ?? null, known, signal), signal))
     .then((search) => {
       show(search ? searchStep(search) : failedStep("search"));
       return search;

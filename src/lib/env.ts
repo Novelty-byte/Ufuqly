@@ -11,6 +11,8 @@ const schema = z.object({
   GEMINI_BACKUP_MODEL: z.string().optional().transform((v) => v?.trim() || "gemini-3.5-flash-lite"),
   /** The backup request's own key. Quota is counted per Google project, so it should come from a second one. */
   GEMINI_BACKUP_API_KEY: z.string().optional().transform((v) => v?.trim() || undefined),
+  /** The scam check's web search. Without it that one step says it didn't finish. */
+  TAVILY_API_KEY: z.string().optional().transform((v) => v?.trim() || undefined),
   SERVER_RECORDS_KEY: z.string().min(32),
 });
 export type ServerEnv = z.infer<typeof schema>;

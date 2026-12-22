@@ -1,6 +1,7 @@
 // The scam check's test set (UFUQLY_BUILD_NOTES.md section 8, item 5). Every message here was written for the
 // tests, modelled on published scam reports; none is a real message, and none is shown to students as real.
 import { describe, expect, it } from "vitest";
+import { contestFee } from "./fee";
 import { domainOf, hostOf, isOfficial, isShortLink, linksIn, officialDomains } from "./links";
 import { matchRecords, type CheckRecord } from "./match";
 import { scanRules, type RuleId } from "./rules";
@@ -71,6 +72,49 @@ describe("rules", () => {
   });
 });
 
+describe("a real contest's own entry fee", () => {
+  const nstc: CheckRecord = { ...record("nstc", "NSTC (National Science Talent Contest): Physics", "HEC and PIEAS", "https://stem.edu.pk/nptc/", "competition"), fee: "PKR 1000" };
+  const tiers: CheckRecord = { ...record("astro", "Copernicus Astronomy Olympiad", "ICC", "https://icccenter.com/", "competition"), fee: "PKR 2,000 (through school); PKR 3,000 (private candidate)" };
+  const REAL = "NSTC 2027 registration is open for Class 9 to 11. The registration fee is Rs. 1,000. Register by 31 January 2027: https://stem.edu.pk/nstc";
+  const allowed = (text: string, records = [nstc], final?: string) => {
+    const post = cleanPost(text);
+    return contestFee(post, records, linksIn(post).slice(0, 3).map((url) => ({ url, status: "opened" as const, finalUrl: final ?? url, hops: 0 })))?.id ?? null;
+  };
+
+  it("counts when the contest, the amount and the link match our record", () => {
+    expect(scanRules(cleanPost(REAL)).map((h) => h.rule)).toEqual(["fee"]);
+    expect(allowed(REAL)).toBe("nstc");
+    expect(allowed(`${REAL} Submit the fee at any bank branch. Questions: info@stem.edu.pk`)).toBe("nstc");
+    expect(allowed("Copernicus Astronomy Olympiad: entry fee PKR 2,000 through school or PKR 3,000/- private. https://icccenter.com/astronomy-olympiad/", [tiers])).toBe("astro");
+  });
+
+  it.each([
+    ["another amount", REAL.replace("1,000", "1,500")],
+    ["a second fee", `${REAL} There is also a processing fee of Rs 500.`],
+    ["a range", REAL.replace("Rs. 1,000", "Rs. 1,000 to 5,000")],
+    ["an amount in thousands", REAL.replace("Rs. 1,000", "Rs 1k")],
+    ["another currency", REAL.replace("Rs. 1,000", "$1,000")],
+    ["no amount", REAL.replace("The registration fee is Rs. 1,000.", "Pay the registration fee.")],
+    ["no link", REAL.replace(/: https.*$/, ".")],
+    ["a second link that isn't the contest's", `${REAL} or https://hec.gov.pk/form`],
+    ["a fourth link nobody opened", `${REAL} https://stem.edu.pk/a https://stem.edu.pk/b https://free-visa.example/`],
+    ["a bank account", `${REAL} Deposit it in 0123-4567 8901.`],
+    ["an IBAN", `${REAL} IBAN PK36SCBL0000001123456702`],
+    ["the word account", `${REAL} Title of account: Ali.`],
+    ["someone's email", `${REAL} Send the receipt to nstc.fee@gmail.com`],
+    ["WhatsApp", `${REAL} WhatsApp us the receipt.`],
+  ])("doesn't count with %s", (_, post) => {
+    expect(allowed(post)).toBeNull();
+  });
+
+  it("doesn't count when the link ends somewhere else, for a scholarship, or without our record", () => {
+    expect(allowed(REAL, [nstc], "https://free-visa.example/")).toBeNull();
+    expect(allowed(REAL, [{ ...nstc, kind: "scholarship" }])).toBeNull();
+    expect(allowed(REAL, [])).toBeNull();
+    expect(allowed(REAL, [{ ...nstc, fee: "Not stated" }])).toBeNull();
+  });
+});
+
 describe("what leaves the server", () => {
   it("has no phone, CNIC, email or account number", () => {
     const post = cleanPost(
@@ -137,7 +181,7 @@ describe("our records", () => {
 
 describe("the verdict", () => {
   const opened = (url: string, finalUrl = url): LinkCheck => ({ url, status: "opened", finalUrl, hops: url === finalUrl ? 0 : 1 });
-  const found: SearchFinding = { official: { url: "https://stipendiumhungaricum.hu/", title: "Stipendium Hungaricum" }, warnings: [], suggestions: "" };
+  const found: SearchFinding = { official: { url: "https://stipendiumhungaricum.hu/", title: "Stipendium Hungaricum" }, warnings: [], named: true };
   const findings = (over: Partial<Findings>): Findings => ({ rules: [], records: [], links: [], search: found, finished: true, ...over });
   const sh = RECORDS[0];
 

@@ -8,6 +8,7 @@ import { followLink } from "@/lib/check/follow";
 import { explain, readPicture, searchWeb } from "@/lib/check/gemini";
 import { loadCheckRecords } from "@/lib/check/records";
 import { runCheck } from "@/lib/check/run";
+import { tavilySearch } from "@/lib/check/tavily";
 import { serverEnv } from "@/lib/env";
 import { geminiClients } from "@/lib/gemini";
 
@@ -54,7 +55,7 @@ export async function POST(request: Request) {
           {
             records: loadCheckRecords,
             follow: followLink,
-            search: (text, known, signal) => searchWeb(models, text, known, signal),
+            search: (text, record, known, signal) => searchWeb(models, (query, s) => tavilySearch(env.TAVILY_API_KEY, query, s), text, record, known, signal),
             explain: (evidence, signal) => explain(models, evidence, signal),
           },
           emit,

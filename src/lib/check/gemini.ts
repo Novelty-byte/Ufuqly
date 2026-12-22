@@ -1,22 +1,23 @@
 // Gemini's calls for the scam check. Free of server-only imports, so the tests and the live script can use it.
-import { ThinkingLevel, type ContentListUnion, type GenerateContentConfig, type GenerateContentResponse, type GoogleGenAI } from "@google/genai";
+import { ThinkingLevel, type ContentListUnion, type GenerateContentConfig, type GoogleGenAI } from "@google/genai";
 import type { z } from "zod";
 import { geminiSchema } from "@/core/chat/prompts";
-import { domainOf, hostOf, isOfficial, URL_IN_TEXT } from "@/core/check/links";
-import { EXPLAIN_SYSTEM, explainPrompt, explainSchema, IMAGE_SYSTEM, imageSchema, SEARCH_SYSTEM, searchPrompt, searchSchema, type RawSearch } from "@/core/check/prompts";
+import { hostOf, isOfficial, URL_IN_TEXT } from "@/core/check/links";
+import type { CheckRecord } from "@/core/check/match";
+import { EXPLAIN_SYSTEM, explainPrompt, explainSchema, IMAGE_SYSTEM, imageSchema, NAMES_SYSTEM, namesPrompt, namesSchema, PAGES_SYSTEM, pagesPrompt, pagesSchema, type Page, type RawPages } from "@/core/check/prompts";
 import { redact } from "@/core/check/text";
 import type { SearchFinding } from "@/core/check/verdict";
 
 export type Model = { ai: GoogleGenAI; model: string };
 export type Picture = { mimeType: string; data: string };
 
-async function ask<S extends z.ZodType>({ ai, model }: Model, schema: S, contents: ContentListUnion, config: GenerateContentConfig): Promise<{ out: z.infer<S>; response: GenerateContentResponse }> {
+async function ask<S extends z.ZodType>({ ai, model }: Model, schema: S, contents: ContentListUnion, config: GenerateContentConfig): Promise<{ out: z.infer<S> }> {
   const response = await ai.models.generateContent({
     model,
     contents,
     config: { responseMimeType: "application/json", responseJsonSchema: geminiSchema(schema), temperature: 0, thinkingConfig: { thinkingLevel: ThinkingLevel.MINIMAL }, ...config },
   });
-  return { out: schema.parse(JSON.parse(response.text ?? "")), response };
+  return { out: schema.parse(JSON.parse(response.text ?? "")) };
 }
 
 /** The main model, then the backup if it fails: they have their own quotas. */
@@ -33,32 +34,45 @@ async function either<T>(models: readonly Model[], call: (model: Model) => Promi
 }
 
 const CLAIM_MAX = 220;
+const NAME_MAX = 160;
+const WARNS = /\b(?:scam|fraud|fake|bogus|phishing|imperson|cheat|dupe|beware|hoax|forged|warn)/i;
 
 /**
- * What code keeps of a search: a warning only with a source the search really returned, an official page only
- * on an official domain. Without any returned pages the answer came from memory, so there is no finding.
+ * What code keeps of Gemini's reading: an official page only on an official domain, and a warning only from a
+ * page the search returned that really has such words in it.
  */
-export function keepGrounded(raw: RawSearch, response: Pick<GenerateContentResponse, "candidates">, known: ReadonlySet<string>): SearchFinding {
-  const grounding = response.candidates?.[0]?.groundingMetadata;
-  // Google puts the page's domain in `title`; `uri` is its own redirect to the page.
-  const returned = new Set((grounding?.groundingChunks ?? []).flatMap(({ web }) => [web?.title ?? "", hostOf(web?.uri ?? "")]).filter((h) => /^[\w-]+(?:\.[\w-]+)+$/.test(h)).map(domainOf));
-  if (returned.size === 0) throw new Error("the answer isn't grounded in a search");
-  const real = (url: string) => /^https?:\/\//i.test(url) && returned.has(domainOf(hostOf(url)));
+export function keepBacked(raw: RawPages, pages: readonly Page[], known: ReadonlySet<string>): SearchFinding {
   const plain = (text: string) => redact(text).replace(URL_IN_TEXT, "").replace(/\s+/g, " ").trim().slice(0, CLAIM_MAX);
-  const page = raw.official_page;
+  const page = pages[(raw.official_page ?? 0) - 1];
+  const warnings = raw.scam_warnings.flatMap(({ page: n, claim }) => {
+    const source = pages[n - 1];
+    return source && plain(claim) && WARNS.test(`${source.title} ${source.text}`) ? [{ claim: plain(claim), url: source.url }] : [];
+  });
   return {
-    official: page && real(page.url) && isOfficial(hostOf(page.url), known) ? { url: page.url, title: plain(page.title) } : null,
-    warnings: raw.scam_warnings.filter((w) => real(w.source_url) && plain(w.claim)).slice(0, 3).map((w) => ({ claim: plain(w.claim), url: w.source_url })),
-    suggestions: grounding?.searchEntryPoint?.renderedContent ?? "",
+    official: page && isOfficial(hostOf(page.url), known) ? { url: page.url, title: plain(page.title) } : null,
+    warnings: warnings.filter((w, i) => warnings.findIndex((o) => o.url === w.url) === i).slice(0, 3),
+    named: true,
   };
 }
 
-/** Takes the post after `redact`: no phone number, CNIC number or email may reach a search. */
-export async function searchWeb(models: readonly Model[], post: string, known: ReadonlySet<string>, signal: AbortSignal): Promise<SearchFinding> {
-  return either(models, async (model) => {
-    const { out, response } = await ask(model, searchSchema, searchPrompt(post), { systemInstruction: SEARCH_SYSTEM, tools: [{ googleSearch: {} }], abortSignal: signal });
-    return keepGrounded(out, response, known);
-  });
+export type Find = (query: string, signal: AbortSignal) => Promise<Page[]>;
+
+/**
+ * Only the programme's and provider's names are searched for, never the post. `record` is the one the post
+ * names: then we have the name and the official page, and only warnings are left to look for.
+ */
+export async function searchWeb(models: readonly Model[], find: Find, post: string, record: CheckRecord | null, known: ReadonlySet<string>, signal: AbortSignal): Promise<SearchFinding> {
+  const names = record
+    ? { programme: record.name, provider: record.provider }
+    : (await either(models, (model) => ask(model, namesSchema, namesPrompt(post), { systemInstruction: NAMES_SYSTEM, abortSignal: signal }))).out;
+  const name = [...new Set([names.programme, names.provider].map((n) => redact(n).trim()).filter(Boolean))].join(", ").slice(0, NAME_MAX);
+  if (!name) return { official: null, warnings: [], named: false };
+  const queries = [`${name} scam fraud fake warning`, ...(record ? [] : [`${name} official website`])];
+  const found = (await Promise.all(queries.map((query) => find(query, signal)))).flat();
+  const pages = found.filter((p, i) => found.findIndex((o) => o.url === p.url) === i);
+  if (pages.length === 0) return { official: null, warnings: [], named: true };
+  const { out } = await either(models, (model) => ask(model, pagesSchema, pagesPrompt(name, pages), { systemInstruction: PAGES_SYSTEM, abortSignal: signal }));
+  return keepBacked(out, pages, known);
 }
 
 export async function readPicture(models: readonly Model[], picture: Picture, signal: AbortSignal): Promise<string> {

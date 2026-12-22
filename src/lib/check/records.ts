@@ -1,5 +1,5 @@
 // The records the scam check compares a post with: every verified scholarship and competition. Only a match's
-// name and official link ever leave the server.
+// name, official link and entry fee ever leave the server.
 import "server-only";
 import { createClient } from "@supabase/supabase-js";
 import type { CheckRecord } from "@/core/check/match";
@@ -18,7 +18,7 @@ export async function loadCheckRecords(now = Date.now()): Promise<CheckRecord[]>
   const [scholarships, competitions] = await Promise.all([planCandidates({ db, serverKey: env.SERVER_RECORDS_KEY }, ["bachelors", "masters", "both"]), loadCompetitions(now)]);
   const rows: CheckRecord[] = [
     ...scholarships.map((r) => ({ id: r.id, kind: "scholarship" as const, name: r.name, provider: r.provider, url: r.official_url, lastChecked: r.last_checked })),
-    ...competitions.map((r) => ({ id: r.id, kind: "competition" as const, name: r.name, provider: r.runBy ?? "", url: r.officialUrl, lastChecked: r.lastChecked })),
+    ...competitions.map((r) => ({ id: r.id, kind: "competition" as const, name: r.name, provider: r.runBy ?? "", url: r.officialUrl, lastChecked: r.lastChecked, fee: r.entryFee })),
   ];
   cache = { at: now, rows };
   return rows;

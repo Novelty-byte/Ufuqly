@@ -1,16 +1,18 @@
 // A whole check with made-up web answers: nothing here calls Gemini or opens a link.
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import type { CheckRecord } from "@/core/check/match";
-import type { RawSearch } from "@/core/check/prompts";
+import type { Page, RawPages } from "@/core/check/prompts";
 import { explanationOk, type CheckEvent, type Report, type Step } from "@/core/check/report";
 import type { SearchFinding } from "@/core/check/verdict";
 import { messages } from "@/messages/en";
-import { keepGrounded } from "./gemini";
+import { keepBacked, searchWeb, type Model } from "./gemini";
 import { runCheck, type CheckDeps } from "./run";
+import { tavilySearch } from "./tavily";
 
 const t = messages.check;
 const SH: CheckRecord = { id: "sh", kind: "scholarship", name: "Stipendium Hungaricum Scholarship", provider: "Tempus Public Foundation", url: "https://stipendiumhungaricum.hu/apply/", lastChecked: "2026-12-10" };
-const clean: SearchFinding = { official: { url: SH.url, title: "Stipendium Hungaricum" }, warnings: [], suggestions: "<b>chips</b>" };
+const clean: SearchFinding = { official: { url: SH.url, title: "Stipendium Hungaricum" }, warnings: [], named: true };
+const NSTC: CheckRecord = { id: "nstc", kind: "competition", name: "NSTC (National Science Talent Contest): Physics", provider: "HEC and PIEAS", url: "https://stem.edu.pk/nptc/", lastChecked: "2026-12-10", fee: "PKR 1000" };
 const never = () => new Promise<never>(() => {});
 
 beforeAll(() => void vi.spyOn(console, "error").mockImplementation(() => {}));
@@ -44,6 +46,23 @@ describe("a whole check", () => {
     expect(report.official?.url).toBe(SH.url);
   });
 
+  it("a real contest's own fee isn't a warning sign, but any other sign still is", async () => {
+    const post = "NSTC 2027 registration is open. The registration fee is Rs. 1,000. Register: https://stem.edu.pk/nstc";
+    const records = async () => [NSTC];
+    const real = await check(post, { records });
+    expect(real.report).toMatchObject({ verdict: "verified", signs: [], warning: null });
+    expect(real.steps.rules).toMatchObject({ state: "done", lines: [{ text: t.lines.contestFee(NSTC.name, "PKR 1000") }, { text: t.lines.noOtherSigns }] });
+    expect(real.events.filter((e) => e.type === "step")).toHaveLength(4);
+
+    const wallet = await check(`${post} Pay by JazzCash.`, { records });
+    expect(wallet.report.verdict).toBe("scam");
+    const copied = await check(post, { records, follow: async (url) => ({ url, status: "opened", finalUrl: "https://free-visa.example/", hops: 1 }) });
+    expect(copied.report.verdict).toBe("scam");
+    expect(copied.steps.rules.state).toBe("bad");
+    // the link didn't answer in time: the rule stands
+    expect((await check(post, { records, follow: never, webMs: 30 })).report.verdict).toBe("scam");
+  });
+
   it("shows where a short link really ends", async () => {
     const { report, steps } = await check("Stipendium Hungaricum form: https://bit.ly/sh-form", { follow: async (url) => ({ url, status: "opened", finalUrl: "https://free-visa.example/form", hops: 1 }) });
     expect(report.verdict).toBe("scam");
@@ -60,7 +79,8 @@ describe("a whole check", () => {
   it("sends no phone number, CNIC or email to the search", async () => {
     const search = vi.fn(async () => clean);
     await check("I am Ali, 42101-1234567-1, ali@gmail.com. Is this real? Call 0300-1234567", { search });
-    const [sent] = search.mock.calls[0] as unknown as [string];
+    const [sent, record] = search.mock.calls[0] as unknown as [string, CheckRecord | null];
+    expect(record).toBeNull();
     expect(sent).toBe("I am Ali, [number], [email]. Is this real? Call [number]");
   });
 });
@@ -118,33 +138,90 @@ describe("the explanation", () => {
   });
 });
 
-describe("what is kept of a search", () => {
+describe("the web search", () => {
   const known = new Set(["stipendiumhungaricum.hu"]);
-  const raw: RawSearch = {
-    programme: "Stipendium Hungaricum",
-    provider: "Tempus",
-    official_page: { url: "https://stipendiumhungaricum.hu/", title: "Stipendium Hungaricum" },
+  const signal = new AbortController().signal;
+  const PAGES: Page[] = [
+    { url: "https://www.hec.gov.pk/alert", title: "Fraud alert", text: "Beware of fake agents who sell Stipendium Hungaricum places." },
+    { url: "https://stipendiumhungaricum.hu/", title: "Stipendium Hungaricum", text: "Applications are open." },
+    { url: "https://best-agent.com/hungary", title: "Official", text: "Apply through us." },
+  ];
+  const raw: RawPages = {
+    official_page: 2,
     scam_warnings: [
-      { claim: "HEC warns of fake agents, see https://evil.example or call 0300 1234567", source_url: "https://www.hec.gov.pk/alert" },
-      { claim: "Made up by the model", source_url: "https://never-returned.example/x" },
-      { claim: "No link", source_url: "" },
+      { page: 1, claim: "HEC warns of fake agents, see https://evil.example or call 0300 1234567" },
+      { page: 1, claim: "The same page again" },
+      { page: 3, claim: "Nothing on this page warns of anything" },
+      { page: 9, claim: "Made up by the model" },
     ],
   };
-  const response = (domains: string[]) => ({ candidates: [{ groundingMetadata: { groundingChunks: domains.map((title) => ({ web: { title, uri: "https://vertexaisearch.cloud.google.com/grounding-api-redirect/abc" } })), searchEntryPoint: { renderedContent: "<div></div>" } } }] });
+  /** A Gemini that gives these answers in order, and what it was asked. */
+  function gemini(...answers: unknown[]) {
+    const asked: string[] = [];
+    const generateContent = async ({ contents }: { contents: string }) => {
+      asked.push(contents);
+      return { text: JSON.stringify(answers.shift()) };
+    };
+    return { asked, models: [{ ai: { models: { generateContent } }, model: "m" }] as unknown as Model[] };
+  }
 
-  it("only warnings with a source the search returned, without links or numbers", () => {
-    const kept = keepGrounded(raw, response(["hec.gov.pk", "stipendiumhungaricum.hu"]), known);
+  it("keeps only warnings from a page the search returned that really warns, without links or numbers", () => {
+    const kept = keepBacked(raw, PAGES, known);
     expect(kept.warnings).toEqual([{ claim: "HEC warns of fake agents, see or call [number]", url: "https://www.hec.gov.pk/alert" }]);
     expect(kept.official?.url).toBe("https://stipendiumhungaricum.hu/");
   });
 
-  it("an official page only on an official domain", () => {
-    const agent = { ...raw, official_page: { url: "https://best-agent.com/hungary", title: "Official" } };
-    expect(keepGrounded(agent, response(["best-agent.com"]), known).official).toBeNull();
+  it("keeps an official page only on an official domain", () => {
+    expect(keepBacked({ ...raw, official_page: 3 }, PAGES, known).official).toBeNull();
+    expect(keepBacked({ ...raw, official_page: null }, PAGES, known).official).toBeNull();
   });
 
-  it("nothing at all when the answer came from memory", () => {
-    expect(() => keepGrounded(raw, response([]), known)).toThrow("grounded");
+  it("searches only for the names, never the post", async () => {
+    const { asked, models } = gemini({ programme: "Mars Scholarship", provider: "Mars University" }, raw);
+    const find = vi.fn(async () => PAGES);
+    await searchWeb(models, find, "Mars Scholarship by Mars University. I scored 88% and live in Multan.", null, known, signal);
+    expect(find.mock.calls.map((c) => (c as unknown[])[0])).toEqual(["Mars Scholarship, Mars University scam fraud fake warning", "Mars Scholarship, Mars University official website"]);
+    expect(asked[1]).not.toContain("Multan");
+  });
+
+  it("uses our record's name when the post is about one, with one search instead of two", async () => {
+    const { asked, models } = gemini(raw);
+    const find = vi.fn(async () => PAGES);
+    await searchWeb(models, find, "the post", SH, known, signal);
+    expect(find).toHaveBeenCalledTimes(1);
+    expect(asked).toHaveLength(1);
+  });
+
+  it("searches for nothing when the post names nobody", async () => {
+    const { models } = gemini({ programme: "", provider: "" });
+    const find = vi.fn(async () => PAGES);
+    expect(await searchWeb(models, find, "Free scholarships abroad", null, known, signal)).toEqual({ official: null, warnings: [], named: false });
+    expect(find).not.toHaveBeenCalled();
+    expect((await check("Free scholarships abroad", { search: async () => ({ official: null, warnings: [], named: false }) })).steps.search.lines[0].text).toBe(t.lines.searchNoName);
+  });
+});
+
+describe("Tavily", () => {
+  const signal = new AbortController().signal;
+  const answer = (body: unknown, status = 200) => vi.fn(async () => new Response(JSON.stringify(body), { status })) as unknown as typeof fetch & ReturnType<typeof vi.fn>;
+
+  it("asks for a basic search, and pays for the same one once a day", async () => {
+    const fetcher = answer({ results: [{ url: "https://a.example/", title: "A", content: "text" }, { url: "javascript:alert(1)", title: "B", content: "" }] });
+    const pages = await tavilySearch("tvly-test", "nstc one", signal, fetcher, 0);
+    expect(pages).toEqual([{ url: "https://a.example/", title: "A", text: "text" }]);
+    const [url, init] = fetcher.mock.calls[0] as [string, RequestInit];
+    expect(url).toBe("https://api.tavily.com/search");
+    expect(init.headers).toMatchObject({ authorization: "Bearer tvly-test" });
+    expect(JSON.parse(init.body as string)).toEqual({ query: "nstc one", search_depth: "basic", max_results: 6 });
+    await tavilySearch("tvly-test", "nstc one", signal, fetcher, 1000);
+    expect(fetcher).toHaveBeenCalledTimes(1);
+    await tavilySearch("tvly-test", "nstc one", signal, fetcher, 25 * 60 * 60 * 1000);
+    expect(fetcher).toHaveBeenCalledTimes(2);
+  });
+
+  it("fails without a key or without credits, so the step says it didn't finish", async () => {
+    await expect(tavilySearch(undefined, "nstc two", signal, answer({}))).rejects.toMatchObject({ name: "TAVILY_API_KEY is not set" });
+    await expect(tavilySearch("tvly-test", "nstc two", signal, answer({ detail: { error: "limit" } }, 432))).rejects.toMatchObject({ status: 432 });
   });
 });
 
