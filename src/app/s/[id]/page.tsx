@@ -1,9 +1,10 @@
-import { ArrowLeft, Check, CircleAlert, CircleHelp, Contrast, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, CircleAlert, CircleHelp, Contrast, X } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense, type ReactNode } from "react";
 import { HoldingPage } from "@/components/holding-page";
 import { coveredList, OfficialLink } from "@/components/plan/plan-card";
+import { GapFigure, GapWords } from "@/components/us/gap";
 import { formatDate } from "@/core/chat/format";
 import { ruleText } from "@/core/chat/reply";
 import { daysBetween, karachiToday } from "@/core/dates";
@@ -12,6 +13,7 @@ import type { ScoreParts } from "@/core/matcher";
 import { fullyFunded, readiness, withRecords, type PlanProfile, type PlanRecord } from "@/core/plan";
 import { COVERAGE_ITEMS, type CoverageValue, type IsoDate } from "@/core/types";
 import { serverEnv } from "@/lib/env";
+import { studentCost } from "@/lib/gradbuddy/store";
 import { loadPlan, loadProfile } from "@/lib/plan/data";
 import { currentUserId, supabaseServer } from "@/lib/supabase/server";
 import { messages } from "@/messages/en";
@@ -80,6 +82,14 @@ async function Scholarship({ params }: Pick<PageProps<"/s/[id]">, "params">) {
         </ul>
       </Section>
 
+      {record.college_unitid && (
+        <Section title={messages.us.section}>
+          <Suspense fallback={<p className="text-muted-foreground">{messages.us.asking}</p>}>
+            <CollegeCostCard student={student as string} unitid={record.college_unitid} fields={profile.fields} />
+          </Suspense>
+        </Section>
+      )}
+
       <Section title={t.ready}>
         <ul className="space-y-2.5">
           {readyLines(record, profile, parts).map(({ text, ok }) => (
@@ -104,6 +114,24 @@ async function Scholarship({ params }: Pick<PageProps<"/s/[id]">, "params">) {
         <p className="text-small text-muted-foreground">{t.checked(formatDate(record.last_checked))}</p>
       </div>
     </main>
+  );
+}
+
+/** GradBuddy's gap for a US college, short: its page has the costs, the fixes and the link out. */
+async function CollegeCostCard({ student, unitid, fields }: { student: string; unitid: string; fields: PlanProfile["fields"] }) {
+  const cost = await studentCost(await supabaseServer(), student, { unitid, fields, campusJob: false });
+  if (!cost) return <p className="rounded-card bg-secondary p-5">{messages.us.unavailable}</p>;
+  return (
+    <div className="clock-card dark rounded-panel px-5 py-6 text-foreground sm:px-8">
+      <GapFigure cost={cost} />
+      <div className="mt-5">
+        <GapWords cost={cost} />
+      </div>
+      <Link href={`/us/${unitid}`} className="mt-3 inline-flex min-h-11 items-center gap-1.5 font-medium text-link underline decoration-link/40 hover:decoration-link">
+        {messages.us.more}
+        <ArrowRight aria-hidden className="size-4 shrink-0" />
+      </Link>
+    </div>
   );
 }
 

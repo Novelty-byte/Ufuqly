@@ -1,0 +1,78 @@
+import { ArrowLeft } from "lucide-react";
+import type { Metadata } from "next";
+import Link from "next/link";
+import { Suspense } from "react";
+import { HoldingPage } from "@/components/holding-page";
+import { CollegeCostView } from "@/components/us/college-cost";
+import { withRecords } from "@/core/plan";
+import type { FieldKey } from "@/core/requirements";
+import { serverEnv } from "@/lib/env";
+import { studentCost } from "@/lib/gradbuddy/store";
+import { loadPlan, loadProfile } from "@/lib/plan/data";
+import { currentUserId, supabaseServer } from "@/lib/supabase/server";
+import { messages } from "@/messages/en";
+
+const t = messages.us;
+
+export const metadata: Metadata = { title: `${t.section} | ${messages.site.name}`, robots: { index: false } };
+
+const linkClass = "inline-flex min-h-11 items-center gap-1.5 font-medium text-link underline decoration-link/40 hover:decoration-link";
+
+export default function CollegePage({ params }: PageProps<"/us/[unitid]">) {
+  return (
+    <Suspense fallback={<HoldingPage title={t.section} text={t.loading} />}>
+      <College params={params} />
+    </Suspense>
+  );
+}
+
+/** A US college opens only when the student's own plan has a scholarship there. */
+async function College({ params }: Pick<PageProps<"/us/[unitid]">, "params">) {
+  const { unitid } = await params;
+  const db = await supabaseServer();
+  const student = await currentUserId(db);
+  const [profile, plan] = student ? await Promise.all([loadProfile(db, student), loadPlan({ db, serverKey: serverEnv().SERVER_RECORDS_KEY }, student)]) : [null, null];
+  const record = plan && withRecords(plan.items, plan.records).find((i) => i.record.college_unitid === unitid)?.record;
+  if (!student || !profile || !record) {
+    return (
+      <HoldingPage title={t.missing} text={t.missingText}>
+        <Link href={plan ? `/plan/${student}` : "/start"} className={linkClass}>
+          {plan ? messages.scholarship.back : messages.plan.start}
+        </Link>
+      </HoldingPage>
+    );
+  }
+  return (
+    <main className="mx-auto max-w-5xl px-4 pt-6 pb-16 sm:px-6 sm:pt-10">
+      <Link href={`/s/${record.id}`} className={linkClass}>
+        <ArrowLeft aria-hidden className="size-4 shrink-0" />
+        {record.name}
+      </Link>
+      <h1 className="mt-3 text-h2">{t.section}</h1>
+      <Suspense fallback={<p className="mt-6 text-lead text-muted-foreground">{t.asking}</p>}>
+        <Cost student={student} unitid={unitid} fields={profile.fields} />
+      </Suspense>
+    </main>
+  );
+}
+
+async function Cost({ student, unitid, fields }: { student: string; unitid: string; fields: FieldKey[] }) {
+  const cost = await studentCost(await supabaseServer(), student, { unitid, fields, campusJob: false });
+  if (!cost) {
+    return (
+      <div className="mt-6 rounded-card bg-secondary p-5">
+        <p>{t.unavailable}</p>
+        {/* a plain link, so the page is asked for again */}
+        <a href={`/us/${unitid}`} className={linkClass}>
+          {t.again}
+        </a>
+      </div>
+    );
+  }
+  return (
+    <>
+      <p className="mt-2 text-lead text-muted-foreground">{t.lead(cost.college)}</p>
+      <CollegeCostView unitid={unitid} cost={cost} />
+    </>
+  );
+}

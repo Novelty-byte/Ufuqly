@@ -120,8 +120,13 @@ export function PlanCard({
           )}
         </ul>
       )}
-      <div className="relative z-1 mt-1 w-fit">
+      <div className="relative z-1 mt-1 flex w-fit flex-wrap gap-x-5">
         <OfficialLink href={record.official_url} name={record.name} />
+        {record.college_unitid && (
+          <Link href={`/us/${record.college_unitid}`} aria-label={messages.us.planLinkFor(record.name)} className="inline-flex min-h-11 items-center font-medium text-link underline decoration-link/40 hover:decoration-link">
+            {messages.us.planLink}
+          </Link>
+        )}
       </div>
       {wait.length > 0 && (
         <div className="relative z-1 mt-1 border-t pt-3">
