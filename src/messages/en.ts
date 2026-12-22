@@ -213,7 +213,7 @@ export const messages = {
     budget: "You could pay",
     need: "The loans need",
     aidNote: "No aid is counted yet, because this scholarship doesn't publish an amount. What it covers comes off this gap.",
-    loanNote: "GradBuddy may mention a private loan. In the US that usually needs a US cosigner, so Ufuqly leaves loans out.",
+    loanNote: "In the US a private loan usually needs a US cosigner, so Ufuqly leaves loans out.",
     unavailable: "GradBuddy isn't answering right now, so there's no cost to show. Try again in a minute.",
     again: "Try again",
     costs: {

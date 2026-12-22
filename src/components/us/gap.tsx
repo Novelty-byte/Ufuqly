@@ -34,12 +34,13 @@ export function GapFigure({ cost, scale = gapScale(cost.gap) }: { cost: CollegeC
   );
 }
 
-/** GradBuddy's own words about the plan, always shown with it. */
+/** GradBuddy's own words about the plan, always shown with it. They can suggest a private loan, so ours follow. */
 export function GapWords({ cost }: { cost: CollegeCost }) {
   return (
     <>
       <p className="font-medium">{cost.title}</p>
       <p className="mt-1 text-small text-muted-foreground">{cost.lead}</p>
+      {/private loan/i.test(cost.lead) && <p className="mt-3 text-small text-muted-foreground">{t.loanNote}</p>}
     </>
   );
 }

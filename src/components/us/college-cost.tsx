@@ -66,7 +66,6 @@ export function CollegeCostView({ unitid, cost: base }: { unitid: string; cost: 
               <GapWords cost={cost} />
             </div>
             {cost.aid === 0 && <p className="text-small text-muted-foreground">{t.aidNote}</p>}
-            {cost.gap && <p className="text-small text-muted-foreground">{t.loanNote}</p>}
           </div>
         </div>
         <div className="mt-6 border-t pt-5">
@@ -117,7 +116,7 @@ export function CollegeCostView({ unitid, cost: base }: { unitid: string; cost: 
       {cost.fixes.length > 0 && (
         <div className="mt-10">
           <Block title={t.fixes}>
-            <ol className="grid gap-3 md:grid-cols-3">
+            <ol className="grid gap-3 md:grid-cols-[repeat(auto-fit,minmax(16rem,1fr))]">
               {cost.fixes.map((fix) => (
                 <li key={fix.key} className="rounded-card border bg-card p-4">
                   <h3 className="font-sans text-body font-medium">{fix.title}</h3>
