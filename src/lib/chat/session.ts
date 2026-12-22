@@ -121,6 +121,10 @@ export function createChatStore(deps: ChatDeps) {
         question: PLAN_QUESTION,
       });
     },
+    /** After "Delete my data": the answers in this tab go too. */
+    forget() {
+      set(NEW_SESSION);
+    },
     async retry(): Promise<string | null> {
       const { pending } = get();
       return busy() || !pending ? null : run(pending);

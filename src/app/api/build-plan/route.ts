@@ -6,6 +6,7 @@ import { buildPlan } from "@/core/plan";
 import { loadBoardData } from "@/lib/chat/data";
 import { serverEnv } from "@/lib/env";
 import { loadProfile, planCandidates, savePlan } from "@/lib/plan/data";
+import { updateReminders } from "@/lib/reminders/run";
 import { currentUserId, supabaseServer } from "@/lib/supabase/server";
 
 const reply = (body: unknown, status: number) => Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
@@ -18,7 +19,10 @@ export async function POST() {
     const [profile, boardData] = await Promise.all([loadProfile(db, id), loadBoardData(db)]);
     if (!profile) return reply({ error: "no_profile" }, 409);
     const candidates = await planCandidates({ db, serverKey: serverEnv().SERVER_RECORDS_KEY }, allowedLevels(profile.stage));
-    await savePlan(db, id, buildPlan(profile, candidates, boardData.history.get(profile.board ?? "") ?? [], karachiToday()));
+    const today = karachiToday();
+    await savePlan(db, id, buildPlan(profile, candidates, boardData.history.get(profile.board ?? "") ?? [], today));
+    // The plan is saved either way: the daily run also brings the reminders in step.
+    await updateReminders({ db, serverKey: serverEnv().SERVER_RECORDS_KEY }, id, today).catch((e: Error) => console.error("update reminders:", e.message));
     return reply({ id }, 200);
   } catch (e) {
     console.error("build plan:", (e as Error).message);

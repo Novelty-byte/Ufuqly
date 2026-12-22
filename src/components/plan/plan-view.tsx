@@ -1,6 +1,7 @@
 "use client";
 
 import { CalendarPlus, Check } from "lucide-react";
+import Link from "next/link";
 import { useState } from "react";
 import { cn } from "cn";
 import { buildIcs } from "@/core/ics";
@@ -10,6 +11,7 @@ import type { ResultClock } from "@/core/result-clock";
 import type { IsoDate } from "@/core/types";
 import { messages } from "@/messages/en";
 import { PlanCard, type PlanItem } from "./plan-card";
+import { RemindersPanel } from "./reminders";
 import { ResultClockCard } from "./result-clock";
 
 const t = messages.plan;
@@ -20,7 +22,7 @@ const actionClass =
   "inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-xl px-5 py-2.5 text-center font-medium transition-[background-color,scale] duration-(--motion-fast) active:scale-97";
 
 /** The plan as the student sees it. The what-if, the filter and the calendar all run here, in the browser. */
-export function PlanView({ today, clock, ctx, items, wait, shareUrl }: { today: IsoDate; clock: ResultClock; ctx: LaneContext; items: PlanItem[]; wait: PlanCompetition[]; shareUrl: string }) {
+export function PlanView({ today, clock, ctx, items, wait, shareUrl, reminderEmail }: { today: IsoDate; clock: ResultClock; ctx: LaneContext; items: PlanItem[]; wait: PlanCompetition[]; shareUrl: string; reminderEmail: string | null }) {
   const [late, setLate] = useState(false);
   const [freeOnly, setFreeOnly] = useState(false);
   const [open, setOpen] = useState<Partial<Record<LaneGroup, boolean>>>({});
@@ -63,7 +65,7 @@ export function PlanView({ today, clock, ctx, items, wait, shareUrl }: { today: 
       <h1 className="mb-5 text-h2 sm:mb-7">{t.title}</h1>
       <ResultClockCard clock={clock} today={today} deadlines={deadlines} whatIf={{ on: late, toggle: () => setLate(!late), changes }} />
 
-      <div className="mt-4 grid gap-2 sm:flex">
+      <div className="mt-4 grid gap-2 sm:flex sm:flex-wrap">
         <a href={`https://wa.me/?text=${encodeURIComponent(t.share.text(shareUrl))}`} target="_blank" rel="noopener noreferrer" className={cn(actionClass, "bg-primary text-primary-foreground hover:bg-primary/85")}>
           {t.share.whatsapp}
         </a>
@@ -71,6 +73,7 @@ export function PlanView({ today, clock, ctx, items, wait, shareUrl }: { today: 
           <CalendarPlus aria-hidden className="size-5" />
           {t.share.calendar}
         </button>
+        <RemindersPanel email={reminderEmail} className={actionClass} />
       </div>
 
       <div className="mt-10 flex flex-wrap items-center gap-x-4 gap-y-2">
@@ -128,6 +131,10 @@ export function PlanView({ today, clock, ctx, items, wait, shareUrl }: { today: 
           <ul className="grid gap-3 md:grid-cols-3">{groups.varies.map((p) => card(p))}</ul>
         </section>
       )}
+
+      <Link href="/settings" className="mt-10 inline-flex min-h-11 items-center font-medium text-link underline decoration-link/40 hover:decoration-link">
+        {messages.settings.link}
+      </Link>
     </main>
   );
 }

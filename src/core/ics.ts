@@ -37,7 +37,16 @@ export type CalendarInput = {
   competitions: readonly { id: string; name: string; deadline: IsoDate; official_url: string | null }[];
 };
 
-type CalendarEvent = { uid: string; date: IsoDate; title: string; description?: string; url?: string | null; alerts: boolean };
+type CalendarEvent = {
+  uid: string;
+  date: IsoDate;
+  title: string;
+  description?: string;
+  url?: string | null;
+  alerts: boolean;
+  /** The record it is a deadline of; the result date has none. */
+  item?: { kind: "scholarship" | "competition"; id: string };
+};
 
 export function escapeText(text: string): string {
   return text.replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n");
@@ -89,7 +98,7 @@ function eventLines(e: CalendarEvent, stamp: string, labels: CalendarLabels): st
 }
 
 /** The events the calendar will hold, in date order. */
-export function calendarEvents(input: CalendarInput): CalendarEvent[] {
+export function calendarEvents(input: Omit<CalendarInput, "now">): CalendarEvent[] {
   const { today, labels } = input;
   const upcoming = (d: IsoDate | null): d is IsoDate => d !== null && d >= today;
   const events: CalendarEvent[] = [];
@@ -100,15 +109,15 @@ export function calendarEvents(input: CalendarInput): CalendarEvent[] {
   for (const s of input.scholarships) {
     if (s.deadline_varies || !(APPLY_LANES as readonly string[]).includes(s.placement)) continue;
     if (upcoming(s.deadline)) {
-      events.push({ uid: `scholarship-${s.id}`, date: s.deadline, title: labels.deadline(s.name), url: s.official_url, alerts: true });
+      events.push({ uid: `scholarship-${s.id}`, date: s.deadline, title: labels.deadline(s.name), url: s.official_url, alerts: true, item: { kind: "scholarship", id: s.id } });
     }
     if (s.placement === "apply_now_upload_by" && upcoming(s.uploadBy)) {
-      events.push({ uid: `upload-${s.id}`, date: s.uploadBy, title: labels.uploadBy(s.name), url: s.official_url, alerts: true });
+      events.push({ uid: `upload-${s.id}`, date: s.uploadBy, title: labels.uploadBy(s.name), url: s.official_url, alerts: true, item: { kind: "scholarship", id: s.id } });
     }
   }
   for (const c of input.competitions) {
     if (upcoming(c.deadline)) {
-      events.push({ uid: `competition-${c.id}`, date: c.deadline, title: labels.competition(c.name), url: c.official_url, alerts: true });
+      events.push({ uid: `competition-${c.id}`, date: c.deadline, title: labels.competition(c.name), url: c.official_url, alerts: true, item: { kind: "competition", id: c.id } });
     }
   }
   return events.sort((a, b) => a.date.localeCompare(b.date) || a.uid.localeCompare(b.uid));

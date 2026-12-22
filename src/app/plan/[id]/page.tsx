@@ -9,7 +9,7 @@ import { toFacts } from "@/core/chat/profile";
 import { karachiToday } from "@/core/dates";
 import { noUpfrontCost, readiness, whileYouWait, withRecords } from "@/core/plan";
 import { serverEnv } from "@/lib/env";
-import { loadPlan, loadProfile, planCompetitions } from "@/lib/plan/data";
+import { loadPlan, loadProfile, loadReminderEmail, planCompetitions } from "@/lib/plan/data";
 import { currentUserId, supabaseServer } from "@/lib/supabase/server";
 import { messages } from "@/messages/en";
 
@@ -31,7 +31,7 @@ async function Plan({ params }: Pick<PageProps<"/plan/[id]">, "params">) {
   // The id is the student's own: nobody else's plan opens, whatever the address says.
   if ((await currentUserId(db)) === id) {
     const at = { db, serverKey: serverEnv().SERVER_RECORDS_KEY };
-    const [profile, plan, competitions] = await Promise.all([loadProfile(db, id), loadPlan(at, id), planCompetitions(at)]);
+    const [profile, plan, competitions, reminders] = await Promise.all([loadProfile(db, id), loadPlan(at, id), planCompetitions(at), loadReminderEmail(db, id)]);
     if (profile && plan) {
       const today = karachiToday();
       const items = withRecords(plan.items, plan.records).map((item) => ({
@@ -43,7 +43,7 @@ async function Plan({ params }: Pick<PageProps<"/plan/[id]">, "params">) {
       const shareUrl = `${head.get("x-forwarded-proto") ?? "http"}://${head.get("host")}/share/${plan.shareToken}`;
       return (
         <>
-          <PlanView today={today} clock={plan.estimate.clock} ctx={{ ...plan.estimate.lanes, today }} items={items} wait={whileYouWait(competitions, profile, today)} shareUrl={shareUrl} />
+          <PlanView today={today} clock={plan.estimate.clock} ctx={{ ...plan.estimate.lanes, today }} items={items} wait={whileYouWait(competitions, profile, today)} shareUrl={shareUrl} reminderEmail={reminders?.email ?? null} />
           <ChatWindow planFacts={toFacts(profile)} />
         </>
       );

@@ -21,6 +21,12 @@ export async function loadProfile(db: SupabaseClient, id: string): Promise<Profi
   return check("profiles", await db.from("profiles").select(PROFILE_COLUMNS).eq("id", id).maybeSingle()) as ProfileColumns | null;
 }
 
+/** Null without a profile. The address the reminders go to is partly hidden, because students share phones. */
+export async function loadReminderEmail(db: SupabaseClient, id: string): Promise<{ email: string | null } | null> {
+  const row = check("profiles", await db.from("profiles").select("email, email_opt_in").eq("id", id).maybeSingle()) as { email: string | null; email_opt_in: boolean } | null;
+  return row && { email: row.email_opt_in && row.email ? row.email.replace(/^(.).*@/, "$1•••@") : null };
+}
+
 // only plan_records returns the college's id: the matcher doesn't need it
 const planRow = scholarshipRow.extend({ college_unitid: z.string().nullable().default(null) });
 const toRecords = (data: unknown): PlanRecord[] => z.array(planRow).parse(data).map((r) => ({ ...r, coverage: coverageOf(r.coverage) }));
