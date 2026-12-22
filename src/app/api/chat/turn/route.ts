@@ -19,6 +19,7 @@ export async function POST(request: Request) {
   const db = createClient(env.NEXT_PUBLIC_SUPABASE_URL, env.NEXT_PUBLIC_SUPABASE_ANON_KEY, { auth: { persistSession: false } });
   const today = karachiToday();
   let boardData;
+  const start = performance.now();
   try {
     boardData = await loadBoardData(db);
   } catch (e) {
@@ -26,6 +27,7 @@ export async function POST(request: Request) {
     console.error("chat turn: board data unavailable:", (e as Error).message);
     return Response.json({ error: "unavailable", code: (e as { code?: string }).code ?? "network" }, { status: 503 });
   }
+  const boards = `boards;dur=${Math.round(performance.now() - start)}`;
   const reply = await handleTurn(
     body,
     {
@@ -35,5 +37,6 @@ export async function POST(request: Request) {
     },
     { boards: boardData.boards, today, withTrace: process.env.NODE_ENV !== "production" },
   );
-  return Response.json(reply.body, { status: reply.status, headers: { "Cache-Control": "no-store" } });
+  const headers = { "Cache-Control": "no-store", "Server-Timing": "timing" in reply ? `${boards}, ${reply.timing}` : boards };
+  return Response.json(reply.body, { status: reply.status, headers });
 }

@@ -4,7 +4,8 @@ import { parseChatRequest } from "@/core/chat/request";
 import { runTurn, type TurnDeps, type TurnResponse } from "@/core/chat/turn";
 import type { IsoDate } from "@/core/types";
 
-export type TurnReply = { status: 200; body: Omit<TurnResponse, "trace"> & { trace?: TurnResponse["trace"] } } | { status: 400; body: { error: "bad_request" } };
+/** `timing` is a Server-Timing header: how long each Gemini call took and how it ended. */
+export type TurnReply = { status: 200; body: Omit<TurnResponse, "trace"> & { trace?: TurnResponse["trace"] }; timing: string } | { status: 400; body: { error: "bad_request" } };
 
 export async function handleTurn(
   body: unknown,
@@ -17,5 +18,6 @@ export async function handleTurn(
   );
   if (!request) return { status: 400, body: { error: "bad_request" } };
   const { trace, ...result } = await runTurn(request.state, request.input, deps, { boards: opts.boards, today: opts.today });
-  return { status: 200, body: opts.withTrace ? { ...result, trace } : result };
+  const timing = (["call1", "call2"] as const).map((call) => `${call};dur=${trace.ms[call]};desc=${trace[call]}`).join(", ");
+  return { status: 200, body: opts.withTrace ? { ...result, trace } : result, timing };
 }

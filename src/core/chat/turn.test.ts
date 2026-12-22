@@ -68,6 +68,51 @@ describe("call 1 fallbacks", () => {
   });
 });
 
+describe("call 1 backup request", () => {
+  const quick = { ...opts, call1Ms: 200, call1BackupMs: 15 };
+  const read: Call1Result = { kind: "answer", facts: { board: "Test Board" }, asks_about: null, confidence: "high" };
+  /** Each request takes its next step: an answer after some ms, or an error. */
+  function script(...steps: (number | { status: number })[]) {
+    const signals: AbortSignal[] = [];
+    const readMessage: TurnDeps["readMessage"] = async (_, signal) => {
+      const step = steps[signals.length];
+      signals.push(signal);
+      if (typeof step !== "number") throw Object.assign(new Error("api"), step);
+      await sleep(step);
+      return read;
+    };
+    return { signals, deps: { ...deps({}), readMessage } };
+  }
+
+  it("asks once when the first request is on time", async () => {
+    const s = script(1);
+    expect((await runTurn(started, text("test board"), s.deps, quick)).trace.call1).toBe("ok");
+    expect(s.signals).toHaveLength(1);
+  });
+
+  it("asks again beside a late request, uses the first answer and stops the other", async () => {
+    const s = script(1000, 5);
+    const r = await runTurn(started, text("test board"), s.deps, quick);
+    expect(r.trace.call1).toBe("ok");
+    expect(r.state.facts.board).toBe("Test Board");
+    expect(r.trace.ms.call1).toBeLessThan(200);
+    expect(s.signals.map((x) => x.aborted)).toEqual([true, true]);
+  });
+
+  it("asks again after a server error, but not after a rate limit", async () => {
+    const overloaded = script({ status: 503 }, 1);
+    expect((await runTurn(started, text("test board"), overloaded.deps, quick)).trace.call1).toBe("ok");
+    const limited = script({ status: 429 }, 1);
+    expect((await runTurn(started, text("test board"), limited.deps, quick)).trace.call1).toBe("rate_limited");
+    expect(limited.signals).toHaveLength(1);
+  });
+
+  it("keeps waiting for the first request when the backup is refused", async () => {
+    const s = script(60, { status: 429 });
+    expect((await runTurn(started, text("test board"), s.deps, quick)).trace.call1).toBe("ok");
+  });
+});
+
 describe("call 2 fallbacks", () => {
   const answer = { facts: { board: "Test Board", class: "class_12" } };
 

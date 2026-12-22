@@ -40,5 +40,6 @@ describe("handler", () => {
     expect(r.body.message).toBe("Noted, Test Board.\n\nWhat year were you born?");
     expect(r.body.state.facts).toEqual({ board: "Test Board" });
     expect("trace" in r.body).toBe(false);
+    expect(r.timing).toMatch(/^call1;dur=\d+;desc=ok, call2;dur=\d+;desc=ok$/);
   });
 });

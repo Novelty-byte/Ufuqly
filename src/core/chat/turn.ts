@@ -15,7 +15,10 @@ import { clockLines, formatRecord, templateReply, type ReplyContext, type Turn, 
 
 const t = messages.chat;
 
-export const CALL1_MS = 4000;
+// Raised from the notes' 4 s on 22 Dec 2026: live call 1 usually takes about 1.2 s, but about 1 in 3 took
+// longer than 4 s and some never answered. A second request beside a late first one saves most of those.
+export const CALL1_MS = 8000;
+export const CALL1_BACKUP_MS = 2500;
 // Raised from the notes' 3 s to 6 s on 22 Dec 2026: live call 2 took 4–8 s most of the time.
 export const CALL2_MS = 6000;
 export const HISTORY_TURNS = 6;
@@ -45,9 +48,9 @@ export type TurnDeps = {
   getHistory(board: string): Promise<readonly BoardResultRow[]>;
 };
 
-export type TurnOptions = { boards: readonly BoardOption[]; today: IsoDate; call1Ms?: number; call2Ms?: number };
+export type TurnOptions = { boards: readonly BoardOption[]; today: IsoDate; call1Ms?: number; call1BackupMs?: number; call2Ms?: number };
 
-export type CallStatus = "skipped" | "ok" | "timeout" | "error" | "rejected";
+export type CallStatus = "skipped" | "ok" | "timeout" | "rate_limited" | "error" | "rejected";
 
 export type TurnResponse = {
   state: ChatState;
@@ -62,6 +65,8 @@ export type TurnResponse = {
     kind: TurnKind | "chip";
     call1: CallStatus;
     call2: CallStatus;
+    /** How long each call took, in milliseconds. */
+    ms: { call1: number; call2: number };
     failures: ReplyFailure[];
     accepted: FactId[];
     refused: string[];
@@ -69,26 +74,58 @@ export type TurnResponse = {
   };
 };
 
-type Timed<T> = { ok: true; value: T } | { ok: false; status: "timeout" | "error" };
+type Timed<T> = ({ ok: true; value: T } | { ok: false; status: "timeout" | "rate_limited" | "error" }) & { ms: number };
+
+const isRateLimit = (e: unknown): boolean => (e instanceof AggregateError ? e.errors.some(isRateLimit) : (e as { status?: number } | null)?.status === 429);
 
 /** Runs a Gemini step with a time limit. On timeout the request is aborted and the step falls back. */
 export async function withTimeout<T>(ms: number, fn: (signal: AbortSignal) => Promise<T>): Promise<Timed<T>> {
   const controller = new AbortController();
+  const start = performance.now();
+  const elapsed = () => Math.round(performance.now() - start);
   let timer: ReturnType<typeof setTimeout> | undefined;
   const timeout = new Promise<Timed<T>>((resolve) => {
     timer = setTimeout(() => {
       controller.abort();
-      resolve({ ok: false, status: "timeout" });
+      resolve({ ok: false, status: "timeout", ms: elapsed() });
     }, ms);
   });
   const run = fn(controller.signal).then(
-    (value): Timed<T> => ({ ok: true, value }),
-    (): Timed<T> => ({ ok: false, status: "error" }),
+    (value): Timed<T> => ({ ok: true, value, ms: elapsed() }),
+    (e): Timed<T> => ({ ok: false, status: isRateLimit(e) ? "rate_limited" : "error", ms: elapsed() }),
   );
   try {
     return await Promise.race([run, timeout]);
   } finally {
     clearTimeout(timer);
+  }
+}
+
+/**
+ * Runs a step, and runs it once more beside the first when that one is late or fails. The first good
+ * answer wins and the other request is aborted. A rate limit isn't tried again: it would only fail too.
+ */
+export async function withBackup<T>(afterMs: number, fn: (signal: AbortSignal) => Promise<T>, signal: AbortSignal): Promise<T> {
+  const settled = new AbortController();
+  const run = () => fn(AbortSignal.any([signal, settled.signal]));
+  const first = run();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const backup = new Promise<T>((resolve, reject) => {
+    let started = false;
+    const start = () => {
+      if (started) return;
+      started = true;
+      clearTimeout(timer);
+      run().then(resolve, reject);
+    };
+    timer = setTimeout(start, afterMs);
+    first.catch((e) => (!started && (isRateLimit(e) || signal.aborted) ? reject(e) : start()));
+  });
+  try {
+    return await Promise.any([first, backup]);
+  } finally {
+    clearTimeout(timer);
+    settled.abort();
   }
 }
 
@@ -132,7 +169,7 @@ export async function runTurn(previous: ChatState | null, input: TurnInput, deps
   const pending = nextQuestion(state.facts, prevCtx, state.focus);
   const pendingView = questionView(pending, state.facts, prevCtx);
   const turns = state.turns + 1;
-  const trace: TurnResponse["trace"] = { kind: "chip", call1: "skipped", call2: "skipped", failures: [], accepted: [], refused: [], steerBack: false };
+  const trace: TurnResponse["trace"] = { kind: "chip", call1: "skipped", call2: "skipped", ms: { call1: 0, call2: 0 }, failures: [], accepted: [], refused: [], steerBack: false };
 
   /** Stores checked facts and works out the next question (a refused value is asked again first). */
   async function settle(check: FactCheck, focus: FactId | null) {
@@ -184,9 +221,11 @@ export async function runTurn(previous: ChatState | null, input: TurnInput, deps
     return runTurn(previous, { type: "chip", question: "summary", value: "looks_right" }, deps, opts);
   }
   const recent = state.history.slice(-4);
+  const asked: Call1Input = { message: text, questionId: pending, question: pendingView.text, recent, boards: boardNames, today };
   const call1 = await withTimeout(opts.call1Ms ?? CALL1_MS, (signal) =>
-    deps.readMessage({ message: text, questionId: pending, question: pendingView.text, recent, boards: boardNames, today }, signal),
+    withBackup(opts.call1BackupMs ?? CALL1_BACKUP_MS, (s) => deps.readMessage(asked, s), signal),
   );
+  trace.ms.call1 = call1.ms;
   if (!call1.ok) {
     trace.call1 = call1.status;
     const message = joinMessage(t.templates.readFailed, pendingView);
@@ -270,6 +309,7 @@ export async function runTurn(previous: ChatState | null, input: TurnInput, deps
       app_facts: appFacts ? [...t.appFacts] : [],
     };
     const call2 = await withTimeout(opts.call2Ms ?? CALL2_MS, (signal) => deps.writeReply(ctx, signal));
+    trace.ms.call2 = call2.ms;
     if (!call2.ok) {
       trace.call2 = call2.status;
     } else {
