@@ -66,7 +66,8 @@ export type FlowContext = {
   clockKind: ResultClockKind | null;
 };
 
-function needed(q: QuestionId, facts: Facts, ctx: FlowContext): boolean {
+/** Does this question apply to this student? */
+export function needed(q: QuestionId, facts: Facts, ctx: FlowContext): boolean {
   switch (q) {
     case "intro":
       return ctx.turns === 0;

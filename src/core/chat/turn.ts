@@ -95,31 +95,34 @@ const addTurns = (history: Turn[], student: string, ufuqly: string): Turn[] =>
   [...history, { role: "student" as const, text: clip(student) }, { role: "ufuqly" as const, text: clip(ufuqly) }].slice(-HISTORY_TURNS);
 const joinMessage = (reply: string, question: QuestionView | null) => [reply, question?.text ?? ""].filter(Boolean).join("\n\n");
 
+/** The Result Clock for the chat's facts; null until the board and stage are known. */
+export async function clockForFacts(facts: Facts, getHistory: TurnDeps["getHistory"], today: IsoDate): Promise<ResultClock | null> {
+  if (!facts.board || !facts.stage) return null;
+  let history: readonly BoardResultRow[] = [];
+  if (facts.board !== OTHER_BOARD) {
+    try {
+      history = await getHistory(facts.board);
+    } catch {
+      return null; // without the board's dates, the clock (and the month question) waits
+    }
+  }
+  return resultClock({
+    board: facts.board === OTHER_BOARD ? null : facts.board,
+    stage: facts.stage,
+    group: facts.group ?? null,
+    isPakistani: facts.isPakistani ?? true,
+    expectedResultMonth: facts.resultMonth ? `${facts.resultMonth}-01` : null,
+    history,
+    today,
+  });
+}
+
 export async function runTurn(previous: ChatState | null, input: TurnInput, deps: TurnDeps, opts: TurnOptions): Promise<TurnResponse> {
   const state = previous ?? newChatState();
   const { today, boards } = opts;
   const boardNames = boards.map((b) => b.name);
 
-  async function clockFor(facts: Facts): Promise<ResultClock | null> {
-    if (!facts.board || !facts.stage) return null;
-    let history: readonly BoardResultRow[] = [];
-    if (facts.board !== OTHER_BOARD) {
-      try {
-        history = await deps.getHistory(facts.board);
-      } catch {
-        return null; // without the board's dates, the clock (and the month question) waits
-      }
-    }
-    return resultClock({
-      board: facts.board === OTHER_BOARD ? null : facts.board,
-      stage: facts.stage,
-      group: facts.group ?? null,
-      isPakistani: facts.isPakistani ?? true,
-      expectedResultMonth: facts.resultMonth ? `${facts.resultMonth}-01` : null,
-      history,
-      today,
-    });
-  }
+  const clockFor = (facts: Facts) => clockForFacts(facts, deps.getHistory, today);
   const viewCtx = (turns: number, clock: ResultClock | null): ViewContext => ({ turns, clockKind: clock?.kind ?? null, boards, today });
 
   const prevClock = await clockFor(state.facts);
