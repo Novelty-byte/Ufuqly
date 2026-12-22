@@ -1,0 +1,154 @@
+"use client";
+
+import { ArrowUp, LoaderCircle, RotateCcw, X } from "lucide-react";
+import Image from "next/image";
+import { useRouter } from "next/navigation";
+import { useEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent, type RefObject } from "react";
+import { cn } from "cn";
+import { MESSAGE_MAX } from "@/core/chat/limits";
+import type { TurnInput } from "@/core/chat/turn";
+import { chatStore } from "@/lib/chat/browser";
+import { NEW_SESSION } from "@/lib/chat/session";
+import { messages } from "@/messages/en";
+import { Chips, SummaryCard } from "./chips";
+import { RecordCard } from "./record-card";
+
+const t = messages.chat.window;
+
+/** The inside of the chat window: the log, the chips and the text box. */
+export function ChatPanel({ inputRef, onClose }: { inputRef: RefObject<HTMLTextAreaElement | null>; onClose: () => void }) {
+  const router = useRouter();
+  const session = useSyncExternalStore(chatStore.subscribe, chatStore.get, () => NEW_SESSION);
+  const [text, setText] = useState("");
+  const logRef = useRef<HTMLDivElement>(null);
+  const { log, question, status } = session;
+  const busy = status === "sending" || status === "saving";
+  const replies = log.filter((item) => item.role === "ufuqly").length;
+
+  // Bring the newest message to the top of the log, or as near as the log can scroll, and keep it in
+  // view when the chips or the phone keyboard take some of the log's height.
+  useEffect(() => {
+    const box = logRef.current;
+    if (!box) return;
+    const show = (behavior: ScrollBehavior) => {
+      const last = box.querySelector<HTMLElement>("[data-item]:last-of-type");
+      if (last) box.scrollTo({ top: last.offsetTop - 20, behavior });
+    };
+    show(window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth");
+    let height = box.clientHeight;
+    const observer = new ResizeObserver(() => {
+      if (box.clientHeight !== height) show("auto");
+      height = box.clientHeight;
+    });
+    observer.observe(box);
+    return () => observer.disconnect();
+  }, [log.length, status]);
+
+  async function open(plan: Promise<string | null>) {
+    const id = await plan;
+    if (id) router.push(`/plan/${id}`);
+  }
+  function send(input: TurnInput, shown: string) {
+    if (busy) return;
+    // The tapped chip is about to go: keep the keyboard's place. On a phone this would open the keyboard.
+    if (window.matchMedia("(pointer: fine)").matches) inputRef.current?.focus();
+    void open(chatStore.send(input, shown));
+  }
+  const answer = (value: string | string[], label: string) => send({ type: "chip", question: question.id, value }, label);
+  function submit() {
+    const message = text.trim();
+    if (!message || busy) return;
+    setText("");
+    send({ type: "text", text: message }, message);
+  }
+  function onKeyDown(e: KeyboardEvent) {
+    if (e.key !== "Enter" || e.shiftKey || e.nativeEvent.isComposing) return;
+    e.preventDefault();
+    submit();
+  }
+
+  return (
+    <>
+      <header data-rise className="flex shrink-0 items-center gap-3 py-2 pr-2 pl-5">
+        <Image src="/favicon.svg" alt="" width={28} height={28} unoptimized className="rounded-lg ring-1 ring-foreground/25" />
+        <h2 className="grow text-body">{messages.site.name}</h2>
+        <button type="button" onClick={onClose} aria-label={t.close} className="grid size-11 cursor-pointer place-items-center rounded-full transition-colors duration-(--motion-fast) hover:bg-foreground/10 active:scale-95">
+          <X aria-hidden className="size-5" />
+        </button>
+      </header>
+
+      <div ref={logRef} data-rise data-lenis-prevent role="log" aria-label={t.launcher} className="chat-log relative flex min-h-0 grow flex-col gap-5 overflow-y-auto overscroll-contain px-5 pt-5 pb-5 *:shrink-0 *:first:mt-auto">
+        {log.map((item, i) =>
+          item.role === "student" ? (
+            <div key={i} data-item className="chat-item flex justify-end">
+              <p className="max-w-[85%] rounded-card rounded-br-md bg-primary px-4 py-2.5 leading-snug break-words whitespace-pre-wrap text-primary-foreground">
+                <span className="sr-only">{t.you} </span>
+                {item.text}
+              </p>
+            </div>
+          ) : (
+            <div key={i} data-item className="chat-item space-y-3">
+              {item.reply && <p className="text-foreground/80">{item.reply}</p>}
+              {item.records.map((record) => (
+                <RecordCard key={record.id} record={record} />
+              ))}
+              {item.question && <p className="font-medium">{item.question}</p>}
+              {question.id === "summary" && i === log.length - 1 && <SummaryCard question={question} disabled={busy} onAnswer={answer} />}
+            </div>
+          ),
+        )}
+        {busy && (
+          <div data-item className="chat-item flex items-center gap-3 text-small text-muted-foreground">
+            <span aria-hidden className="typing">
+              <i />
+              <i />
+              <i />
+            </span>
+            <span className={status === "saving" ? "" : "sr-only"}>{status === "saving" ? t.saving : t.typing}</span>
+          </div>
+        )}
+        {(status === "turn_failed" || status === "save_failed") && (
+          <div data-item role="alert" className="chat-item rounded-card border border-destructive/50 p-4 text-small">
+            <p>{status === "save_failed" ? t.saveError : t.error}</p>
+            {status === "turn_failed" && (
+              <button type="button" onClick={() => void open(chatStore.retry())} className="mt-1 inline-flex min-h-11 cursor-pointer items-center gap-2 font-medium text-link underline decoration-link/40 hover:decoration-link">
+                <RotateCcw aria-hidden className="size-4" />
+                {t.retry}
+              </button>
+            )}
+          </div>
+        )}
+      </div>
+
+      <div data-rise className="horizon-line shrink-0">
+        <div data-lenis-prevent data-question={question.id} className="max-h-[32dvh] overflow-y-auto overscroll-contain px-4 pt-4">
+          <Chips key={`${replies}-${question.id}`} question={question} disabled={busy} onAnswer={answer} />
+        </div>
+        <div className="flex items-end gap-2 p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+          <textarea
+            ref={inputRef}
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            onKeyDown={onKeyDown}
+            rows={1}
+            maxLength={MESSAGE_MAX}
+            enterKeyHint="send"
+            aria-label={t.placeholder}
+            placeholder={t.placeholder}
+            className="field-sizing-content max-h-28 min-h-11 grow resize-none rounded-xl border border-input bg-foreground/8 px-4 py-2.5 leading-snug placeholder:text-foreground/65"
+          />
+          <button
+            type="button"
+            onClick={submit}
+            disabled={busy || !text.trim()}
+            aria-label={t.send}
+            className="relative grid size-11 shrink-0 cursor-pointer place-items-center rounded-full bg-primary text-primary-foreground transition-[background-color,opacity,scale] duration-(--motion-fast) hover:bg-primary/85 active:scale-95 disabled:cursor-default disabled:opacity-45"
+          >
+            <ArrowUp aria-hidden className={cn("swap-icon size-5", busy && "swap-out")} />
+            <LoaderCircle aria-hidden className={cn("swap-icon size-5", busy ? "animate-spin" : "swap-out")} />
+          </button>
+        </div>
+      </div>
+    </>
+  );
+}

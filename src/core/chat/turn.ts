@@ -8,6 +8,7 @@ import { resultClock, type ResultClock } from "../result-clock";
 import type { BoardResultRow, IsoDate } from "../types";
 import { applyFacts, checkFacts, describeFact, FACT_IDS, OTHER_BOARD, type FactCheck, type FactId, type Facts, type RawFacts } from "./facts";
 import { applyChip, nextQuestion, questionView, QUESTION_FOR, reAskView, reasonText, type BoardOption, type QuestionId, type QuestionView, type ViewContext } from "./flow";
+import { MESSAGE_MAX } from "./limits";
 import { keepRecordIds, lookupQuery, type ChatRecord } from "./records";
 import { checkReply, type ReplyFailure } from "./reply-check";
 import { clockLines, formatRecord, templateReply, type ReplyContext, type Turn, type TurnKind } from "./reply";
@@ -19,7 +20,6 @@ export const CALL1_MS = 4000;
 export const CALL2_MS = 6000;
 export const HISTORY_TURNS = 6;
 export const TURN_TEXT_MAX = 700;
-export const MESSAGE_MAX = 280;
 /** Side questions in a row before code tells Gemini to steer back (so the 3rd one steers back). */
 export const SIDE_RUN_LIMIT = 2;
 /** Typed at the summary card, these mean the same as tapping Looks right. */

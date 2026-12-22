@@ -18,7 +18,8 @@ import {
   type Facts,
 } from "./facts";
 import { QUESTION_IDS } from "./flow";
-import { HISTORY_TURNS, MESSAGE_MAX, TURN_TEXT_MAX, newChatState, type ChatState, type TurnInput } from "./turn";
+import { MESSAGE_MAX } from "./limits";
+import { HISTORY_TURNS, TURN_TEXT_MAX, newChatState, type ChatState, type TurnInput } from "./turn";
 
 const enumOf = <T extends string>(values: readonly T[]) => z.enum(values as unknown as [T, ...T[]]);
 
