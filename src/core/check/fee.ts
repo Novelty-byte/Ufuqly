@@ -31,7 +31,10 @@ function hasOtherWay(post: string, domain: string): boolean {
   return OTHER_WAY.test(words) || LONG_NUMBER.test(words) || emails.some((e) => domainOf(e.split("@")[1]) !== domain);
 }
 
-/** The contest whose own entry fee the post asks for, or null when anything doesn't match. */
+/**
+ * The contest whose own entry fee the post asks for, or null when anything doesn't match. A link that is on the
+ * contest's site but didn't open still matches: the NSTC's site can take longer than we wait.
+ */
 export function contestFee(post: string, records: readonly CheckRecord[], links: readonly LinkCheck[]): CheckRecord | null {
   const asked = feeSentences(post).map(amountsIn);
   const amounts = asked.flatMap((s) => s.amounts);
@@ -41,7 +44,7 @@ export function contestFee(post: string, records: readonly CheckRecord[], links:
       if (record.kind !== "competition" || !record.fee) return false;
       const ours = amountsIn(record.fee).amounts;
       const domain = domainOf(hostOf(record.url));
-      return amounts.every((a) => ours.includes(a)) && links.every((l) => l.status === "opened" && domainOf(hostOf(l.finalUrl)) === domain) && !hasOtherWay(post, domain);
+      return amounts.every((a) => ours.includes(a)) && links.every((l) => l.status !== "private" && domainOf(hostOf(l.finalUrl)) === domain) && !hasOtherWay(post, domain);
     }) ?? null
   );
 }

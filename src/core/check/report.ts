@@ -65,13 +65,14 @@ export const linkStep = (links: readonly LinkCheck[], records: readonly CheckRec
   lines: links.length > 0 ? links.map((l) => ({ text: linkLine(l, records, known) })) : [{ text: t.lines.noLink }],
 });
 
-export const searchStep = ({ official, warnings, named }: SearchFinding): Step => ({
+/** `known`: the post names one of our records, so its official page isn't something the search had to find. */
+export const searchStep = ({ official, warnings, named }: SearchFinding, known: boolean): Step => ({
   id: "search",
   state: warnings.length > 0 ? "bad" : "done",
   lines: [
     ...warnings.map((w) => ({ text: t.lines.searchWarning(w.claim, hostOf(w.url)), url: w.url })),
     ...(official ? [{ text: t.lines.searchOfficial(hostOf(official.url)), url: official.url }] : []),
-    ...(warnings.length === 0 ? [{ text: !named ? t.lines.searchNoName : official ? t.lines.searchClean : t.lines.searchNothing }] : []),
+    ...(warnings.length === 0 ? [{ text: !named ? t.lines.searchNoName : official || known ? t.lines.searchClean : t.lines.searchNothing }] : []),
   ],
 });
 
@@ -97,6 +98,7 @@ export function evidenceOf(report: Report, steps: readonly Step[]): string[] {
 }
 
 const CALLS_IT_SAFE = /\b(?:safe|legit|legitimate|genuine|trustworthy|trusted|authentic|not a scam|no risk)\b/i;
+const CALLS_IT_SCAM = /\b(?:is|are|it's|as|confirm\w*)\s+(?:\w+\s+){0,3}?(?:scam|scams|fraud|fraudulent|fake)\b/i;
 const TELLS_TO_GIVE = /\b(?:pay|send|share|give|transfer|deposit|submit)\b/i;
 const NEGATED = /\b(?:never|not|don't|don’t|do not|won't|avoid|without|before|until|instead of)\b/i;
 
@@ -111,6 +113,8 @@ export function explanationOk(text: string, evidence: readonly string[]): boolea
   });
   if (failures.some((f) => f !== "sensitive")) return false;
   if (CALLS_IT_SAFE.test(text)) return false;
+  // stronger than the verdict: "Be careful" means there are warnings, not that this post is proven to be a scam
+  if (CALLS_IT_SCAM.test(text) && !evidence[0]?.startsWith(t.verdicts.scam.title)) return false;
   return text.split(/(?<=[.!?])\s+/).every((s) => !TELLS_TO_GIVE.test(s) || NEGATED.test(s) || /\b(?:post|message|offer|sender|agent|it)\b[^.!?]*\b(?:ask|want|tell|request|demand|say)s?\b/i.test(s));
 }
 

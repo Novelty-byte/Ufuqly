@@ -100,8 +100,8 @@ test("/check: a real contest's own fee isn't a warning sign", async ({ page }) =
   await page.getByLabel(t.label).fill("NSTC registration is open for Class 9 to 11. The registration fee is Rs. 1,000. Register on https://stem.edu.pk/");
   await page.getByRole("button", { name: t.submit }).tap();
   await expect(page.locator("[data-step=rules]")).toContainText("the same as in our record for NSTC", { timeout: 20_000 });
-  await expect(page.locator("[data-verdict]")).toBeVisible({ timeout: 20_000 });
-  expect(["verified", "careful"]).toContain(await page.locator("[data-verdict]").getAttribute("data-verdict"));
+  // the NSTC's site sometimes takes longer than the 5 s we wait: then the check can't confirm it
+  await expect(page.locator("[data-verdict]")).toHaveAttribute("data-verdict", /^(verified|careful|unconfirmed)$/, { timeout: 20_000 });
 });
 
 test("/check: a screenshot is read, then checked like a pasted post", async ({ page, context }) => {

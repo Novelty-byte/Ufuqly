@@ -70,8 +70,9 @@ export async function runCheck(input: string, deps: CheckDeps, emit: (event: Che
   });
   const searchDone = recordsDone
     .then(({ matched, known }) => inTime("search", deps.search(redact(post), matched?.[0] ?? null, known, signal), signal))
-    .then((search) => {
-      show(search ? searchStep(search) : failedStep("search"));
+    .then(async (search) => {
+      const { matched } = await recordsDone;
+      show(search ? searchStep(search, Boolean(matched?.length)) : failedStep("search"));
       return search;
     });
   const [{ matched, known }, links, search] = await Promise.all([recordsDone, linksDone, searchDone]);

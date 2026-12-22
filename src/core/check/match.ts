@@ -31,11 +31,14 @@ const GENERIC = new Set(
   ).split(" "),
 );
 
-/** Short forms in the name, matched in capitals only: "MEXT", "GKS", "NSTC". */
-function shortForms(name: string): string[] {
+/**
+ * Short forms in the name, matched in capitals only: "MEXT", "GKS", "NSTC". A contest's first word counts only when
+ * the name spells it out: in "LUMS Model United Nations" it is the host, which runs much more than this contest.
+ */
+function shortForms({ name, kind }: CheckRecord): string[] {
   const inBrackets = [...name.matchAll(/\(([^)]*)\)/g)].flatMap((m) => m[1].match(/\b[A-Z][A-Z0-9]{2,}\b/g) ?? []);
-  const first = /^[A-Z][A-Z0-9]{2,}\b/.exec(name)?.[0];
-  return [...inBrackets, ...(first ? [first] : [])].filter((w) => !["PHD", "STEM", "MFA", "USA", "TED"].includes(w));
+  const first = (kind === "competition" ? /^[A-Z][A-Z0-9]{2,}(?=\s*\()/ : /^[A-Z][A-Z0-9]{2,}\b/).exec(name)?.[0];
+  return [...inBrackets, ...(first ? [first] : [])].filter((w) => !["PHD", "STEM", "MFA", "USA", "TED", "GREAT"].includes(w));
 }
 
 /** How surely the post names this record: a full name beats a short form, which beats part of the name. 0 is no match. */
@@ -44,7 +47,7 @@ function score(post: string, postPhrase: string, record: CheckRecord): number {
   const main = record.name.replace(/\([^)]*\)/g, " ").split(/\s[–-]\s|:\s/)[0];
   const has = (text: string) => phrase(text).includes(" ") && ` ${postPhrase} `.includes(` ${phrase(text)} `);
   if ([main, ...brackets.filter((b) => b.trim().includes(" "))].some(has)) return 3;
-  if (shortForms(record.name).some((w) => new RegExp(String.raw`(?<![A-Za-z0-9])${w}(?![A-Za-z0-9])`).test(post))) return 2;
+  if (shortForms(record).some((w) => new RegExp(String.raw`(?<![A-Za-z0-9])${w}(?![A-Za-z0-9])`).test(post))) return 2;
   const own = [...new Set(normalizeKeyPart(main).split(" "))].filter((w) => w.length >= 4 && !GENERIC.has(w));
   const words = new Set(postPhrase.split(" "));
   const found = own.filter((w) => words.has(w)).length;

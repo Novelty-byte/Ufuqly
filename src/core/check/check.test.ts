@@ -20,6 +20,8 @@ const RECORDS = [
   record("nstc", "NSTC (National Science Talent Contest): Physics", "HEC and PIEAS", "https://stem.edu.pk/nstc", "competition"),
   record("essay", "Harvard Crimson Global Essay Competition", "The Harvard Crimson", "https://essaycomp.org/", "competition"),
   record("astro", "Copernicus Astronomy Olympiad", "ICC", "https://icccenter.com/", "competition"),
+  record("lumun", "LUMS Model United Nations (LUMUN)", "LUMS", "https://lumun.lums.edu.pk/", "competition"),
+  record("great", "GREAT Scholarships (Pakistan)", "British Council", "https://study-uk.britishcouncil.org/"),
 ];
 const KNOWN = officialDomains(RECORDS.map((r) => r.url));
 
@@ -76,9 +78,9 @@ describe("a real contest's own entry fee", () => {
   const nstc: CheckRecord = { ...record("nstc", "NSTC (National Science Talent Contest): Physics", "HEC and PIEAS", "https://stem.edu.pk/nptc/", "competition"), fee: "PKR 1000" };
   const tiers: CheckRecord = { ...record("astro", "Copernicus Astronomy Olympiad", "ICC", "https://icccenter.com/", "competition"), fee: "PKR 2,000 (through school); PKR 3,000 (private candidate)" };
   const REAL = "NSTC 2027 registration is open for Class 9 to 11. The registration fee is Rs. 1,000. Register by 31 January 2027: https://stem.edu.pk/nstc";
-  const allowed = (text: string, records = [nstc], final?: string) => {
+  const allowed = (text: string, records = [nstc], final?: string, status: LinkCheck["status"] = "opened") => {
     const post = cleanPost(text);
-    return contestFee(post, records, linksIn(post).slice(0, 3).map((url) => ({ url, status: "opened" as const, finalUrl: final ?? url, hops: 0 })))?.id ?? null;
+    return contestFee(post, records, linksIn(post).slice(0, 3).map((url) => ({ url, status, finalUrl: final ?? url, hops: 0 })))?.id ?? null;
   };
 
   it("counts when the contest, the amount and the link match our record", () => {
@@ -105,6 +107,12 @@ describe("a real contest's own entry fee", () => {
     ["WhatsApp", `${REAL} WhatsApp us the receipt.`],
   ])("doesn't count with %s", (_, post) => {
     expect(allowed(post)).toBeNull();
+  });
+
+  it("counts when the contest's own site is too slow to open, but not when a slow link had already left it", () => {
+    expect(allowed(REAL, [nstc], undefined, "failed")).toBe("nstc");
+    expect(allowed(REAL, [nstc], "https://free-visa.example/", "failed")).toBeNull();
+    expect(allowed(REAL, [nstc], undefined, "private")).toBeNull();
   });
 
   it("doesn't count when the link ends somewhere else, for a scholarship, or without our record", () => {
@@ -174,6 +182,11 @@ describe("our records", () => {
     ["Study in Korea with a full scholarship", []],
     ["Fully funded government scholarship for Pakistani students", []],
     ["A talk about Copernicus", []],
+    ["LUMS National Outreach Programme is open", []],
+    ["Register for LUMUN 2027", ["lumun"]],
+    ["LUMS Model United Nations 2027", ["lumun"]],
+    ["GREAT opportunity for students", []],
+    ["GREAT Scholarships 2027 are open", ["great"]],
   ])("%s", (post, expected) => {
     expect(names(post)).toEqual(expected);
   });
@@ -206,6 +219,11 @@ describe("the verdict", () => {
   it("warnings on the web mean Be careful, also for a verified programme", () => {
     const search = { ...found, warnings: [{ claim: "Fake agents sell this scholarship", url: "https://hec.gov.pk/alert" }] };
     expect(decide(findings({ search, records: [sh], links: [opened(sh.url)] }), KNOWN)).toBe("careful");
+  });
+
+  it("our own record is an official page too, once the search has finished", () => {
+    expect(decide(findings({ records: [sh], links: [opened("https://www.hec.gov.pk/")], search: { ...found, official: null } }), KNOWN)).toBe("no_signs");
+    expect(decide(findings({ records: [sh], links: [opened("https://www.hec.gov.pk/")], search: null }), KNOWN)).toBe("unconfirmed");
   });
 
   it("an official page alone means No warning signs found, unless the post's own link goes elsewhere", () => {

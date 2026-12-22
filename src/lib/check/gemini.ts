@@ -72,7 +72,8 @@ export async function searchWeb(models: readonly Model[], find: Find, post: stri
   const pages = found.filter((p, i) => found.findIndex((o) => o.url === p.url) === i);
   if (pages.length === 0) return { official: null, warnings: [], named: true };
   const { out } = await either(models, (model) => ask(model, pagesSchema, pagesPrompt(name, pages), { systemInstruction: PAGES_SYSTEM, abortSignal: signal }));
-  return keepBacked(out, pages, known);
+  const kept = keepBacked(out, pages, known);
+  return record ? { ...kept, official: null } : kept; // our record's own page is the official one
 }
 
 export async function readPicture(models: readonly Model[], picture: Picture, signal: AbortSignal): Promise<string> {

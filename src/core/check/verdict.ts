@@ -9,7 +9,7 @@ export type Verdict = (typeof VERDICTS)[number];
 /** Where a link ends. `private` means it was refused: it points inside a network, not at the web. */
 export type LinkCheck = { url: string; status: "opened" | "private" | "failed"; finalUrl: string; hops: number };
 export type SearchFinding = {
-  /** Only a page on an official domain. */
+  /** Only a page on an official domain. Null when the post names one of our records: that has the official page. */
   official: { url: string; title: string } | null;
   /** Only claims whose source the search really returned. */
   warnings: { claim: string; url: string }[];
@@ -40,6 +40,6 @@ export function decide(findings: Findings, known: ReadonlySet<string>): Verdict 
   if (finished && recordOfLinks(findings, known)) return "verified";
   // An official page elsewhere says nothing about a post whose own link goes somewhere else.
   const linksOfficial = links.every((l) => l.status === "opened" && isOfficial(hostOf(l.finalUrl), known));
-  if (finished && search?.official && linksOfficial) return "no_signs";
+  if (finished && search && (search.official || findings.records.length > 0) && linksOfficial) return "no_signs";
   return "unconfirmed";
 }

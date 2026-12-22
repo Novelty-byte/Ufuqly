@@ -59,7 +59,9 @@ describe("a whole check", () => {
     const copied = await check(post, { records, follow: async (url) => ({ url, status: "opened", finalUrl: "https://free-visa.example/", hops: 1 }) });
     expect(copied.report.verdict).toBe("scam");
     expect(copied.steps.rules.state).toBe("bad");
-    // the link didn't answer in time: the rule stands
+    // the contest's site is slow: not a scam, but nothing is confirmed
+    expect((await check(post, { records, follow: async (url) => ({ url, status: "failed", finalUrl: url, hops: 0 }) })).report.verdict).toBe("unconfirmed");
+    // the records and the link never came back: the rule stands
     expect((await check(post, { records, follow: never, webMs: 30 })).report.verdict).toBe("scam");
   });
 
@@ -128,6 +130,15 @@ describe("the explanation", () => {
     expect(explanationOk(text, evidence)).toBe(false);
   });
 
+  it("may call it a scam only when that is the verdict", () => {
+    const careful = ["Be careful. There are warnings about this on the web.", "Fake agents use this name"];
+    for (const text of ["Official sources confirm this scheme is a scam.", "This post is a fraud.", "The offer is probably fake."]) {
+      expect(explanationOk(text, careful), text).toBe(false);
+      expect(explanationOk(text.replace("Official sources", "The signs"), evidence), text).toBe(true);
+    }
+    expect(explanationOk("Other sites warn about scams that use this name. Look for the same news on the official site.", careful)).toBe(true);
+  });
+
   it("falls back to our own words when Gemini's fail", async () => {
     const { explanation } = await check("Processing fee Rs 500", { explain: async () => "This is a genuine offer from Oxford." });
     expect(explanation).toBe(t.explain.scam);
@@ -187,7 +198,7 @@ describe("the web search", () => {
   it("uses our record's name when the post is about one, with one search instead of two", async () => {
     const { asked, models } = gemini(raw);
     const find = vi.fn(async () => PAGES);
-    await searchWeb(models, find, "the post", SH, known, signal);
+    expect((await searchWeb(models, find, "the post", SH, known, signal)).official).toBeNull();
     expect(find).toHaveBeenCalledTimes(1);
     expect(asked).toHaveLength(1);
   });
