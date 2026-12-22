@@ -5,7 +5,7 @@ import type { Page, RawPages } from "@/core/check/prompts";
 import { explanationOk, type CheckEvent, type Report, type Step } from "@/core/check/report";
 import type { SearchFinding } from "@/core/check/verdict";
 import { messages } from "@/messages/en";
-import { keepBacked, searchWeb, type Model } from "./gemini";
+import { explain, keepBacked, searchWeb, type Models } from "./gemini";
 import { runCheck, type CheckDeps } from "./run";
 import { tavilySearch } from "./tavily";
 
@@ -130,6 +130,27 @@ describe("the explanation", () => {
     expect(explanationOk(text, evidence)).toBe(false);
   });
 
+  it("asks the backup when the main model is slow or fails, and the first good answer wins", async () => {
+    const model = (generateContent: () => Promise<{ text: string }>) => ({ ai: { models: { generateContent } }, model: "m" });
+    const says = (explanation: string) => vi.fn(async () => ({ text: JSON.stringify({ explanation }) }));
+    const never = () => new Promise<never>(() => {});
+    const run = (main: () => Promise<{ text: string }>, backup: () => Promise<{ text: string }>) => explain([model(main), model(backup)] as unknown as Models, evidence, new AbortController().signal);
+
+    const spare = says("backup");
+    expect(await run(says("main"), spare)).toBe("main");
+    expect(spare).not.toHaveBeenCalled();
+    expect(await run(() => Promise.reject(new Error("429")), says("backup"))).toBe("backup");
+
+    vi.useFakeTimers();
+    try {
+      const slow = run(never, says("backup"));
+      await vi.advanceTimersByTimeAsync(2_000);
+      expect(await slow).toBe("backup");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("may call it a scam only when that is the verdict", () => {
     const careful = ["Be careful. There are warnings about this on the web.", "Fake agents use this name"];
     for (const text of ["Official sources confirm this scheme is a scam.", "This post is a fraud.", "The offer is probably fake."]) {
@@ -173,7 +194,8 @@ describe("the web search", () => {
       asked.push(contents);
       return { text: JSON.stringify(answers.shift()) };
     };
-    return { asked, models: [{ ai: { models: { generateContent } }, model: "m" }] as unknown as Model[] };
+    const model = { ai: { models: { generateContent } }, model: "m" };
+    return { asked, models: [model, model] as unknown as Models };
   }
 
   it("keeps only warnings from a page the search returned that really warns, without links or numbers", () => {

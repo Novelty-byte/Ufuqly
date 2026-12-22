@@ -2,6 +2,7 @@
 import { ThinkingLevel, type ContentListUnion, type GenerateContentConfig, type GoogleGenAI } from "@google/genai";
 import type { z } from "zod";
 import { geminiSchema } from "@/core/chat/prompts";
+import { BACKUP_MS, withBackup } from "@/core/chat/turn";
 import { hostOf, isOfficial, URL_IN_TEXT } from "@/core/check/links";
 import type { CheckRecord } from "@/core/check/match";
 import { EXPLAIN_SYSTEM, explainPrompt, explainSchema, IMAGE_SYSTEM, imageSchema, NAMES_SYSTEM, namesPrompt, namesSchema, PAGES_SYSTEM, pagesPrompt, pagesSchema, type Page, type RawPages } from "@/core/check/prompts";
@@ -9,6 +10,7 @@ import { redact } from "@/core/check/text";
 import type { SearchFinding } from "@/core/check/verdict";
 
 export type Model = { ai: GoogleGenAI; model: string };
+export type Models = readonly [main: Model, backup: Model];
 export type Picture = { mimeType: string; data: string };
 
 async function ask<S extends z.ZodType>({ ai, model }: Model, schema: S, contents: ContentListUnion, config: GenerateContentConfig): Promise<{ out: z.infer<S> }> {
@@ -20,18 +22,9 @@ async function ask<S extends z.ZodType>({ ai, model }: Model, schema: S, content
   return { out: schema.parse(JSON.parse(response.text ?? "")) };
 }
 
-/** The main model, then the backup if it fails: they have their own quotas. */
-async function either<T>(models: readonly Model[], call: (model: Model) => Promise<T>): Promise<T> {
-  let failure: unknown;
-  for (const model of models) {
-    try {
-      return await call(model);
-    } catch (e) {
-      failure = e;
-    }
-  }
-  throw failure;
-}
+/** The main model, and the backup beside it when the main one is slow or fails, as in the chat: they have their own quotas. */
+const either = <T>([main, backup]: Models, call: (model: Model, signal: AbortSignal) => Promise<T>, signal: AbortSignal): Promise<T> =>
+  withBackup(BACKUP_MS, (s, useBackup) => call(useBackup ? backup : main, s), signal);
 
 const CLAIM_MAX = 220;
 const NAME_MAX = 160;
@@ -61,27 +54,27 @@ export type Find = (query: string, signal: AbortSignal) => Promise<Page[]>;
  * Only the programme's and provider's names are searched for, never the post. `record` is the one the post
  * names: then we have the name and the official page, and only warnings are left to look for.
  */
-export async function searchWeb(models: readonly Model[], find: Find, post: string, record: CheckRecord | null, known: ReadonlySet<string>, signal: AbortSignal): Promise<SearchFinding> {
+export async function searchWeb(models: Models, find: Find, post: string, record: CheckRecord | null, known: ReadonlySet<string>, signal: AbortSignal): Promise<SearchFinding> {
   const names = record
     ? { programme: record.name, provider: record.provider }
-    : (await either(models, (model) => ask(model, namesSchema, namesPrompt(post), { systemInstruction: NAMES_SYSTEM, abortSignal: signal }))).out;
+    : (await either(models, (model, s) => ask(model, namesSchema, namesPrompt(post), { systemInstruction: NAMES_SYSTEM, abortSignal: s }), signal)).out;
   const name = [...new Set([names.programme, names.provider].map((n) => redact(n).trim()).filter(Boolean))].join(", ").slice(0, NAME_MAX);
   if (!name) return { official: null, warnings: [], named: false };
   const queries = [`${name} scam fraud fake warning`, ...(record ? [] : [`${name} official website`])];
   const found = (await Promise.all(queries.map((query) => find(query, signal)))).flat();
   const pages = found.filter((p, i) => found.findIndex((o) => o.url === p.url) === i);
   if (pages.length === 0) return { official: null, warnings: [], named: true };
-  const { out } = await either(models, (model) => ask(model, pagesSchema, pagesPrompt(name, pages), { systemInstruction: PAGES_SYSTEM, abortSignal: signal }));
+  const { out } = await either(models, (model, s) => ask(model, pagesSchema, pagesPrompt(name, pages), { systemInstruction: PAGES_SYSTEM, abortSignal: s }), signal);
   const kept = keepBacked(out, pages, known);
   return record ? { ...kept, official: null } : kept; // our record's own page is the official one
 }
 
-export async function readPicture(models: readonly Model[], picture: Picture, signal: AbortSignal): Promise<string> {
-  const { out } = await either(models, (model) => ask(model, imageSchema, [{ inlineData: picture }, { text: "The picture." }], { systemInstruction: IMAGE_SYSTEM, abortSignal: signal }));
+export async function readPicture(models: Models, picture: Picture, signal: AbortSignal): Promise<string> {
+  const { out } = await either(models, (model, s) => ask(model, imageSchema, [{ inlineData: picture }, { text: "The picture." }], { systemInstruction: IMAGE_SYSTEM, abortSignal: s }), signal);
   return out.text;
 }
 
-export async function explain(models: readonly Model[], evidence: readonly string[], signal: AbortSignal): Promise<string> {
-  const { out } = await either(models, (model) => ask(model, explainSchema, explainPrompt(evidence), { systemInstruction: EXPLAIN_SYSTEM, abortSignal: signal }));
+export async function explain(models: Models, evidence: readonly string[], signal: AbortSignal): Promise<string> {
+  const { out } = await either(models, (model, s) => ask(model, explainSchema, explainPrompt(evidence), { systemInstruction: EXPLAIN_SYSTEM, abortSignal: s }), signal);
   return out.explanation.trim();
 }

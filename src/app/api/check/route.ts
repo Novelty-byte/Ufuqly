@@ -5,7 +5,7 @@ import { POST_MAX } from "@/core/check/limits";
 import type { CheckEvent } from "@/core/check/report";
 import { cleanPost } from "@/core/check/text";
 import { followLink } from "@/lib/check/follow";
-import { explain, readPicture, searchWeb } from "@/lib/check/gemini";
+import { explain, readPicture, searchWeb, type Models } from "@/lib/check/gemini";
 import { loadCheckRecords } from "@/lib/check/records";
 import { runCheck } from "@/lib/check/run";
 import { tavilySearch } from "@/lib/check/tavily";
@@ -26,7 +26,7 @@ export async function POST(request: Request) {
   if (!body.success) return Response.json({ error: "bad_request" }, { status: 400, headers: { "Cache-Control": "no-store" } });
   const env = serverEnv();
   const gemini = geminiClients();
-  const models = [
+  const models: Models = [
     { ai: gemini.main, model: env.GEMINI_MODEL },
     { ai: gemini.backup, model: env.GEMINI_BACKUP_MODEL },
   ];
