@@ -1,5 +1,6 @@
 // POST /api/build-plan: matches the signed-in student's saved profile and saves their plan. It takes no
 // body: the profile comes from the database, through the student's own session.
+import { after } from "next/server";
 import { karachiToday } from "@/core/dates";
 import { allowedLevels } from "@/core/matcher";
 import { buildPlan } from "@/core/plan";
@@ -21,8 +22,8 @@ export async function POST() {
     const candidates = await planCandidates({ db, serverKey: serverEnv().SERVER_RECORDS_KEY }, allowedLevels(profile.stage));
     const today = karachiToday();
     await savePlan(db, id, buildPlan(profile, candidates, boardData.history.get(profile.board ?? "") ?? [], today));
-    // The plan is saved either way: the daily run also brings the reminders in step.
-    await updateReminders({ db, serverKey: serverEnv().SERVER_RECORDS_KEY }, id, today).catch((e: Error) => console.error("update reminders:", e.message));
+    // After the reply, so the student never waits for it. If it fails, the daily run brings the reminders in step.
+    after(() => updateReminders({ db, serverKey: serverEnv().SERVER_RECORDS_KEY }, id, today).catch((e: Error) => console.error("update reminders:", e.message)));
     return reply({ id }, 200);
   } catch (e) {
     console.error("build plan:", (e as Error).message);

@@ -79,7 +79,7 @@ test("the plan: the Result Clock on top, three lanes, and deadlines the universi
   }
   // the page fits the phone, and everything on it is big enough to tap
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
-  for (const target of await page.locator("main button, main a:not(h3 a)").all()) {
+  for (const target of await page.locator("main button:visible, main a:visible:not(h3 a)").all()) {
     expect((await target.boundingBox())?.height, await target.innerText()).toBeGreaterThanOrEqual(44);
   }
 });

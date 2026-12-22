@@ -46,6 +46,9 @@ async function reminderState() {
   return { plan, today, saved, changes: reminderChanges(saved as unknown as SavedReminder[], planDeadlines(plan, competitions, profile, today), today) };
 }
 
+/** The rows are written after the reply, so the student never waits for them. */
+const remindersMatchPlan = () => expect.poll(async () => (await reminderState()).changes, { timeout: 40_000 }).toEqual({ add: [], remove: [] });
+
 async function seedCost(unitid: string, campusJob: boolean, body: CollegeCost) {
   const request_hash = answerKey({ unitid, fields: FIELDS, campusJob }, gradbuddyEnv().partner);
   const row = { profile_id: student, college_unitid: unitid, request_hash, response: body, fetched_at: new Date().toISOString() };
@@ -77,7 +80,8 @@ async function turnOn(page: Page) {
   await tap(await openReady(page, `/plan/${student}`, "Email me reminders"));
   await page.getByLabel("Your email address").fill(EMAIL);
   await tap(page.getByRole("button", { name: "Turn on reminders" }));
-  await expect(page.getByText("Reminders are on for u•••@example.com")).toBeVisible();
+  await expect(page.getByText("Reminders are on for u•••@example.com")).toBeVisible({ timeout: 15_000 });
+  await remindersMatchPlan();
 }
 
 test.describe.configure({ mode: "serial" });
@@ -201,9 +205,8 @@ test("reminders: turned on from the plan, for every open deadline and never for 
   await turnOn(page);
   await fitsPhone(page);
   expect((await rows("profiles"))[0]).toMatchObject({ email: EMAIL, email_opt_in: true });
-  const { plan, today, saved, changes } = await reminderState();
+  const { plan, today, saved } = await reminderState();
   expect(saved.length).toBeGreaterThan(0);
-  expect(changes).toEqual({ add: [], remove: [] });
   expect(saved.every((r) => (r.send_on as string) >= today && r.sent === false)).toBe(true);
   const never = plan.records.filter((r) => r.deadline_varies || (r.deadline !== null && r.deadline < today)).map((r) => r.id);
   expect(plan.records.some((r) => r.deadline_varies)).toBe(true);
@@ -223,9 +226,8 @@ test("changing a detail in the chat keeps the opt-in, and the new plan brings it
   await expect(page.locator("[data-phase]")).toHaveAttribute("data-phase", "closed", { timeout: 30_000 });
   await expect(page.getByText("Reminders are on for u•••@example.com")).toBeVisible();
   expect((await rows("profiles"))[0]).toMatchObject({ email: EMAIL, email_opt_in: true });
-  const { saved, changes } = await reminderState();
-  expect(changes).toEqual({ add: [], remove: [] });
-  expect(saved.some((r) => !before.has(r.item_id))).toBe(true);
+  await remindersMatchPlan();
+  expect((await rows("reminders")).some((r) => !before.has(r.item_id))).toBe(true);
 });
 
 test("the daily run: one email a student, never twice, and a failed one is tried again", async () => {

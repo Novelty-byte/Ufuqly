@@ -3,6 +3,7 @@
 // the emailed stop link works without one, and it needs the server's signature.
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
+import { after } from "next/server";
 import { z } from "zod";
 import { karachiToday } from "@/core/dates";
 import { serverEnv } from "@/lib/env";
@@ -29,7 +30,8 @@ export async function turnOnReminders(_: ActionError, form: FormData): Promise<A
     const { data, error } = await db.from("profiles").update({ email: email.data, email_opt_in: true }).eq("id", student).select("id");
     if (error) throw new Error(`profiles: ${error.code}`);
     if (!data.length) return "failed";
-    await updateReminders({ db, serverKey: serverEnv().SERVER_RECORDS_KEY }, student, karachiToday());
+    // They are on from here. The rows follow after the reply; if that fails, the daily run adds them.
+    after(() => updateReminders({ db, serverKey: serverEnv().SERVER_RECORDS_KEY }, student, karachiToday()).catch((e: Error) => console.error("update reminders:", e.message)));
   } catch (e) {
     return failed("turn on reminders", e);
   }
