@@ -3,7 +3,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import type { BoardOption } from "@/core/chat/flow";
-import type { ChatRecord } from "@/core/chat/records";
+import type { ChatRecord, CompetitionRecord } from "@/core/chat/records";
 import { COVERAGE_ITEMS, type BoardResultRow, type Coverage } from "@/core/types";
 
 // The order board chips are shown in.
@@ -75,7 +75,7 @@ export const scholarshipRow = z.object({
   last_checked: z.string(),
 });
 
-const competitionRow = z.object({
+export const competitionRow = z.object({
   id: z.string(),
   name: z.string(),
   tier: z.string(),
@@ -105,6 +105,26 @@ export function coverageOf(raw: Record<string, unknown> | null): Coverage {
 
 export const classesText = (v: unknown): string | null =>
   Array.isArray(v) ? (v.length ? v.join(", ") : null) : typeof v === "string" && v ? v : typeof v === "number" ? String(v) : null;
+
+export const toCompetition = (r: z.infer<typeof competitionRow>): CompetitionRecord => ({
+  kind: "competition",
+  id: r.id,
+  name: r.name,
+  tier: r.tier,
+  subject: r.subject,
+  runBy: r.run_by,
+  country: r.country,
+  mode: r.mode,
+  classes: classesText(r.eligibility?.classes),
+  maxAge: r.eligibility?.max_age ?? null,
+  openDate: r.open_date,
+  deadline: r.deadline,
+  contestDates: r.contest_dates,
+  entryFee: r.entry_fee,
+  leadsTo: r.leads_to,
+  officialUrl: r.official_url,
+  lastChecked: r.last_checked,
+});
 
 /** Up to 3 verified records whose name matches the query: scholarships first, then competitions. */
 export async function lookupRecords(db: SupabaseClient, serverKey: string, query: string, levels: readonly string[]): Promise<ChatRecord[]> {
@@ -138,27 +158,6 @@ export async function lookupRecords(db: SupabaseClient, serverKey: string, query
       freeToApply: r.free_to_apply,
       lastChecked: r.last_checked,
     }));
-  const competitions: ChatRecord[] = z
-    .array(competitionRow)
-    .parse(c.data)
-    .map((r) => ({
-      kind: "competition",
-      id: r.id,
-      name: r.name,
-      tier: r.tier,
-      subject: r.subject,
-      runBy: r.run_by,
-      country: r.country,
-      mode: r.mode,
-      classes: classesText(r.eligibility?.classes),
-      maxAge: r.eligibility?.max_age ?? null,
-      openDate: r.open_date,
-      deadline: r.deadline,
-      contestDates: r.contest_dates,
-      entryFee: r.entry_fee,
-      leadsTo: r.leads_to,
-      officialUrl: r.official_url,
-      lastChecked: r.last_checked,
-    }));
+  const competitions: ChatRecord[] = z.array(competitionRow).parse(c.data).map(toCompetition);
   return [...scholarships, ...competitions].slice(0, 3);
 }
