@@ -146,3 +146,6 @@ holds content: the page is in the DOM underneath and the loader is `aria-hidden`
 - **Design skill checks:** Ufuqly needs server routes, so it can't be a static export. The skill's
   checks and gate run against the production server instead: `npm run build && npx next start`,
   then `gate.mjs --start http://localhost:3000/` (the user chose this on 22 Dec).
+- **Three.js (22 Dec, the user's words):** "you may use Three.js in the hero section or the landing
+  page", possibly with glass morphism or jelly morphism, "but no WebGL". This applies to the landing
+  hero only. Three.js normally draws with WebGL, so the renderer is settled with the user before phase 8.
