@@ -30,17 +30,18 @@ async function generateJson<S extends z.ZodType>(
   return schema.parse(JSON.parse(response.text ?? ""));
 }
 
-export function geminiCalls(ai: GoogleGenAI, model: string, today: IsoDate): Pick<TurnDeps, "readMessage" | "writeReply"> {
+export function geminiCalls(ai: GoogleGenAI, models: { main: string; backup: string }, today: IsoDate): Pick<TurnDeps, "readMessage" | "writeReply"> {
+  const pick = (backup: boolean) => (backup ? models.backup : models.main);
   const call1Json = geminiSchema(call1Schema);
   const call2Json = geminiSchema(call2Schema);
   return {
-    async readMessage(input, signal): Promise<Call1Result> {
-      const out = await generateJson(ai, model, call1Schema, call1Json, CALL1_SYSTEM, call1Prompt(input, today), signal);
+    async readMessage(input, signal, backup): Promise<Call1Result> {
+      const out = await generateJson(ai, pick(backup), call1Schema, call1Json, CALL1_SYSTEM, call1Prompt(input, today), signal);
       const asks = out.asks_about === "none" ? null : out.asks_about;
       return { kind: out.kind, asks_about: asks, confidence: out.confidence, facts: toRawFacts(out.facts, input.boards) };
     },
-    async writeReply(ctx, signal) {
-      return generateJson(ai, model, call2Schema, call2Json, CALL2_SYSTEM, call2Prompt(ctx), signal);
+    async writeReply(ctx, signal, backup) {
+      return generateJson(ai, pick(backup), call2Schema, call2Json, CALL2_SYSTEM, call2Prompt(ctx), signal);
     },
   };
 }

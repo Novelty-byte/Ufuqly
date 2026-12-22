@@ -31,7 +31,7 @@ export async function POST(request: Request) {
   const reply = await handleTurn(
     body,
     {
-      ...geminiCalls(geminiClient(), env.GEMINI_MODEL, today),
+      ...geminiCalls(geminiClient(), { main: env.GEMINI_MODEL, backup: env.GEMINI_BACKUP_MODEL }, today),
       lookupRecords: (query, levels) => lookupRecords(db, env.SERVER_RECORDS_KEY, query, levels),
       getHistory: async (board) => boardData.history.get(board) ?? [],
     },

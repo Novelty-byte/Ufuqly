@@ -11,7 +11,7 @@ const t = messages.chat;
 const ON_THEIR_OWN = new Set(["anywhere", "not_sure"]);
 
 const chipClass =
-  "chip inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full border border-input bg-foreground/6 px-4 py-2 text-left text-small font-medium transition-[background-color,border-color,scale] duration-(--motion-fast) hover:border-horizon/60 hover:bg-foreground/12 active:scale-97 disabled:cursor-default disabled:opacity-50";
+  "chip inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full border border-input bg-secondary px-4 py-2 text-left text-small font-medium transition-[background-color,border-color,scale] duration-(--motion-fast) hover:border-horizon hover:bg-accent active:scale-97 disabled:cursor-default disabled:opacity-50";
 
 type Answer = (value: string | string[], label: string) => void;
 

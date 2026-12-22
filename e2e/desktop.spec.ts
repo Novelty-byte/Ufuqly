@@ -12,11 +12,38 @@ async function recordMorph(page: Page) {
 }
 const morph = (page: Page) => page.evaluate(() => (window as unknown as { seen: { phase: string; clip: string }[] }).seen);
 
-test("hover opens it, and moving the mouse away doesn't close it; the close button does", async ({ page }) => {
+const shell = (page: Page) => page.locator("[data-phase]");
+/** Is the window drawn (and clickable) near its left edge, where only the message bar reaches? */
+const barDrawn = (page: Page) =>
+  shell(page).evaluate((el) => {
+    const box = el.getBoundingClientRect();
+    return el.contains(document.elementFromPoint(box.left + 24, box.bottom - 28));
+  });
+
+test("hovering only widens the launcher into a message bar, which closes again when the mouse leaves", async ({ page }) => {
   await page.goto("/");
-  await recordMorph(page);
+  await expect(launcher(page)).toBeVisible();
+  expect((await launcher(page).boundingBox())?.width).toBe(208);
   await launcher(page).hover();
-  await expect(page.locator("[data-phase]")).toHaveAttribute("data-phase", "open");
+  await expect.poll(async () => (await launcher(page).boundingBox())?.width).toBe(400);
+  await expect.poll(() => barDrawn(page)).toBe(true);
+  await expect(page.locator(".chat-bar")).toHaveCSS("opacity", "1");
+  await page.waitForTimeout(800); // resting on it never opens the chat
+  expect(await phase(page)).toBe("closed");
+
+  await page.mouse.move(40, 40);
+  await expect.poll(async () => (await launcher(page).boundingBox())?.width).toBe(208);
+  await expect.poll(() => barDrawn(page)).toBe(false);
+  expect(await phase(page)).toBe("closed");
+});
+
+test("a click opens the chat, and it stays open when the mouse leaves; the close button closes it", async ({ page }) => {
+  await page.goto("/");
+  await launcher(page).hover();
+  await expect.poll(async () => (await launcher(page).boundingBox())?.width).toBe(400);
+  await recordMorph(page);
+  await launcher(page).click({ position: { x: 30, y: 28 } }); // the message bar's edge, outside the launcher's own shape
+  await expect(shell(page)).toHaveAttribute("data-phase", "open");
   await expect(textBox(page)).toBeFocused();
   // one shape that grows: many different clips on the way
   expect(new Set((await morph(page)).map((s) => s.clip)).size).toBeGreaterThan(8);
@@ -25,52 +52,34 @@ test("hover opens it, and moving the mouse away doesn't close it; the close butt
   await page.waitForTimeout(800);
   expect(await phase(page)).toBe("open");
 
-  const box = await page.locator("[data-phase]").boundingBox();
+  const box = await shell(page).boundingBox();
   expect(box?.width).toBe(400);
   expect(box?.height).toBeLessThanOrEqual(900 * 0.8);
 
   await page.getByRole("button", { name: "Close chat" }).click();
-  await expect(page.locator("[data-phase]")).toHaveAttribute("data-phase", "closed");
+  await expect(shell(page)).toHaveAttribute("data-phase", "closed");
   await expect(launcher(page)).toBeFocused();
+  await expect.poll(async () => (await launcher(page).boundingBox())?.width).toBe(208);
 });
 
-test("passing over the launcher doesn't open it; resting on it does", async ({ page }) => {
-  // the page's own clock stands still, so a slow computer can't turn a pass into a rest
-  await page.clock.install();
-  await page.goto("/");
-  await expect(launcher(page)).toBeVisible();
-  await page.clock.pauseAt(Date.now() + 60_000);
-  await launcher(page).hover();
-  await page.clock.runFor(120);
-  await page.mouse.move(40, 40);
-  await page.clock.runFor(1000);
-  expect(await phase(page)).toBe("closed");
-  await launcher(page).hover();
-  await page.clock.runFor(170);
-  await expect(page.locator("[data-phase]")).not.toHaveAttribute("data-phase", "closed");
-});
-
-test("Esc closes it, it stays closed under a resting mouse, and the conversation is kept", async ({ page }) => {
+test("Esc closes it, and the conversation is kept", async ({ page }) => {
   await fakeTurns(page, {});
   await page.goto("/");
-  await launcher(page).hover();
+  await launcher(page).click();
   await expect(textBox(page)).toBeFocused();
   await page.keyboard.type("I am in class 12");
   await page.keyboard.press("Enter");
   await expect(page.getByText("What year were you born?")).toBeVisible();
 
-  await page.mouse.move(700, 850); // over the launcher's place
+  await page.mouse.move(720, 850); // over the launcher's place: at most the message bar shows
   await page.keyboard.press("Escape");
-  await expect(page.locator("[data-phase]")).toHaveAttribute("data-phase", "closed");
+  await expect(shell(page)).toHaveAttribute("data-phase", "closed");
   await expect(launcher(page)).toBeFocused();
-  await page.mouse.move(720, 850);
   await page.waitForTimeout(500);
   expect(await phase(page)).toBe("closed");
 
-  // leaving and coming back opens it again, where the student left off
-  await page.mouse.move(40, 40);
-  await launcher(page).hover();
-  await expect(page.locator("[data-phase]")).toHaveAttribute("data-phase", "open");
+  await launcher(page).click();
+  await expect(shell(page)).toHaveAttribute("data-phase", "open");
   await expect(page.getByText("I am in class 12")).toBeVisible();
 });
 

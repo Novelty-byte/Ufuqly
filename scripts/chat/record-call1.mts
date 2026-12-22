@@ -13,7 +13,7 @@ import { RECORDED_TODAY } from "@/core/chat/cases/recorded";
 const db = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!);
 const { boards } = await loadBoardData(db);
 const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY!, httpOptions: { retryOptions: { attempts: 1 } } });
-const live = geminiCalls(ai, process.env.GEMINI_MODEL!, RECORDED_TODAY);
+const live = geminiCalls(ai, { main: process.env.GEMINI_MODEL!, backup: process.env.GEMINI_BACKUP_MODEL || "gemini-3.5-flash-lite" }, RECORDED_TODAY);
 const FILE = "src/core/chat/cases/call1-recorded.json";
 const onlyMissing = process.argv.includes("--missing");
 const recorded: Record<string, Call1Result> = onlyMissing && existsSync(FILE) ? JSON.parse(readFileSync(FILE, "utf8")) : {};
@@ -28,7 +28,7 @@ for (const c of CHAT_CASES) {
       await runTurn(caseState(c), { type: "text", text: c.message }, {
         readMessage: async (input, signal) => {
           try {
-            return (output = await live.readMessage(input, signal));
+            return (output = await live.readMessage(input, signal, false));
           } catch (e) {
             console.log(`${c.id}: attempt ${attempt} failed: ${(e as { status?: number }).status ?? (e as Error).message.slice(0, 120)}`);
             throw e;

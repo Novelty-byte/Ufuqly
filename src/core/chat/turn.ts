@@ -15,10 +15,11 @@ import { clockLines, formatRecord, templateReply, type ReplyContext, type Turn, 
 
 const t = messages.chat;
 
-// Raised from the notes' 4 s on 22 Dec 2026: live call 1 usually takes about 1.2 s, but about 1 in 3 took
-// longer than 4 s and some never answered. A second request beside a late first one saves most of those.
+// Raised from the notes' 4 s on 22 Dec 2026. Gemini usually answers in about 1 s, but in busy spells a
+// request waits 5 s or more before it starts. A late or failed call is asked again beside the first one,
+// of a second model with its own queue and quota.
 export const CALL1_MS = 8000;
-export const CALL1_BACKUP_MS = 2500;
+export const BACKUP_MS = 2000;
 // Raised from the notes' 3 s to 6 s on 22 Dec 2026: live call 2 took 4–8 s most of the time.
 export const CALL2_MS = 6000;
 export const HISTORY_TURNS = 6;
@@ -41,14 +42,15 @@ export type Call1Result = { kind: TurnKind; facts: RawFacts; asks_about: AsksAbo
 export type Call2Result = { reply: string; record_ids: string[] };
 
 export type TurnDeps = {
-  readMessage(input: Call1Input, signal: AbortSignal): Promise<Call1Result>;
-  writeReply(ctx: ReplyContext, signal: AbortSignal): Promise<Call2Result>;
+  /** `backup` asks the second model. */
+  readMessage(input: Call1Input, signal: AbortSignal, backup: boolean): Promise<Call1Result>;
+  writeReply(ctx: ReplyContext, signal: AbortSignal, backup: boolean): Promise<Call2Result>;
   /** Up to 3 verified records whose name matches the question (no browse-all). */
   lookupRecords(query: string, levels: readonly string[]): Promise<ChatRecord[]>;
   getHistory(board: string): Promise<readonly BoardResultRow[]>;
 };
 
-export type TurnOptions = { boards: readonly BoardOption[]; today: IsoDate; call1Ms?: number; call1BackupMs?: number; call2Ms?: number };
+export type TurnOptions = { boards: readonly BoardOption[]; today: IsoDate; call1Ms?: number; call2Ms?: number; backupMs?: number };
 
 export type CallStatus = "skipped" | "ok" | "timeout" | "rate_limited" | "error" | "rejected";
 
@@ -102,27 +104,28 @@ export async function withTimeout<T>(ms: number, fn: (signal: AbortSignal) => Pr
 }
 
 /**
- * Runs a step, and runs it once more beside the first when that one is late or fails. The first good
- * answer wins and the other request is aborted. A rate limit isn't tried again: it would only fail too.
+ * Runs a step, and runs its backup beside it when it is late or fails. The first good answer wins and the
+ * other request is aborted.
  */
-export async function withBackup<T>(afterMs: number, fn: (signal: AbortSignal) => Promise<T>, signal: AbortSignal): Promise<T> {
+export async function withBackup<T>(afterMs: number, fn: (signal: AbortSignal, backup: boolean) => Promise<T>, signal: AbortSignal): Promise<T> {
   const settled = new AbortController();
-  const run = () => fn(AbortSignal.any([signal, settled.signal]));
-  const first = run();
+  const run = (backup: boolean) => fn(AbortSignal.any([signal, settled.signal]), backup);
+  const first = run(false);
   let timer: ReturnType<typeof setTimeout> | undefined;
-  const backup = new Promise<T>((resolve, reject) => {
+  const second = new Promise<T>((resolve, reject) => {
     let started = false;
     const start = () => {
       if (started) return;
       started = true;
       clearTimeout(timer);
-      run().then(resolve, reject);
+      if (signal.aborted) reject(signal.reason);
+      else run(true).then(resolve, reject);
     };
     timer = setTimeout(start, afterMs);
-    first.catch((e) => (!started && (isRateLimit(e) || signal.aborted) ? reject(e) : start()));
+    first.catch(start);
   });
   try {
-    return await Promise.any([first, backup]);
+    return await Promise.any([first, second]);
   } finally {
     clearTimeout(timer);
     settled.abort();
@@ -158,7 +161,7 @@ export async function clockForFacts(facts: Facts, getHistory: TurnDeps["getHisto
 
 export async function runTurn(previous: ChatState | null, input: TurnInput, deps: TurnDeps, opts: TurnOptions): Promise<TurnResponse> {
   const state = previous ?? newChatState();
-  const { today, boards } = opts;
+  const { today, boards, backupMs = BACKUP_MS } = opts;
   const boardNames = boards.map((b) => b.name);
 
   const clockFor = (facts: Facts) => clockForFacts(facts, deps.getHistory, today);
@@ -223,7 +226,7 @@ export async function runTurn(previous: ChatState | null, input: TurnInput, deps
   const recent = state.history.slice(-4);
   const asked: Call1Input = { message: text, questionId: pending, question: pendingView.text, recent, boards: boardNames, today };
   const call1 = await withTimeout(opts.call1Ms ?? CALL1_MS, (signal) =>
-    withBackup(opts.call1BackupMs ?? CALL1_BACKUP_MS, (s) => deps.readMessage(asked, s), signal),
+    withBackup(backupMs, (sig, backup) => deps.readMessage(asked, sig, backup), signal),
   );
   trace.ms.call1 = call1.ms;
   if (!call1.ok) {
@@ -308,7 +311,7 @@ export async function runTurn(previous: ChatState | null, input: TurnInput, deps
       result_clock: clock,
       app_facts: appFacts ? [...t.appFacts] : [],
     };
-    const call2 = await withTimeout(opts.call2Ms ?? CALL2_MS, (signal) => deps.writeReply(ctx, signal));
+    const call2 = await withTimeout(opts.call2Ms ?? CALL2_MS, (signal) => withBackup(backupMs, (sig, backup) => deps.writeReply(ctx, sig, backup), signal));
     trace.ms.call2 = call2.ms;
     if (!call2.ok) {
       trace.call2 = call2.status;

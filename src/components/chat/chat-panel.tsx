@@ -88,7 +88,7 @@ export function ChatPanel({ inputRef, onClose }: { inputRef: RefObject<HTMLTextA
             </div>
           ) : (
             <div key={i} data-item className="chat-item space-y-3">
-              {item.reply && <p className="wrap-anywhere text-foreground/80">{item.reply}</p>}
+              {item.reply && <p className="wrap-anywhere text-foreground/90">{item.reply}</p>}
               {item.records.map((record) => (
                 <RecordCard key={record.id} record={record} />
               ))}
@@ -108,7 +108,7 @@ export function ChatPanel({ inputRef, onClose }: { inputRef: RefObject<HTMLTextA
           </div>
         )}
         {(status === "turn_failed" || status === "save_failed") && (
-          <div data-item role="alert" className="chat-item rounded-card border border-destructive/50 p-4 text-small">
+          <div data-item role="alert" className="chat-item rounded-card border border-destructive/60 bg-card p-4 text-small">
             <p>{status === "save_failed" ? t.saveError : t.error}</p>
             {status === "turn_failed" && (
               <button type="button" onClick={() => void open(chatStore.retry())} className="mt-1 inline-flex min-h-11 cursor-pointer items-center gap-2 font-medium text-link underline decoration-link/40 hover:decoration-link">
@@ -135,7 +135,7 @@ export function ChatPanel({ inputRef, onClose }: { inputRef: RefObject<HTMLTextA
             enterKeyHint="send"
             aria-label={t.placeholder}
             placeholder={t.placeholder}
-            className="field-sizing-content max-h-28 min-h-11 grow resize-none rounded-xl border border-input bg-foreground/8 px-4 py-2.5 leading-snug placeholder:text-foreground/65"
+            className="field-sizing-content max-h-28 min-h-11 grow resize-none rounded-xl border border-input bg-secondary px-4 py-2.5 leading-snug placeholder:text-foreground/80"
           />
           <button
             type="button"

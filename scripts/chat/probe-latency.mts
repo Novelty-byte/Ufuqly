@@ -10,7 +10,7 @@ const { data, error } = await db.from("board_result_history").select("board");
 if (error) throw new Error(error.message);
 const boards = [...new Set(data.map((r) => r.board as string))].sort();
 const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY!, httpOptions: { retryOptions: { attempts: 1 } } });
-const calls = geminiCalls(ai, process.env.GEMINI_MODEL!, today);
+const calls = geminiCalls(ai, { main: process.env.GEMINI_MODEL!, backup: process.env.GEMINI_BACKUP_MODEL || "gemini-3.5-flash-lite" }, today);
 const messages = [
   "im in karachi board 2nd year pre med, got 88% in part 1, want uk or turkey",
   "got 140% lol",
@@ -21,7 +21,7 @@ const messages = [
 for (const message of messages) {
   const t0 = performance.now();
   try {
-    const out = await calls.readMessage({ message, questionId: "intro", question: "Tell me a bit about yourself.", recent: [], boards, today }, AbortSignal.timeout(15000));
+    const out = await calls.readMessage({ message, questionId: "intro", question: "Tell me a bit about yourself.", recent: [], boards, today }, AbortSignal.timeout(15000), false);
     console.log(`call1 ${Math.round(performance.now() - t0)} ms`, JSON.stringify(out));
   } catch (e) {
     console.log(`call1 ${Math.round(performance.now() - t0)} ms ERROR`, (e as { status?: number }).status ?? (e as Error).message.slice(0, 80));
@@ -35,7 +35,7 @@ const ctx = {
 for (let i = 0; i < 3; i++) {
   const t0 = performance.now();
   try {
-    const out = await calls.writeReply(ctx, AbortSignal.timeout(15000));
+    const out = await calls.writeReply(ctx, AbortSignal.timeout(15000), false);
     console.log(`call2 ${Math.round(performance.now() - t0)} ms`, JSON.stringify(out));
   } catch (e) {
     console.log(`call2 ${Math.round(performance.now() - t0)} ms ERROR`, (e as { status?: number }).status ?? (e as Error).message.slice(0, 80));
