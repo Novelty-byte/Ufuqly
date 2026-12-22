@@ -54,6 +54,7 @@ const rec = (id: string, extra: Partial<PlanRecord> = {}): PlanRecord => ({
   official_url: `https://${id}.example.org/`,
   free_to_apply: true,
   last_checked: "2026-12-01",
+  college_unitid: null,
   ...extra,
 });
 const varies = (id: string, extra: Partial<PlanRecord> = {}) => rec(id, { deadline: null, deadline_varies: true, ...extra });

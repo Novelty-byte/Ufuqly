@@ -1,0 +1,252 @@
+{
+ "version": "2026.11.09",
+ "engine": "highs-wasm",
+ "person": {
+  "starting_income": 65438,
+  "parent_contribution": 0,
+  "student_employment_contribution": 0,
+  "tuition": 78596,
+  "room_and_board": 20508,
+  "other_expenses": 2007,
+  "scholarships": [],
+  "graduation_time": 4,
+  "major": "Biology, General",
+  "income_appreciation": 0.03,
+  "tuition_increase_rate": 0.037,
+  "max_dti": 0.166,
+  "subsidized_loan_eligible": false,
+  "show_federal_loans": false,
+  "show_private_loans": false,
+  "federal_repayment_plan": "standard",
+  "federal_subsidized_rate": 0.0652,
+  "federal_unsubsidized_rate": 0.0652,
+  "loan_offers": [
+   {
+    "provider_name": "Typical Private Loan Offer",
+    "rate": 0.1,
+    "term_years": 10
+   }
+  ],
+  "preexisting_debt": [],
+  "minimum_payment_only": false,
+  "show_parent_plus": false,
+  "parent_plus_rate": 0.0907,
+  "borrower_level": "undergraduate",
+  "starting_income_source": {
+   "source": "school_major_modeled",
+   "data_year": 2022,
+   "projected_to_year": 2031
+  },
+  "max_dti_by_year": [
+   0.166,
+   0.166,
+   0.166,
+   0.166,
+   0.166,
+   0.166,
+   0.166,
+   0.166,
+   0.166,
+   0.166
+  ]
+ },
+ "context": {
+  "college_id": "164465",
+  "college_name": "Amherst College",
+  "degree_type": "bachelors",
+  "cip_code": "26.01",
+  "state": "CA",
+  "housing": "on_campus",
+  "major_family": null
+ },
+ "defaults": {
+  "college": {
+   "id": "164465",
+   "name": "Amherst College",
+   "state": "MA",
+   "sector": "private",
+   "matched": "id"
+  },
+  "costs": {
+   "tuition": 78596,
+   "room_and_board": 20508,
+   "other_expenses": 2007,
+   "total": 101111,
+   "housing": "on_campus",
+   "default_housing": "on_campus",
+   "growth_rate": 0.037,
+   "years": 4
+  },
+  "aid": {
+   "grants": 100876,
+   "free_tuition": false,
+   "full_cost_of_attendance": false,
+   "income_basis": "given",
+   "state": "CA"
+  },
+  "salary": {
+   "amount": 65438,
+   "major": "Biology, General",
+   "cip_code": "26.01",
+   "basis": {
+    "source": "school_major_modeled",
+    "data_year": 2022,
+    "projected_to_year": 2031
+   },
+   "offering": "modeled",
+   "major_family": null
+  },
+  "notes": [],
+  "filled": [
+   "starting_income",
+   "parent_contribution",
+   "student_employment_contribution",
+   "tuition",
+   "room_and_board",
+   "other_expenses",
+   "graduation_time",
+   "income_appreciation",
+   "tuition_increase_rate",
+   "max_dti",
+   "federal_repayment_plan",
+   "federal_subsidized_rate",
+   "federal_unsubsidized_rate",
+   "loan_offers",
+   "preexisting_debt",
+   "minimum_payment_only",
+   "show_parent_plus",
+   "parent_plus_rate",
+   "borrower_level",
+   "starting_income_source",
+   "major (the planner's name for it)"
+  ]
+ },
+ "payment_limit": {
+  "limit_payments_practical": true,
+  "guideline_share": 0.2,
+  "practical_share": 0.166,
+  "living_state": "MA",
+  "living_metro": "Worcester",
+  "applied": true
+ },
+ "outcome": {
+  "kind": "no-plan",
+  "reason": "funding-gap",
+  "problem": "underfunded",
+  "borrowed_if_funded": {
+   "borrowed": 427449,
+   "borrowed_by_year": [
+    101111,
+    104852,
+    108731,
+    112755
+   ],
+   "existing_debt": 0,
+   "loans": []
+  },
+  "college_years": 4,
+  "minimum_feasible_budget": null,
+  "unfunded_amount": 427449.45,
+  "gap_note": "Your loans leave a $427,450 gap."
+ },
+ "result": {
+  "borrowing_strategy": {},
+  "total_cost": 0,
+  "total_borrowed": 0,
+  "monthly_payments": {},
+  "total_monthly_payments": [],
+  "monthly_balances": {},
+  "monthly_interest_paid": {},
+  "success": false,
+  "error": "Your available loan sources can only cover $0 of the $427,449 you need to borrow.",
+  "unfunded_amount": 427449.45,
+  "exact_finished": true
+ },
+ "minimum": {
+  "borrowing_strategy": {},
+  "total_cost": 0,
+  "total_borrowed": 0,
+  "monthly_payments": {},
+  "total_monthly_payments": [],
+  "monthly_balances": {},
+  "monthly_interest_paid": {},
+  "success": false,
+  "error": "Your available loan sources can only cover $0 of the $427,449 you need to borrow.",
+  "unfunded_amount": 427449.45,
+  "exact_finished": true
+ },
+ "lowest_fixed_payment": null,
+ "headline": {
+  "kind": "infeasible",
+  "borrowed": {
+   "borrowed": 427449,
+   "borrowed_by_year": [
+    101111,
+    104852,
+    108731,
+    112755
+   ],
+   "existing_debt": 0,
+   "loans": []
+  },
+  "college_years": 4
+ },
+ "model": null,
+ "explanation": {
+  "kind": "no-plan",
+  "title": "Your loans don't cover every year of school.",
+  "lead": "With no loans included, you can't cover $427,450 in year 1 ($101,111), year 2 ($104,852), year 3 ($108,732) and year 4 ($112,755). Add a private loan or more aid to close the gap.",
+  "details": [],
+  "reason": "Your loans can't cover the full cost of college. Add another loan in Loans.",
+  "gap": {
+   "kind": "years",
+   "years": [
+    {
+     "year": 1,
+     "amount": 101111
+    },
+    {
+     "year": 2,
+     "amount": 104852
+    },
+    {
+     "year": 3,
+     "amount": 108732
+    },
+    {
+     "year": 4,
+     "amount": 112755
+    }
+   ],
+   "total": 427450
+  },
+  "fixes": [
+   {
+    "key": "earn",
+    "title": "Earn or save while in school",
+    "body": "A part-time or summer job, or new scholarships, shrinks what you borrow and the interest on it.",
+    "amount": "About $112,800 more a year from family, work or scholarships closes the gap."
+   },
+   {
+    "key": "private",
+    "title": "Add a private loan",
+    "body": "Private loans can cover the years federal loans can't reach."
+   },
+   {
+    "key": "school",
+    "title": "Same major, different school",
+    "body": "In-state public schools tend to be the cheapest. A school that gives more grant aid at your family's income, or a community college for the first two years, means borrowing less."
+   }
+  ]
+ },
+ "link": {
+  "url": "https://uat.gradbuddy.io/undergrad-planner?plan=H4sIAAAAAAAAA51TwY7jNgz9FYHYozBIMk4y8W07h14KtIdeisVAoCUm1kIWDUrKjjvIvxeyk8l02l56MWSSot57fHyDM7QbDSO0b5AySvbxZHy0PBC0u23z-KRhRKGYjeWYxXcle47QrjSkXFxN0DAGnoZ_rcnFL-f90_aw0yDMg8HoTMcoDtrNart60sC5JzH0OlJMlGp4tdeQbM8BJfV-TNB-e9FwEnQFa0eTfYXYaBjwOwu08JPnwKdJq58pkmAADQsRg-MoZD1eUT2sHt-BVa5CmMgIZlqS-9rz1bjs6_96t9OQSpe883-SM4ExGgr-5LtA0B4xJNKQev5hjuTqw3NJ-ntqFH_GTJ9StwtCIy4CjgEjtHUU0VWB7jUfILxD3W0394IS_7NkxszHI0nV8Q1G4bN3JCZiFRF-n0ZvMajfFpTqF8aofq31oOHWaq0hkwxmIqxt1qvLi4ZRiF59mm3jqMvLmAYf_VAGc2PFMUyf9Fg8NYZyV-ND7I7_UI3QsQj_IDGBzhSghRIdydUMBPqzdU3iIpZmU19Ps5k4mNktZmBHgaq8DjPOlKrpNnUVhL-TzeRM5vfE4_rybgrTTdf4t8Ud_-v7ctEgFeDCrWJPubI-TdC-XTRkzhiM5ZSXRZp_r0K4OTRwzH2Ybiqnj_f-mZvnco12GDBaut64RX3MJJSyGdG7JZWKtZTuIyKRedf-4CIKz-gDdoFU9ZdalE7KYlR14MrymUR9WSk-qtyT-tJs9rppDmrioiKRU5nVwuhBPXNM1ZKKInbBx5O6rszcPCkWJeSKrZkqSnoADSUeqxOcwYFLzNA2m33THB6arQZ6RZvN0Uef-ipYlkIXDbZSg_WuaXZb0GDrtn0depKU1TOHQKfqJ5ehhQ5tT4El1To_1mv77XbXPB62h_p4ghaev4KGHlrgaCwOY0lw-Quxg4a4VQUAAA&sig=mrdP5sg68BYDWmk0nF0GH-IdbJH0BxkoernxwPMlS1BzjxJR0FCupqOSHy8cyCVCEfF2xdxZNAJ9osyU-_fNaQ",
+  "partner": null,
+  "note": "Opens this exact plan on uat.gradbuddy.io, with the student's details but not the family income. The numbers change only if the student changes something."
+ },
+ "partner_note": "Building something with this? Send \"partner\": \"your-app-name\" next to person, with your app's name, so we know who you are. It's optional.",
+ "solver": {
+  "timed_out": false,
+  "exhaustive": true
+ }
+}

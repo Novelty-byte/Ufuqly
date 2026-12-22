@@ -1,5 +1,5 @@
 // Database reads and the one write of the plan. The student's own rows go through their session (RLS);
-// records come through the server-key functions of supabase/migrations/20261222085638_plan_records.sql.
+// records come through the server-key functions of supabase/migrations/20261222085638_plan_records.sql and 20261222175358_us_path_and_reminders.sql.
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import type { ProfileColumns } from "@/core/chat/profile";
@@ -21,7 +21,9 @@ export async function loadProfile(db: SupabaseClient, id: string): Promise<Profi
   return check("profiles", await db.from("profiles").select(PROFILE_COLUMNS).eq("id", id).maybeSingle()) as ProfileColumns | null;
 }
 
-const toRecords = (data: unknown): PlanRecord[] => z.array(scholarshipRow).parse(data).map((r) => ({ ...r, coverage: coverageOf(r.coverage) }));
+// only plan_records returns the college's id: the matcher doesn't need it
+const planRow = scholarshipRow.extend({ college_unitid: z.string().nullable().default(null) });
+const toRecords = (data: unknown): PlanRecord[] => z.array(planRow).parse(data).map((r) => ({ ...r, coverage: coverageOf(r.coverage) }));
 
 /** Every record at these levels, for the matcher only: a student is sent their shortlist, never this list. */
 export async function planCandidates({ db, serverKey }: PlanDb, levels: readonly string[]): Promise<PlanRecord[]> {

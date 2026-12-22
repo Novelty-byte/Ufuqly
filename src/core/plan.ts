@@ -24,7 +24,7 @@ export type PlanProfile = {
   tests: StudentTests;
 };
 
-export type PlanRecord = MatchRecord & { provider: string; official_url: string; free_to_apply: boolean | null; last_checked: IsoDate };
+export type PlanRecord = MatchRecord & { provider: string; official_url: string; free_to_apply: boolean | null; last_checked: IsoDate; /** IPEDS id, on US records only. */ college_unitid: string | null };
 
 /** One entry of `plans.items`. The parts are kept so "why this was picked" is built from them. */
 export type SavedItem = { id: string; score: number; parts: ScoreParts };
