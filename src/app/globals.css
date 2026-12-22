@@ -236,7 +236,8 @@
 /* ---------- Chat window (src/components/chat) ----------
    One off-white shape with an arc of night sky above the text box. Closed, the panel is clipped to the
    launcher at its bottom edge; under a mouse the launcher widens into a message bar. On a phone or tablet it
-   opens over the page; from 64rem it is the right third of the screen, and the page moves into the rest. */
+   opens over the page; from 64rem it glides from the bottom middle into the right third of the screen, and the
+   page moves into the rest. */
 :root {
   --site-header: 0px; /* the page header's height: the chat starts under it (the header comes in phase 8) */
   --chat-third: max(100% / 3, 22.5rem);
@@ -265,21 +266,20 @@
     }
   }
   @media (width >= 64rem) {
+    /* one size, closed or open, so nothing jumps when the clip and the transform are let go */
     .chat-shell {
-      width: calc(var(--chat-third) - 1rem);
-      height: calc(100dvh - var(--site-header) - 2rem);
-      margin-right: 1rem;
+      width: calc(var(--chat-third) - 1.25rem);
+      height: calc(100dvh - var(--site-header) - 2.5rem);
+    }
+    .chat-shell:not([data-phase="closed"]) {
+      margin-left: auto;
+      margin-right: 1.25rem;
     }
   }
   .chat-shell[data-phase="closed"] {
     clip-path: inset(calc(100% - 3.5rem) calc(50% - 6.5rem) 0 round 1.125rem);
     background: none;
     transition: clip-path var(--motion-base) var(--ease-out-soft);
-  }
-  @media (width >= 64rem) {
-    .chat-shell[data-phase="closed"] {
-      clip-path: inset(calc(100% - 3.5rem) 0 0 calc(100% - 13rem) round 1.125rem);
-    }
   }
   /* off-white must not show beside the launcher while it widens */
   .chat-shell[data-phase="closed"] > section {

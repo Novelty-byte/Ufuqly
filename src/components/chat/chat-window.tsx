@@ -23,19 +23,20 @@ type Phase = "closed" | "opening" | "open" | "closing";
 const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /**
- * Grows the launcher's shape, `width` wide (more while it is a message bar), into the whole panel. Only the
- * clip moves, so nothing is laid out again on each frame. One timeline plays both ways, so closing halfway
- * through opening carries on from there.
+ * Grows the launcher's shape, `width` wide (more while it is a message bar), into the whole panel, gliding to
+ * the right on a wide screen. Only the clip and the transform move, so the panel isn't laid out again on each
+ * frame. One timeline plays both ways, so closing halfway through opening carries on from there.
  */
 function buildMorph(shell: HTMLElement, launcher: HTMLElement | null, width: number, onEnd: (phase: "open" | "closed") => void): gsap.core.Timeline {
   gsap.set(launcher, { width });
   const top = shell.offsetHeight - LAUNCHER.height;
-  const left = launcher?.offsetLeft ?? 0; // in the middle, or at the right edge on a wide screen
-  const right = shell.offsetWidth - left - width;
+  const side = (shell.offsetWidth - width) / 2;
+  // How far the panel is from the launcher's place in the bottom middle: 0 unless it opens at the right.
+  const away = (shell.parentElement?.offsetWidth ?? 0) / 2 - (shell.offsetLeft + shell.offsetWidth / 2);
   const shape = { width: 0, height: 0 };
   const draw = () => {
     const radius = LAUNCHER.radius + (PANEL_RADIUS - LAUNCHER.radius) * shape.height;
-    shell.style.clipPath = `inset(${top * (1 - shape.height)}px ${right * (1 - shape.width)}px 0px ${left * (1 - shape.width)}px round ${radius}px)`;
+    shell.style.clipPath = `inset(${top * (1 - shape.height)}px ${side * (1 - shape.width)}px 0px round ${radius}px)`;
   };
   const parts = shell.querySelectorAll("[data-rise]");
   const end = (phase: "open" | "closed") => () => {
@@ -43,10 +44,12 @@ function buildMorph(shell: HTMLElement, launcher: HTMLElement | null, width: num
     flushSync(() => onEnd(phase));
     shell.style.clipPath = "";
     gsap.set([launcher, ...parts], { clearProps: "all" });
+    gsap.set(shell, { clearProps: "transform" });
   };
   draw();
   return gsap
     .timeline({ paused: true, onUpdate: draw, onComplete: end("open"), onReverseComplete: end("closed") })
+    .fromTo(shell, { x: away }, { x: 0, duration: 0.6, ease: "power3.out" }, 0)
     .to(shape, { width: 1, duration: 0.42, ease: "power3.out" }, 0)
     .to(shape, { height: 1, duration: 0.6, ease: "expo.out" }, 0.04)
     .fromTo(launcher, { opacity: 1 }, { opacity: 0, duration: 0.16, ease: "none" }, 0)
@@ -60,10 +63,10 @@ function buildMorph(shell: HTMLElement, launcher: HTMLElement | null, width: num
 
 /**
  * The floating chat window (UFUQLY_BUILD_NOTES.md section 5, "Chat window"). The launcher and the panel
- * are one element: closed, it is clipped down to the launcher's shape. On a laptop or a larger screen it opens
- * as the right third, under the page's header, and the page moves into the rest. Under a mouse the launcher
- * widens into a message bar, and narrows again when the mouse leaves (globals.css). Only a click, a tap or
- * the keyboard opens the chat, and only the close button or Esc closes it.
+ * are one element: closed, it is clipped down to the launcher's shape in the bottom middle. On a laptop or a
+ * larger screen it glides from there into the right third, under the page's header, and the page moves into the
+ * rest. Under a mouse the launcher widens into a message bar, and narrows again when the mouse leaves
+ * (globals.css). Only a click, a tap or the keyboard opens the chat, and only the close button or Esc closes it.
  */
 export function ChatWindow({ defaultOpen = false, planFacts }: { defaultOpen?: boolean; /** On the plan page: the saved profile, so the chat can change it. */ planFacts?: Facts }) {
   const [phase, setPhase] = useState<Phase>(defaultOpen ? "open" : "closed");
@@ -127,7 +130,7 @@ export function ChatWindow({ defaultOpen = false, planFacts }: { defaultOpen?: b
   }, [isOpen, close]);
 
   return (
-    <div className="pointer-events-none fixed inset-x-0 bottom-2 z-50 flex justify-center sm:bottom-5 lg:bottom-4 lg:justify-end">
+    <div className="pointer-events-none fixed inset-x-0 bottom-2 z-50 flex justify-center sm:bottom-5">
       <div ref={shell} data-phase={phase} className="chat-shell pointer-events-auto relative text-foreground">
         <section id={panelId} role="dialog" aria-label={t.launcher} inert={!isOpen} className="flex size-full flex-col">
           <ChatPanel inputRef={input} onClose={close} />
@@ -140,7 +143,7 @@ export function ChatWindow({ defaultOpen = false, planFacts }: { defaultOpen?: b
           aria-controls={panelId}
           aria-label={t.launcher}
           onClick={open}
-          className="chat-launcher dark absolute inset-x-0 bottom-0 mx-auto cursor-pointer font-medium text-foreground lg:mr-0"
+          className="chat-launcher dark absolute inset-x-0 bottom-0 mx-auto cursor-pointer font-medium text-foreground"
         >
           <span className="chat-label flex items-center gap-2.5">
             <MessageCircleMore aria-hidden className="chat-icon size-6 text-horizon" />

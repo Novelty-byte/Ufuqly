@@ -154,8 +154,9 @@ holds content: the page is in the DOM underneath and the loader is `aria-hidden`
   darker `#1D6F96`. Above the chips an arc of night sky separates them from the conversation: navy to horizon
   blue, with a blue glow and stars that twinkle for about 5 s after each reply (`.star-arc`). Ufuqly's replies
   are plain text with the question in full ink. The launcher stays blue, to stand out on the page.
-- **Chat on a laptop or larger (the user's choice, 23 Dec):** from 64rem the launcher sits at the bottom right and
-  opens into the right third of the screen; the page moves into the other two thirds, so the chat covers nothing.
+- **Chat on a laptop or larger (the user's choice, 23 Dec):** the launcher stays in the bottom middle
+  on every screen. From 64rem a click makes it glide into the right third of the screen as it grows, and the page
+  moves into the other two thirds, so the chat covers nothing.
   It starts under the page's header: **phase 8 must set `--site-header` in globals.css to the header's height.**
   Parts of a page that change with the width use container queries (`@container`), because the page gets narrower
   while the chat is open. Phones and tablets keep the panel over the page.
