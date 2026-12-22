@@ -174,22 +174,20 @@
   --sidebar-ring: #7fd3f0;
 }
 
-/* the chat window: a lighter blue than the bands, with darker chips and cards on it. Every text pair is
-   at least 4.5:1 (docs/design-notes.md section 7). */
-.dark.chat-shell {
-  --chat-top: #2a6799;
-  --chat-bottom: #1f5a86;
+/* the chat window: off-white, with white cards and chips. Horizon blue is used for text here, so it is the
+   darker link blue. The launcher stays blue, to stand out on the page. (docs/design-notes.md section 7) */
+.chat-shell {
+  --chat-ground: #fbfaf6;
+  --horizon: #1d6f96;
+  --secondary: #ffffff; /* chips and the text box */
+  --accent: #e6f3fa; /* chips under the mouse */
+  --border: #dfe2e6;
+  --input: #b3c1d0;
+}
+.dark.chat-launcher {
   --horizon: #a5e3f8;
-  --link: #bdecfc;
-  --ring: #bdecfc;
   --primary: #a5e3f8;
-  --card: #123b5e;
-  --secondary: rgb(14 21 48 / 24%); /* chips and the text box */
-  --accent: rgb(14 21 48 / 36%); /* chips under the mouse */
-  --muted-foreground: #e0ecf5;
-  --destructive: #ffd2cc;
-  --border: rgb(244 246 250 / 24%);
-  --input: rgb(244 246 250 / 45%);
+  --ring: #bdecfc;
 }
 
 /* the Result Clock card and the shared summary: muted text a step lighter, because the ground turns to sea */
@@ -236,18 +234,29 @@
 }
 
 /* ---------- Chat window (src/components/chat) ----------
-   One shape in a clear horizon blue, lighter above and deeper below, with the horizon line above the text
-   box. Closed, the panel is clipped to the launcher at its bottom edge; under a mouse the launcher widens
-   into a message bar. */
+   One off-white shape with an arc of night sky above the text box. Closed, the panel is clipped to the
+   launcher at its bottom edge; under a mouse the launcher widens into a message bar. On a phone or tablet it
+   opens over the page; from 64rem it is the right third of the screen, and the page moves into the rest. */
+:root {
+  --site-header: 0px; /* the page header's height: the chat starts under it (the header comes in phase 8) */
+  --chat-third: max(100% / 3, 22.5rem);
+}
+@media (width >= 64rem) {
+  body {
+    transition: padding-right var(--motion-slow) var(--ease-out-soft);
+  }
+  body:has(.chat-shell:is([data-phase="opening"], [data-phase="open"])) {
+    padding-right: var(--chat-third);
+  }
+}
+
 @layer components {
   .chat-shell {
     width: min(25rem, calc(100vw - 1rem));
     height: calc(100dvh - 3rem);
     overflow: hidden;
     border-radius: var(--radius-panel);
-    background:
-      radial-gradient(95% 30% at 50% 102%, rgb(127 211 240 / 14%), transparent 75%),
-      linear-gradient(var(--chat-top) 40%, var(--chat-bottom));
+    background: var(--chat-ground);
     transition: box-shadow var(--motion-base);
   }
   @media (width >= 40rem) {
@@ -255,12 +264,31 @@
       height: min(80dvh, 44rem);
     }
   }
+  @media (width >= 64rem) {
+    .chat-shell {
+      width: calc(var(--chat-third) - 1rem);
+      height: calc(100dvh - var(--site-header) - 2rem);
+      margin-right: 1rem;
+    }
+  }
   .chat-shell[data-phase="closed"] {
     clip-path: inset(calc(100% - 3.5rem) calc(50% - 6.5rem) 0 round 1.125rem);
+    background: none;
     transition: clip-path var(--motion-base) var(--ease-out-soft);
   }
+  @media (width >= 64rem) {
+    .chat-shell[data-phase="closed"] {
+      clip-path: inset(calc(100% - 3.5rem) 0 0 calc(100% - 13rem) round 1.125rem);
+    }
+  }
+  /* off-white must not show beside the launcher while it widens */
+  .chat-shell[data-phase="closed"] > section {
+    visibility: hidden;
+  }
   .chat-shell[data-phase="open"] {
-    box-shadow: 0 28px 64px -24px rgb(14 21 48 / 55%);
+    box-shadow:
+      0 0 0 1px rgb(18 26 51 / 9%),
+      0 28px 64px -28px rgb(14 21 48 / 45%);
   }
   .chat-shell:not([data-phase="open"]) {
     border-radius: 0; /* the clip rounds the shape until the panel is fully open */
@@ -278,7 +306,7 @@
     width: 13rem;
     height: 3.5rem;
     border-radius: 1.125rem;
-    background: linear-gradient(var(--chat-top), var(--chat-bottom));
+    background: linear-gradient(#2a6799, #1f5a86);
     box-shadow: inset 0 0 0 1px rgb(165 227 248 / 45%);
     transition:
       width var(--motion-base) var(--ease-out-soft),
@@ -326,16 +354,62 @@
     animation-delay: 1.3s;
   }
 
-  .horizon-line {
+  /* the arc between the conversation and the chips: a night horizon, thick in the middle, with a blue glow */
+  .star-arc {
     position: relative;
+    height: 2.75rem;
+    margin-top: -1.25rem; /* its top lies over the log's empty last line */
+    pointer-events: none;
   }
-  .horizon-line::before {
+  .star-arc > svg {
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    filter: drop-shadow(0 0 5px rgb(56 163 209 / 90%)) drop-shadow(0 -3px 16px rgb(45 120 214 / 65%));
+  }
+  /* two sets of stars that take turns, for about 5 s after each reply */
+  .star-arc::before,
+  .star-arc::after {
     content: "";
     position: absolute;
-    inset: 0 0 auto;
-    height: 1px;
-    background: linear-gradient(90deg, transparent, var(--horizon) 30% 70%, transparent);
-    box-shadow: 0 0 14px 1px rgb(165 227 248 / 45%);
+    inset: 0;
+    z-index: 1;
+    animation: star-twinkle 1.2s 4 alternate var(--ease-in-out-soft);
+  }
+  .star-arc::before {
+    background:
+      radial-gradient(circle at 14% 34px, #fff 0.9px, transparent 1.5px),
+      radial-gradient(circle at 24% 26.5px, #fff 1.1px, transparent 1.9px),
+      radial-gradient(circle at 33% 21px, #fff 1px, transparent 1.7px),
+      radial-gradient(circle at 37.5% 24.5px, #fff 1.7px, transparent 2.9px),
+      radial-gradient(circle at 47% 17px, #fff 1px, transparent 1.7px),
+      radial-gradient(circle at 51.5% 24px, #fff 1.2px, transparent 2.0px),
+      radial-gradient(circle at 60% 18px, #fff 1.1px, transparent 1.9px),
+      radial-gradient(circle at 63.5% 22.5px, #fff 1.8px, transparent 3.1px),
+      radial-gradient(circle at 74% 24px, #fff 1.1px, transparent 1.9px),
+      radial-gradient(circle at 83% 31px, #fff 1.2px, transparent 2.0px),
+      radial-gradient(circle at 22% 14px, #2f8fd0 1px, transparent 1.7px),
+      radial-gradient(circle at 44% 5px, #2f8fd0 1.3px, transparent 2.2px),
+      radial-gradient(circle at 70% 8px, #2f8fd0 1.1px, transparent 1.9px),
+      radial-gradient(circle at 86% 19px, #2f8fd0 1px, transparent 1.7px);
+  }
+  .star-arc::after {
+    background:
+      radial-gradient(circle at 19% 30.5px, #fff 1.3px, transparent 2.2px),
+      radial-gradient(circle at 28% 25.5px, #fff 1px, transparent 1.7px),
+      radial-gradient(circle at 41% 18.5px, #fff 1.2px, transparent 2.0px),
+      radial-gradient(circle at 45.5% 22px, #fff 1px, transparent 1.7px),
+      radial-gradient(circle at 55.5% 19px, #fff 1.8px, transparent 3.1px),
+      radial-gradient(circle at 57% 25.5px, #fff 1px, transparent 1.7px),
+      radial-gradient(circle at 68% 22px, #fff 1.2px, transparent 2.0px),
+      radial-gradient(circle at 71% 27px, #fff 0.9px, transparent 1.5px),
+      radial-gradient(circle at 79% 28px, #fff 1.4px, transparent 2.4px),
+      radial-gradient(circle at 88% 35px, #fff 0.9px, transparent 1.5px),
+      radial-gradient(circle at 31% 9px, #2f8fd0 1.3px, transparent 2.2px),
+      radial-gradient(circle at 12% 23px, #2f8fd0 1px, transparent 1.7px),
+      radial-gradient(circle at 58% 3px, #2f8fd0 1px, transparent 1.7px),
+      radial-gradient(circle at 77% 11px, #2f8fd0 1.3px, transparent 2.2px);
+    animation-delay: 0.6s;
   }
 
   /* older messages fade out under the header */
@@ -389,7 +463,9 @@
   @media (prefers-reduced-motion: reduce) {
     .chat-item,
     .chip,
-    .chat-icon path {
+    .chat-icon path,
+    .star-arc::before,
+    .star-arc::after {
       animation: none !important;
     }
     .typing i {
@@ -411,6 +487,14 @@
   }
   80% {
     translate: 0 0;
+  }
+}
+@keyframes star-twinkle {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0.25;
   }
 }
 @keyframes chat-sun {
@@ -541,7 +625,7 @@
     transition: width var(--motion-slow) var(--ease-out-soft);
   }
 
-  /* three lanes: one under the other on a phone, along one line on a wide screen */
+  /* three lanes: one under the other on a phone, along one line when the page (without the chat) is wide */
   .lanes {
     display: grid;
     gap: 2.5rem;
@@ -584,7 +668,7 @@
       inset 0 0 0 2px var(--muted-foreground),
       0 0 0 3px var(--background);
   }
-  @media (width >= 64rem) {
+  @container (width >= 50rem) {
     .lanes {
       grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: 1.5rem;

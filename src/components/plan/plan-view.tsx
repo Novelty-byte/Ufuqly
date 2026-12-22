@@ -61,7 +61,7 @@ export function PlanView({ today, clock, ctx, items, wait, shareUrl, reminderEma
   );
 
   return (
-    <main className="mx-auto max-w-6xl px-4 pt-8 pb-28 sm:px-6 sm:pt-12">
+    <main className="@container mx-auto max-w-6xl px-4 pt-8 pb-28 sm:px-6 sm:pt-12">
       <h1 className="mb-5 text-h2 sm:mb-7">{t.title}</h1>
       <ResultClockCard clock={clock} today={today} deadlines={deadlines} whatIf={{ on: late, toggle: () => setLate(!late), changes }} />
 
@@ -128,7 +128,7 @@ export function PlanView({ today, clock, ctx, items, wait, shareUrl, reminderEma
           <h2 id="varies" className="mb-4 text-h3">
             {t.lanes.varies.title}
           </h2>
-          <ul className="grid gap-3 md:grid-cols-3">{groups.varies.map((p) => card(p))}</ul>
+          <ul className="grid gap-3 @2xl:grid-cols-3">{groups.varies.map((p) => card(p))}</ul>
         </section>
       )}
 

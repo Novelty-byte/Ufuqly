@@ -3,7 +3,7 @@
 import { ArrowUp, LoaderCircle, RotateCcw, X } from "lucide-react";
 import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent, type RefObject } from "react";
+import { useEffect, useId, useRef, useState, useSyncExternalStore, type KeyboardEvent, type RefObject } from "react";
 import { cn } from "cn";
 import { MESSAGE_MAX } from "@/core/chat/limits";
 import type { TurnInput } from "@/core/chat/turn";
@@ -14,6 +14,35 @@ import { Chips, SummaryCard } from "./chips";
 import { RecordCard } from "./record-card";
 
 const t = messages.chat.window;
+
+/** The night horizon between the conversation and the chips. Its stars are in globals.css (.star-arc). */
+function StarArc() {
+  const id = useId();
+  return (
+    <div aria-hidden className="star-arc">
+      <svg viewBox="0 0 400 44" preserveAspectRatio="none">
+        <defs>
+          <linearGradient id={`${id}-sky`}>
+            <stop offset="0" stopColor="#7fd3f0" stopOpacity="0" />
+            <stop offset="0.12" stopColor="#38a3d1" />
+            <stop offset="0.34" stopColor="#1f56b0" />
+            <stop offset="0.5" stopColor="#12296b" />
+            <stop offset="0.66" stopColor="#1f56b0" />
+            <stop offset="0.88" stopColor="#38a3d1" />
+            <stop offset="1" stopColor="#7fd3f0" stopOpacity="0" />
+          </linearGradient>
+          <linearGradient id={`${id}-rim`}>
+            <stop offset="0.04" stopColor="#7fd3f0" stopOpacity="0" />
+            <stop offset="0.5" stopColor="#c9f1ff" />
+            <stop offset="0.96" stopColor="#7fd3f0" stopOpacity="0" />
+          </linearGradient>
+        </defs>
+        <path d="M0 42Q200-16 400 42Q200 14 0 42Z" fill={`url(#${id}-sky)`} />
+        <path d="M0 42Q200-16 400 42" fill="none" stroke={`url(#${id}-rim)`} strokeWidth="1.5" vectorEffect="non-scaling-stroke" />
+      </svg>
+    </div>
+  );
+}
 
 /** The inside of the chat window: the log, the chips and the text box. */
 export function ChatPanel({ inputRef, onClose }: { inputRef: RefObject<HTMLTextAreaElement | null>; onClose: () => void }) {
@@ -125,8 +154,9 @@ export function ChatPanel({ inputRef, onClose }: { inputRef: RefObject<HTMLTextA
         )}
       </div>
 
-      <div data-rise className="horizon-line shrink-0">
-        <div data-lenis-prevent data-question={question.id} className="max-h-[32dvh] overflow-y-auto overscroll-contain px-4 pt-4">
+      <div data-rise className="shrink-0">
+        <StarArc key={replies} />
+        <div data-lenis-prevent data-question={question.id} className="max-h-[32dvh] overflow-y-auto overscroll-contain px-4 pt-1">
           <Chips key={`${replies}-${question.id}`} question={question} disabled={busy} onAnswer={answer} />
         </div>
         <div className="flex items-end gap-2 p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">

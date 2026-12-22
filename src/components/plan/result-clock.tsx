@@ -144,7 +144,7 @@ export function ResultClockCard({ clock: saved, today, deadlines, whatIf }: { cl
 
   return (
     <section aria-labelledby="result-clock" className="clock-card dark rounded-panel px-5 pt-6 pb-5 text-foreground sm:px-8 sm:pt-8 sm:pb-7">
-      <div className="grid gap-x-12 gap-y-6 lg:grid-cols-[auto_minmax(0,1fr)]">
+      <div className="grid gap-x-12 gap-y-6 @min-[60rem]:grid-cols-[auto_minmax(0,1fr)]">
         <div>
           <h2 id="result-clock" className="font-sans text-body text-muted-foreground">
             {date ? heading(saved) : t.inHand}
@@ -161,7 +161,7 @@ export function ResultClockCard({ clock: saved, today, deadlines, whatIf }: { cl
             <p className="mt-2 text-lead">{t.inHandText}</p>
           )}
         </div>
-        <div className="space-y-2 text-small text-muted-foreground lg:pt-1">
+        <div className="space-y-2 text-small text-muted-foreground @min-[60rem]:pt-1">
           {clock.confidence && !whatIf.on && (
             <p className="flex items-center gap-2.5 text-body font-medium text-foreground">
               <span aria-hidden className="flex items-end gap-1">

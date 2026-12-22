@@ -28,12 +28,14 @@ const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)"
  * through opening carries on from there.
  */
 function buildMorph(shell: HTMLElement, launcher: HTMLElement | null, width: number, onEnd: (phase: "open" | "closed") => void): gsap.core.Timeline {
+  gsap.set(launcher, { width });
   const top = shell.offsetHeight - LAUNCHER.height;
-  const side = (shell.offsetWidth - width) / 2;
+  const left = launcher?.offsetLeft ?? 0; // in the middle, or at the right edge on a wide screen
+  const right = shell.offsetWidth - left - width;
   const shape = { width: 0, height: 0 };
   const draw = () => {
     const radius = LAUNCHER.radius + (PANEL_RADIUS - LAUNCHER.radius) * shape.height;
-    shell.style.clipPath = `inset(${top * (1 - shape.height)}px ${side * (1 - shape.width)}px 0px round ${radius}px)`;
+    shell.style.clipPath = `inset(${top * (1 - shape.height)}px ${right * (1 - shape.width)}px 0px ${left * (1 - shape.width)}px round ${radius}px)`;
   };
   const parts = shell.querySelectorAll("[data-rise]");
   const end = (phase: "open" | "closed") => () => {
@@ -43,7 +45,6 @@ function buildMorph(shell: HTMLElement, launcher: HTMLElement | null, width: num
     gsap.set([launcher, ...parts], { clearProps: "all" });
   };
   draw();
-  gsap.set(launcher, { width });
   return gsap
     .timeline({ paused: true, onUpdate: draw, onComplete: end("open"), onReverseComplete: end("closed") })
     .to(shape, { width: 1, duration: 0.42, ease: "power3.out" }, 0)
@@ -59,9 +60,10 @@ function buildMorph(shell: HTMLElement, launcher: HTMLElement | null, width: num
 
 /**
  * The floating chat window (UFUQLY_BUILD_NOTES.md section 5, "Chat window"). The launcher and the panel
- * are one element: closed, it is clipped down to the launcher's shape. Under a mouse the launcher widens
- * into a message bar, and narrows again when the mouse leaves (globals.css). Only a click, a tap or the
- * keyboard opens the chat, and only the close button or Esc closes it.
+ * are one element: closed, it is clipped down to the launcher's shape. On a laptop or a larger screen it opens
+ * as the right third, under the page's header, and the page moves into the rest. Under a mouse the launcher
+ * widens into a message bar, and narrows again when the mouse leaves (globals.css). Only a click, a tap or
+ * the keyboard opens the chat, and only the close button or Esc closes it.
  */
 export function ChatWindow({ defaultOpen = false, planFacts }: { defaultOpen?: boolean; /** On the plan page: the saved profile, so the chat can change it. */ planFacts?: Facts }) {
   const [phase, setPhase] = useState<Phase>(defaultOpen ? "open" : "closed");
@@ -125,8 +127,8 @@ export function ChatWindow({ defaultOpen = false, planFacts }: { defaultOpen?: b
   }, [isOpen, close]);
 
   return (
-    <div className="pointer-events-none fixed inset-x-0 bottom-2 z-50 flex justify-center sm:bottom-5">
-      <div ref={shell} data-phase={phase} className="chat-shell dark pointer-events-auto relative text-foreground">
+    <div className="pointer-events-none fixed inset-x-0 bottom-2 z-50 flex justify-center sm:bottom-5 lg:bottom-4 lg:justify-end">
+      <div ref={shell} data-phase={phase} className="chat-shell pointer-events-auto relative text-foreground">
         <section id={panelId} role="dialog" aria-label={t.launcher} inert={!isOpen} className="flex size-full flex-col">
           <ChatPanel inputRef={input} onClose={close} />
         </section>
@@ -138,7 +140,7 @@ export function ChatWindow({ defaultOpen = false, planFacts }: { defaultOpen?: b
           aria-controls={panelId}
           aria-label={t.launcher}
           onClick={open}
-          className="chat-launcher absolute bottom-0 left-1/2 -translate-x-1/2 cursor-pointer font-medium"
+          className="chat-launcher dark absolute inset-x-0 bottom-0 mx-auto cursor-pointer font-medium text-foreground lg:mr-0"
         >
           <span className="chat-label flex items-center gap-2.5">
             <MessageCircleMore aria-hidden className="chat-icon size-6 text-horizon" />

@@ -13,6 +13,8 @@ async function recordMorph(page: Page) {
 const morph = (page: Page) => page.evaluate(() => (window as unknown as { seen: { phase: string; clip: string }[] }).seen);
 
 const shell = (page: Page) => page.locator("[data-phase]");
+/** The right third of 1440px, less the 16px beside it. */
+const BAR = 464;
 /** Is the window drawn (and clickable) near its left edge, where only the message bar reaches? */
 const barDrawn = (page: Page) =>
   shell(page).evaluate((el) => {
@@ -25,7 +27,7 @@ test("hovering only widens the launcher into a message bar, which closes again w
   await expect(launcher(page)).toBeVisible();
   expect((await launcher(page).boundingBox())?.width).toBe(208);
   await launcher(page).hover();
-  await expect.poll(async () => (await launcher(page).boundingBox())?.width).toBe(400);
+  await expect.poll(async () => Math.round((await launcher(page).boundingBox())?.width ?? 0)).toBe(BAR);
   await expect.poll(() => barDrawn(page)).toBe(true);
   await expect(page.locator(".chat-bar")).toHaveCSS("opacity", "1");
   await page.waitForTimeout(800); // resting on it never opens the chat
@@ -40,7 +42,7 @@ test("hovering only widens the launcher into a message bar, which closes again w
 test("a click opens the chat, and it stays open when the mouse leaves; the close button closes it", async ({ page }) => {
   await page.goto("/");
   await launcher(page).hover();
-  await expect.poll(async () => (await launcher(page).boundingBox())?.width).toBe(400);
+  await expect.poll(async () => Math.round((await launcher(page).boundingBox())?.width ?? 0)).toBe(BAR);
   await recordMorph(page);
   await launcher(page).click({ position: { x: 30, y: 28 } }); // the message bar's edge, outside the launcher's own shape
   await expect(shell(page)).toHaveAttribute("data-phase", "open");
@@ -52,9 +54,14 @@ test("a click opens the chat, and it stays open when the mouse leaves; the close
   await page.waitForTimeout(800);
   expect(await phase(page)).toBe("open");
 
+  // the right third of the screen, with the page beside it
   const box = await shell(page).boundingBox();
-  expect(box?.width).toBe(400);
-  expect(box?.height).toBeLessThanOrEqual(900 * 0.8);
+  expect(Object.values(box ?? {}).map(Math.round)).toEqual([960, 16, BAR, 868]); // x, y, width, height
+  const rightEdge = async () => {
+    const main = await page.locator("main").boundingBox();
+    return Math.round((main?.x ?? 0) + (main?.width ?? 0));
+  };
+  await expect.poll(rightEdge).toBeLessThanOrEqual(960);
 
   await page.getByRole("button", { name: "Close chat" }).click();
   await expect(shell(page)).toHaveAttribute("data-phase", "closed");
@@ -71,7 +78,7 @@ test("Esc closes it, and the conversation is kept", async ({ page }) => {
   await page.keyboard.press("Enter");
   await expect(page.getByText("What year were you born?")).toBeVisible();
 
-  await page.mouse.move(720, 850); // over the launcher's place: at most the message bar shows
+  await page.mouse.move(1320, 850); // over the launcher's place: at most the message bar shows
   await page.keyboard.press("Escape");
   await expect(shell(page)).toHaveAttribute("data-phase", "closed");
   await expect(launcher(page)).toBeFocused();
@@ -81,6 +88,18 @@ test("Esc closes it, and the conversation is kept", async ({ page }) => {
   await launcher(page).click();
   await expect(shell(page)).toHaveAttribute("data-phase", "open");
   await expect(page.getByText("I am in class 12")).toBeVisible();
+});
+
+test("the open chat starts under the page's header, and a narrower window opens it over the page as before", async ({ page }) => {
+  await page.goto("/start");
+  await page.addStyleTag({ content: ":root { --site-header: 72px }" });
+  await expect.poll(async () => (await shell(page).boundingBox())?.y).toBe(88);
+  expect((await shell(page).boundingBox())?.height).toBe(900 - 72 - 32);
+
+  await page.setViewportSize({ width: 900, height: 800 });
+  await expect.poll(async () => (await shell(page).boundingBox())?.width).toBe(400);
+  expect((await shell(page).boundingBox())?.x).toBe(250);
+  expect(await page.locator("body").evaluate((el) => getComputedStyle(el).paddingRight)).toBe("0px");
 });
 
 for (const key of ["Enter", "Space"]) {

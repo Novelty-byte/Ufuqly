@@ -149,12 +149,16 @@ holds content: the page is in the DOM underneath and the loader is `aria-hidden`
 - **Three.js (settled 22 Dec):** Three.js with WebGL is allowed in the landing page hero only (phase 8),
   in a glass or jelly look. The website must load properly: the hero's text and the chat never wait for
   it, and a phone without WebGL, or with reduced motion, gets a still picture. No WebGL anywhere else.
-- **Chat window (22 Dec):** one shape in a clear horizon blue (`#2A6799` over `#1F5A86`), lighter than
-  the navy bands, always in `.dark.chat-shell`. Chips and the text box are a darker tint of it, cards are
-  `#123B5E`, and the student's bubbles are pale horizon blue `#A5E3F8` with navy text. Lowest contrast:
-  4.55:1 (links on the panel); reply text 4.66:1, chips 7.1:1, cards 9:1 and up. A glowing horizon line
-  sits above the chips and text box; short chats start just above it. Ufuqly's replies are plain text
-  with the question in full ink.
+- **Chat window (the user's choice, 23 Dec):** off-white (`#FBFAF6`) with white cards and chips, in
+  `.chat-shell`. The student's bubbles are horizon blue with navy text (6.0:1); horizon blue used as text is the
+  darker `#1D6F96`. Above the chips an arc of night sky separates them from the conversation: navy to horizon
+  blue, with a blue glow and stars that twinkle for about 5 s after each reply (`.star-arc`). Ufuqly's replies
+  are plain text with the question in full ink. The launcher stays blue, to stand out on the page.
+- **Chat on a laptop or larger (the user's choice, 23 Dec):** from 64rem the launcher sits at the bottom right and
+  opens into the right third of the screen; the page moves into the other two thirds, so the chat covers nothing.
+  It starts under the page's header: **phase 8 must set `--site-header` in globals.css to the header's height.**
+  Parts of a page that change with the width use container queries (`@container`), because the page gets narrower
+  while the chat is open. Phones and tablets keep the panel over the page.
 - **Launcher (22 Dec):** under a mouse it widens into a message bar and narrows again when the mouse
   leaves; that is CSS only. A click, a tap or the keyboard opens the full chat, which only the close
   button or Esc closes. The launcher and panel are the same element: GSAP moves only its `clip-path`,
