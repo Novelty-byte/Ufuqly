@@ -115,7 +115,7 @@ test("shows the app's own card for a record, with its official link", async ({ p
     freeToApply: true,
     lastChecked: "2026-12-01",
   };
-  await fakeTurns(page, { reply: "It covers tuition and a living stipend.", records: [record] });
+  await fakeTurns(page, { reply: "It covers tuition and a living stipend. See https://alpha.example.org/a-very-long-address/that-has-to-wrap/scholarships.", records: [record] });
   await page.goto("/start");
   await textBox(page).fill("what does the fixture alpha scholarship cover?");
   await page.keyboard.press("Enter");
@@ -123,7 +123,8 @@ test("shows the app's own card for a record, with its official link", async ({ p
   await expect(card).toContainText("tuition and living stipend");
   await expect(card).toContainText("Each university sets its own deadline.");
   await expect(card.getByRole("link", { name: "Open the official page" })).toHaveAttribute("href", "https://alpha.example.org/");
-  await page.screenshot({ path: "test-results/record-card.png", animations: "disabled" });
+  // the long link in the reply wraps instead of running out of the panel
+  expect(await page.getByRole("log").evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
 });
 
 test("countries: up to 5 picks, sent together", async ({ page }) => {

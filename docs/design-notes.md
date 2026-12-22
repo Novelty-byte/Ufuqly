@@ -149,3 +149,7 @@ holds content: the page is in the DOM underneath and the loader is `aria-hidden`
 - **Three.js (22 Dec, the user's words):** "you may use Three.js in the hero section or the landing
   page", possibly with glass morphism or jelly morphism, "but no WebGL". This applies to the landing
   hero only. Three.js normally draws with WebGL, so the renderer is settled with the user before phase 8.
+- **Chat window (22 Dec):** one shape in the favicon's colours, navy sky over deep-teal sea, always in
+  `.dark`. A glowing horizon line sits above the chips and text box; short chats start just above it.
+  The launcher and panel are the same element: GSAP moves only its `clip-path`. Ufuqly's replies are
+  plain text with the question in full ink; the student's messages are horizon-blue bubbles.

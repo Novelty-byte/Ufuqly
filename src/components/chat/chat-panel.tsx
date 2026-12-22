@@ -81,14 +81,14 @@ export function ChatPanel({ inputRef, onClose }: { inputRef: RefObject<HTMLTextA
         {log.map((item, i) =>
           item.role === "student" ? (
             <div key={i} data-item className="chat-item flex justify-end">
-              <p className="max-w-[85%] rounded-card rounded-br-md bg-primary px-4 py-2.5 leading-snug break-words whitespace-pre-wrap text-primary-foreground">
+              <p className="max-w-[85%] rounded-card rounded-br-md bg-primary px-4 py-2.5 leading-snug wrap-anywhere whitespace-pre-wrap text-primary-foreground">
                 <span className="sr-only">{t.you} </span>
                 {item.text}
               </p>
             </div>
           ) : (
             <div key={i} data-item className="chat-item space-y-3">
-              {item.reply && <p className="text-foreground/80">{item.reply}</p>}
+              {item.reply && <p className="wrap-anywhere text-foreground/80">{item.reply}</p>}
               {item.records.map((record) => (
                 <RecordCard key={record.id} record={record} />
               ))}
