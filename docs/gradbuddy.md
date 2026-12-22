@@ -9,7 +9,7 @@ name, and the notes need no change.** New details the notes don't mention are ma
 
 - Headers: `content-type: application/json` and `user-agent: $GRADBUDDY_USER_AGENT`. No API key.
 - Top level, `additionalProperties: false`: `person` (required), `fill_defaults` (default `true`),
-  `partner` (enum `[collegepossible]` only), `limit_payments_practical`. Anything else is a 400.
+  `partner` (our app's name; see "Decisions"), `limit_payments_practical`. Any other field is a 400.
 - `person` (`PlanPerson`, `unevaluatedProperties: false`):
 
   | Field | We send | Notes |
@@ -106,7 +106,13 @@ while building.
   and the card says so.
 - **`parent_contribution`:** left out (the API's default is 0). The student's budget is in rupees and
   we have no exchange rate to use.
-- **`partner`:** left out while `GRADBUDDY_PARTNER_ID` is missing, empty or blank.
+- **`partner`:** the value of `GRADBUDDY_PARTNER_ID`, left out while it is missing, empty or blank.
+  On 22 Dec 2026 the spec allows any name of up to 40 letters, numbers, dashes and underscores, and
+  ignores any other value; it is never an error. (The copy checked in phase 0 allowed only
+  `collegepossible`.) It tells GradBuddy who is calling. Our name shows on the plan page only once
+  they register it (hello@gradbuddy.io).
+- **`link.url`** opens on `uat.gradbuddy.io`. That is GradBuddy's documented address for plan links
+  (https://uat.gradbuddy.io/developers); API calls go to `plan.gradbuddy.io`.
 
 ## How we call it
 

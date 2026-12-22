@@ -10,7 +10,7 @@ const optional = z.string().optional().transform((v) => v?.trim() || undefined);
 const envSchema = z.object({
   GRADBUDDY_API_URL: optional.transform((v) => v ?? "https://plan.gradbuddy.io/v1/plan"),
   GRADBUDDY_USER_AGENT: optional.transform((v) => v ?? "Ufuqly/0.1 (Cosmo Hacks 2026 project)"),
-  /** Missing, empty and blank all mean "no partner": GradBuddy refuses any id it hasn't confirmed. */
+  /** Our app's name, so GradBuddy knows who is calling. Missing, empty and blank all mean "no partner". */
   GRADBUDDY_PARTNER_ID: optional,
 });
 export type GradbuddyEnv = { url: string; userAgent: string; partner: string | undefined };
