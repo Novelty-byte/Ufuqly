@@ -5,6 +5,18 @@ export const messages = {
     name: "Ufuqly",
     description: "Plan funded study around the day your board result comes out.",
   },
+  start: { title: "Start planning" },
+  // Until phase 4 builds the plan page.
+  plan: {
+    title: "Your plan",
+    loading: "Opening your plan",
+    saved: "Your details are saved",
+    savedText: "Your result date and the scholarships you can still make will show here soon.",
+    missing: "This plan isn't on this device",
+    missingText: "A plan opens only in the browser that made it. You can make yours in a few minutes.",
+    edit: "Change my details",
+    start: "Start planning",
+  },
   calendar: {
     name: "Ufuqly plan",
     result: "Your board result is expected",
@@ -26,6 +38,24 @@ export const messages = {
       send: "Send",
       typing: "Ufuqly is typing",
       error: "Something went wrong. Please try again.",
+      retry: "Send again",
+      saving: "Saving your details",
+      saveError: "I couldn't save your details. Tap Looks right to try again.",
+      you: "You:",
+      done: "Done",
+      fix: (label: string) => `Fix ${label}`,
+    },
+    // The cards under a reply: the app's own words around a verified record.
+    card: {
+      scholarship: "Scholarship",
+      competition: "Competition",
+      covers: "Covers",
+      partlyCovers: "Partly covers",
+      deadline: "Deadline",
+      varies: "Each university sets its own deadline. Check the one you apply to.",
+      eligible: "Open to",
+      link: "Open the official page",
+      checked: (date: string) => `Checked ${date}`,
     },
     greeting: "Hi, I'm Ufuqly. I'll help you plan funded study around the day your board result comes out.",
     questions: {

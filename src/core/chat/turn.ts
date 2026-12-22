@@ -22,6 +22,8 @@ export const TURN_TEXT_MAX = 700;
 export const MESSAGE_MAX = 280;
 /** Side questions in a row before code tells Gemini to steer back (so the 3rd one steers back). */
 export const SIDE_RUN_LIMIT = 2;
+/** Typed at the summary card, these mean the same as tapping Looks right. */
+const CONFIRMS = /^(yes|yeah|yep|ok|okay|correct|right|all good|(yes,? )?((it|that|this|all) )?looks (right|good|fine|correct))[\s.!]*$/i;
 
 export type ChatState = { v: 1; facts: Facts; turns: number; sideRun: number; focus: FactId | null; history: Turn[] };
 export const newChatState = (): ChatState => ({ v: 1, facts: {}, turns: 0, sideRun: 0, focus: null, history: [] });
@@ -163,7 +165,10 @@ export async function runTurn(previous: ChatState | null, input: TurnInput, deps
       };
     };
     if (!chip.valid) return done(t.templates.unclear, pendingView, {});
-    if (chip.complete) return done(t.templates.complete, null, {}, true);
+    if (chip.complete) {
+      // Looks right counts only when nothing is left to ask; otherwise the open question comes back.
+      return pending === "summary" ? done(t.templates.complete, null, {}, true) : done("", pendingView, {});
+    }
     if (chip.fix) {
       const ctx = viewCtx(turns, prevClock);
       return done(t.templates.fix, questionView(QUESTION_FOR[chip.fix], state.facts, ctx), { focus: chip.fix });
@@ -175,6 +180,9 @@ export async function runTurn(previous: ChatState | null, input: TurnInput, deps
 
   // ---------- A typed message ----------
   const text = input.text.trim().slice(0, MESSAGE_MAX);
+  if (pending === "summary" && CONFIRMS.test(text)) {
+    return runTurn(previous, { type: "chip", question: "summary", value: "looks_right" }, deps, opts);
+  }
   const recent = state.history.slice(-4);
   const call1 = await withTimeout(opts.call1Ms ?? CALL1_MS, (signal) =>
     deps.readMessage({ message: text, questionId: pending, question: pendingView.text, recent, boards: boardNames, today }, signal),

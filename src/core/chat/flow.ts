@@ -28,6 +28,7 @@ import {
   type Refusal,
 } from "./facts";
 import { formatShortMonth } from "./format";
+import { INTRO_QUESTION } from "./intro";
 
 const t = messages.chat;
 
@@ -149,7 +150,7 @@ export function questionView(q: QuestionId, facts: Facts, ctx: ViewContext): Que
   const view = (text: string, chips: Chip[], extra: Partial<QuestionView> = {}): QuestionView => ({ id: q, text, chips, multi: false, ...extra });
   switch (q) {
     case "intro":
-      return view(t.questions.intro, [{ value: "step_by_step", label: t.chips.stepByStep }]);
+      return INTRO_QUESTION;
     case "birthYear": {
       const y = yearOf(ctx.today);
       const years = [19, 18, 17, 16, 15].map((age) => String(y - age));

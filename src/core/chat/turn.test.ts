@@ -172,7 +172,33 @@ describe("other turns", () => {
     expect(fixed.reply).toBe("Updated: CAIE (Cambridge).");
     expect(fixed.question?.id).toBe("citizenship");
     expect(fixed.state.focus).toBeNull();
-    const done = await runTurn(fixed.state, { type: "chip", question: "summary", value: "looks_right" }, d, opts);
-    expect(done.complete).toBe(true);
+    // Looks right doesn't count while a question is still open
+    const early = await runTurn(fixed.state, { type: "chip", question: "summary", value: "looks_right" }, d, opts);
+    expect(early).toMatchObject({ complete: false, question: { id: "citizenship" } });
+  });
+
+  it("finishes on Looks right, tapped or typed, once nothing is left to ask", async () => {
+    const d = deps("error", "error");
+    const facts = {
+      birthYear: 2008,
+      board: "Test Board",
+      group: "ics" as const,
+      stage: "finished" as const,
+      marks: { basis: "final" as const, pct: 81, grades: null, unknown: false },
+      countries: ["GB"],
+      fields: [],
+      budget: "none" as const,
+      english: null,
+    };
+    const state: ChatState = { ...started, facts };
+    expect((await runTurn(state, { type: "chip", question: "summary", value: "looks_right" }, d, opts)).complete).toBe(true);
+    for (const typed of ["yes", "Looks good!", "yes, it looks right", "ok"]) {
+      expect((await runTurn(state, text(typed), d, opts)).complete, typed).toBe(true);
+    }
+    for (const typed of ["yes but my marks are 85", "looks wrong"]) {
+      expect((await runTurn(state, text(typed), d, opts)).complete, typed).toBe(false);
+    }
+    // the same words answer nothing while a question is open
+    expect((await runTurn(started, text("yes"), d, opts)).complete).toBe(false);
   });
 });
