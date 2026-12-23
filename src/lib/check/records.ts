@@ -17,8 +17,8 @@ export async function loadCheckRecords(now = Date.now()): Promise<CheckRecord[]>
   const db = createClient(env.NEXT_PUBLIC_SUPABASE_URL, env.NEXT_PUBLIC_SUPABASE_ANON_KEY, { auth: { persistSession: false } });
   const [scholarships, competitions] = await Promise.all([planCandidates({ db, serverKey: env.SERVER_RECORDS_KEY }, ["bachelors", "masters", "both"]), loadCompetitions(now)]);
   const rows: CheckRecord[] = [
-    ...scholarships.map((r) => ({ id: r.id, kind: "scholarship" as const, name: r.name, provider: r.provider, url: r.official_url, lastChecked: r.last_checked })),
-    ...competitions.map((r) => ({ id: r.id, kind: "competition" as const, name: r.name, provider: r.runBy ?? "", url: r.officialUrl, lastChecked: r.lastChecked, fee: r.entryFee })),
+    ...scholarships.map((r) => ({ id: r.id, kind: "scholarship" as const, name: r.name, provider: r.provider, url: r.official_url, lastChecked: r.last_checked, country: r.country })),
+    ...competitions.map((r) => ({ id: r.id, kind: "competition" as const, name: r.name, provider: r.runBy ?? "", url: r.officialUrl, lastChecked: r.lastChecked, country: r.country, fee: r.entryFee })),
   ];
   cache = { at: now, rows };
   return rows;

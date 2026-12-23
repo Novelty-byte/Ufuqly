@@ -225,6 +225,25 @@ describe("the web search", () => {
     expect(asked).toHaveLength(1);
   });
 
+  it("drops warnings about another country's programme with the same name", async () => {
+    const pib = { url: "https://www.pib.gov.in/fact", title: "PIB Fact Check", text: "The free laptop scheme message in the Prime Minister's name is fake." };
+    const news = { url: "https://news.example/laptops", title: "Fake laptop scheme", text: "Indian students were warned about a fake PM laptop yojana." };
+    const dawn = { url: "https://news.example/pk", title: "Fake laptop forms", text: "Students in Pakistan were warned about fake forms for the PM laptop scheme." };
+    const names = { programme: "Prime Minister laptop scheme", provider: "" };
+    const warn = (...pages: number[]) => ({ official_page: null, scam_warnings: pages.map((page) => ({ page, claim: "Fake forms are going around" })) });
+    const search = (post: string, pages: Page[], answers: unknown[], record: CheckRecord | null = null) => searchWeb(gemini(...answers).models, async () => pages, post, record, known, signal);
+    // all pages are about India: Gemini isn't even asked about them
+    expect(await search("Prime Minister laptop scheme", [pib, news], [names])).toEqual({ official: null, warnings: [], named: true });
+    // Pakistan's own warning stays, and it is page 1 now
+    expect((await search("Prime Minister laptop scheme", [pib, news, dawn], [names, warn(1)])).warnings.map((w) => w.url)).toEqual([dawn.url]);
+    // a neutral page, but the claim gives the country away
+    const vague = { url: "https://facts.example/1", title: "Fake", text: "A laptop scheme message is fake." };
+    expect((await search("Prime Minister laptop scheme", [vague], [names, { official_page: null, scam_warnings: [{ page: 1, claim: "India's government says it is fake" }] }])).warnings).toEqual([]);
+    // the post itself is about India, or our record is a programme abroad: nothing is dropped
+    expect((await search("India's Prime Minister laptop scheme", [news], [names, warn(1)])).warnings).toHaveLength(1);
+    expect((await search("the post", [news], [warn(1)], { ...SH, country: "Hungary" })).warnings).toHaveLength(1);
+  });
+
   it("searches for nothing when the post names nobody", async () => {
     const { models } = gemini({ programme: "", provider: "" });
     const find = vi.fn(async () => PAGES);

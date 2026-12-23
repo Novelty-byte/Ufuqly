@@ -1,7 +1,7 @@
 // Step 2, check 1: does the post name a programme in our verified records?
 import { normalizeKeyPart } from "../match-key";
 
-export type CheckRecord = { id: string; kind: "scholarship" | "competition"; name: string; provider: string; url: string; lastChecked: string; /** A contest's entry fee, as our record words it. */ fee?: string | null };
+export type CheckRecord = { id: string; kind: "scholarship" | "competition"; name: string; provider: string; url: string; lastChecked: string; country?: string; /** A contest's entry fee, as our record words it. */ fee?: string | null };
 
 export const MAX_MATCHES = 3;
 

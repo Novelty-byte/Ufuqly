@@ -3,6 +3,7 @@ import { ThinkingLevel, type ContentListUnion, type GenerateContentConfig, type 
 import type { z } from "zod";
 import { geminiSchema } from "@/core/chat/prompts";
 import { BACKUP_MS, withBackup } from "@/core/chat/turn";
+import { aboutElsewhere } from "@/core/check/elsewhere";
 import { hostOf, isOfficial, URL_IN_TEXT } from "@/core/check/links";
 import type { CheckRecord } from "@/core/check/match";
 import { EXPLAIN_SYSTEM, explainPrompt, explainSchema, IMAGE_SYSTEM, imageSchema, NAMES_SYSTEM, namesPrompt, namesSchema, PAGES_SYSTEM, pagesPrompt, pagesSchema, type Page, type RawPages } from "@/core/check/prompts";
@@ -62,10 +63,14 @@ export async function searchWeb(models: Models, find: Find, post: string, record
   if (!name) return { official: null, warnings: [], named: false };
   const queries = [`${name} scam fraud fake warning`, ...(record ? [] : [`${name} official website`])];
   const found = (await Promise.all(queries.map((query) => find(query, signal)))).flat();
-  const pages = found.filter((p, i) => found.findIndex((o) => o.url === p.url) === i);
+  // A record from another country is itself abroad, so pages from there are about it.
+  const abroad = Boolean(record?.country && record.country !== "Pakistan");
+  const elsewhere = (page: Page) => !abroad && aboutElsewhere(page, `${post} ${name}`);
+  const pages = found.filter((p, i) => found.findIndex((o) => o.url === p.url) === i && !elsewhere(p));
   if (pages.length === 0) return { official: null, warnings: [], named: true };
   const { out } = await either(models, (model, s) => ask(model, pagesSchema, pagesPrompt(name, pages), { systemInstruction: PAGES_SYSTEM, abortSignal: s }), signal);
-  const kept = keepBacked(out, pages, known);
+  const backed = keepBacked(out, pages, known);
+  const kept = { ...backed, warnings: backed.warnings.filter((w) => !elsewhere({ url: w.url, title: "", text: w.claim })) };
   return record ? { ...kept, official: null } : kept; // our record's own page is the official one
 }
 
