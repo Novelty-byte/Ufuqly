@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { cn } from "cn";
 import { messages } from "@/messages/en";
+import { Glitch } from "./glitch";
 import { SiteMenu } from "./site-menu";
 import { Wordmark } from "./wordmark";
 
@@ -20,13 +21,13 @@ export function SiteHeader({ dark = false }: { dark?: boolean }) {
       <div className="site-bar">
         <nav aria-label={t.main} className="hidden items-center lg:flex">
           <Link href="/plan" className={linkClass}>
-            {t.plan}
+            <Glitch>{t.plan}</Glitch>
           </Link>
           <Link href="/compete" className={linkClass}>
-            {t.compete}
+            <Glitch>{t.compete}</Glitch>
           </Link>
           <Link href="/check" className={linkClass}>
-            {t.check}
+            <Glitch>{t.check}</Glitch>
           </Link>
         </nav>
         <Link href="/" aria-label={t.home} className="site-logo">
@@ -34,7 +35,7 @@ export function SiteHeader({ dark = false }: { dark?: boolean }) {
         </Link>
         <div className="flex items-center justify-end gap-1.5">
           <Link href="/start" className="hidden min-h-10 items-center rounded-full bg-primary px-4 text-small font-medium text-primary-foreground transition-colors duration-(--motion-fast) hover:bg-primary/85 sm:inline-flex">
-            {t.start}
+            <Glitch>{t.start}</Glitch>
           </Link>
           <SiteMenu />
         </div>

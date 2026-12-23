@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRef, useState } from "react";
 import { messages } from "@/messages/en";
+import { Glitch } from "./glitch";
 
 const t = messages.nav;
 const LINKS = [
@@ -31,13 +32,13 @@ export function SiteMenu() {
         }}
         className="menu-toggle"
       >
-        {t.menu}
+        <Glitch>{t.menu}</Glitch>
         <span aria-hidden className="menu-lines" />
       </button>
       <dialog ref={dialog} aria-label={t.menu} onClose={() => setOpen(false)} onClick={(e) => e.target === e.currentTarget && close()} data-lenis-prevent className="site-menu dark">
         <div className="site-menu-top">
           <button type="button" onClick={close} className="menu-toggle">
-            {t.close}
+            <Glitch>{t.close}</Glitch>
             <span aria-hidden className="menu-lines menu-lines-x" />
           </button>
         </div>

@@ -96,13 +96,13 @@
 
   /* brand */
   --horizon: #38a3d1; /* fills only: 2.65:1 on the ground, never text */
-  --link: #1d6f96; /* 5.15:1 on the ground */
+  --link: #1a678c; /* 5.6:1 on the ground, 5.1:1 on --secondary */
   --sky: #0e1530;
   --sea: #0c2e45;
-  --success: #15803d;
-  --warning: #a15c07;
+  --success: #12703a;
+  --warning: #8f5106;
 
-  --background: #f4f6fa;
+  --background: #eaf4fa; /* the landing page's day keeps #f4f6fa (landing.css) */
   --foreground: #121a33;
   --card: #ffffff;
   --card-foreground: #121a33;
@@ -110,16 +110,16 @@
   --popover-foreground: #121a33;
   --primary: #38a3d1;
   --primary-foreground: #121a33; /* 6.0:1 on horizon blue */
-  --secondary: #e7eaef;
+  --secondary: #d9eaf4;
   --secondary-foreground: #121a33;
-  --muted: #e7eaef;
-  --muted-foreground: #5e667a; /* 5.3:1 */
-  --accent: #e7eaef;
+  --muted: #d9eaf4;
+  --muted-foreground: #525b70; /* 6.1:1 */
+  --accent: #d9eaf4;
   --accent-foreground: #121a33;
   --destructive: #b42318;
-  --border: #d5dae3;
-  --input: #d5dae3;
-  --ring: #1d6f96;
+  --border: #cbdde8;
+  --input: #cbdde8;
+  --ring: #1a678c;
   --chart-1: #38a3d1;
   --chart-2: #1d6f96;
   --chart-3: #7fd3f0;
@@ -407,6 +407,223 @@ html {
   }
 }
 
+/* ---------- Glitch (src/components/site/glitch.tsx) ----------
+   Two copies of the word, one for its top and one for its bottom, jump apart with a blue and a white edge. The
+   word itself keeps its place and is only see-through while they do. */
+@layer components {
+  .glitch {
+    position: relative;
+    display: inline-block;
+    white-space: nowrap;
+  }
+  .glitch::before,
+  .glitch::after {
+    content: attr(data-text);
+    content: attr(data-text) / ""; /* a screen reader reads the word once */
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    -webkit-text-fill-color: currentColor;
+    text-shadow:
+      2px 0 rgb(56 163 209 / 85%),
+      -2px 0 rgb(165 227 248 / 85%);
+    pointer-events: none;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    :is(a, button):is(:hover, :focus-visible) > .glitch {
+      animation: glitch-word 440ms step-end;
+    }
+    :is(a, button):is(:hover, :focus-visible) > .glitch::before {
+      animation: glitch-top 440ms step-end;
+    }
+    :is(a, button):is(:hover, :focus-visible) > .glitch::after {
+      animation: glitch-bottom 440ms step-end;
+    }
+  }
+}
+@keyframes glitch-word {
+  0%,
+  88% {
+    -webkit-text-fill-color: transparent;
+  }
+  100% {
+    -webkit-text-fill-color: currentColor;
+  }
+}
+@keyframes glitch-top {
+  0% {
+    opacity: 1;
+    clip-path: inset(-2px -10px 58%);
+    transform: translateX(-5px);
+  }
+  16% {
+    opacity: 1;
+    clip-path: inset(-2px -10px 30%);
+    transform: translateX(6px) skewX(-24deg);
+  }
+  32% {
+    opacity: 1;
+    clip-path: inset(-2px -10px 70%);
+    transform: translateX(-3px) scaleX(1.06);
+  }
+  48% {
+    opacity: 1;
+    clip-path: inset(-2px -10px 46%);
+    transform: translateX(5px) skewX(14deg);
+  }
+  66% {
+    opacity: 1;
+    clip-path: inset(-2px -10px 22%);
+    transform: translateX(-2px);
+  }
+  82% {
+    opacity: 1;
+    clip-path: inset(-2px -10px 50%);
+    transform: translateX(1px);
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes glitch-bottom {
+  0% {
+    opacity: 1;
+    clip-path: inset(42% -10px -2px);
+    transform: translateX(4px) skewX(10deg);
+  }
+  16% {
+    opacity: 1;
+    clip-path: inset(70% -10px -2px);
+    transform: translateX(-7px);
+  }
+  32% {
+    opacity: 1;
+    clip-path: inset(30% -10px -2px);
+    transform: translateX(5px) skewX(18deg);
+  }
+  48% {
+    opacity: 1;
+    clip-path: inset(54% -10px -2px);
+    transform: translateX(-4px) scaleX(0.95);
+  }
+  66% {
+    opacity: 1;
+    clip-path: inset(78% -10px -2px);
+    transform: translateX(4px);
+  }
+  82% {
+    opacity: 1;
+    clip-path: inset(50% -10px -2px);
+    transform: translateX(-1px);
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+/* ---------- Page scenes (src/components/site/scene.tsx) ----------
+   Behind every student page: the horizon by day, and glass objects about what the page does. On a laptop they stay
+   in the margins while the page scrolls; on a phone one stands by the title and one at the page's end. */
+@layer components {
+  .page {
+    position: relative;
+    isolation: isolate;
+    --page-end: 7rem; /* a phone's room for the object under the page's last line */
+    min-height: 100dvh;
+    padding-block: var(--site-header) var(--page-end);
+  }
+  @media (width >= 64rem) {
+    .page {
+      --page-end: 0rem;
+    }
+  }
+  .scene {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    overflow: clip;
+    background:
+      radial-gradient(34rem 24rem at 92% 0, rgb(127 211 240 / 42%), transparent),
+      radial-gradient(30rem 26rem at 0 38rem, rgb(255 255 255 / 75%), transparent);
+    pointer-events: none;
+  }
+  .scene > * {
+    position: absolute;
+  }
+  .scene > img {
+    width: var(--size);
+    height: auto;
+    animation: scene-in 900ms var(--ease-out-soft) backwards;
+  }
+  .scene > .scene-a {
+    --size: 6.75rem;
+    top: 3.5rem;
+    right: -1.5rem;
+    mask-image: linear-gradient(black 35%, transparent 90%);
+  }
+  .scene > .scene-b {
+    --size: 9.5rem;
+    right: -1.5rem;
+    bottom: 1.5rem;
+    animation-delay: 120ms;
+  }
+  .scene > .scene-c {
+    display: none;
+  }
+  /* the sea under the page: a pale arc with a white edge */
+  .scene-sea {
+    bottom: 0;
+    left: 50%;
+    width: max(300%, 150rem);
+    height: 10rem;
+    translate: -50%;
+    border-radius: 50% 50% 0 0 / 100% 100% 0 0;
+    background: linear-gradient(#cfe8f5, #dff0f8);
+    box-shadow:
+      0 -1px 0 1px #ffffff,
+      0 -14px 50px rgb(56 163 209 / 22%);
+  }
+  @media (width >= 64rem) {
+    .scene {
+      --margin: max(0px, (100% - var(--chat-room) - var(--content)) / 2);
+      position: fixed;
+    }
+    /* in the middle of the margin, and never far over the page's text */
+    .scene > .scene-a,
+    .scene > .scene-c {
+      right: calc(var(--chat-room) + var(--free, 0rem) + min((var(--margin) - var(--size)) / 2, var(--margin) - var(--size) * 0.8));
+    }
+    .scene > .scene-a {
+      --size: clamp(11rem, 17vw, 18rem);
+      top: 17vh;
+      mask-image: none;
+    }
+    .scene > .scene-b {
+      --size: clamp(10rem, 15vw, 16rem);
+      right: auto;
+      bottom: auto;
+      top: 46vh;
+      left: min((var(--margin) - var(--size)) / 2, var(--margin) - var(--size));
+    }
+    .scene > .scene-c {
+      --size: clamp(8rem, 10vw, 11rem);
+      display: block;
+      bottom: 9vh;
+      animation-delay: 240ms;
+    }
+    .scene-sea {
+      left: calc(50% - var(--chat-room) / 2);
+      height: 16vh;
+    }
+  }
+}
+@keyframes scene-in {
+  from {
+    opacity: 0;
+    translate: 0 2rem;
+  }
+}
+
 /* ---------- Chat window (src/components/chat) ----------
    One off-white shape with an arc of night sky above the text box. Closed, the panel is clipped to the
    launcher at its bottom edge; under a mouse the launcher widens into a message bar. On a phone or tablet it
@@ -416,19 +633,26 @@ html {
   --site-header: 4rem; /* the page header's height: the chat starts under it */
   --chat-third: max(100% / 3, 22.5rem);
 }
+/* the room the open chat takes on a laptop; registered as a length, so it can glide */
+@property --chat-room {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
 @media (width >= 64rem) {
   body {
-    transition: padding-right var(--motion-slow) var(--ease-out-soft);
+    padding-right: var(--chat-room);
+    transition: --chat-room var(--motion-slow) var(--ease-out-soft);
   }
   body:has(.chat-shell:is([data-phase="opening"], [data-phase="open"])) {
-    padding-right: var(--chat-third);
+    --chat-room: max(100vw / 3, 22.5rem);
   }
 }
 
 @layer components {
   .chat-shell {
     width: min(25rem, calc(100vw - 1rem));
-    height: calc(100dvh - 3rem);
+    height: calc(100dvh - var(--site-header) - 1rem);
     overflow: hidden;
     border-radius: var(--radius-panel);
     background: var(--chat-ground);
