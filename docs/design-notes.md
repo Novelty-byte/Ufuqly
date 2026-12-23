@@ -226,3 +226,39 @@ holds content: the page is in the DOM underneath and the loader is `aria-hidden`
 - **Pages kept in the document (23 Dec):** Next keeps the last few pages in the document with `display: none`. A rule
   on `body` that looks for something in a page (`body:has(…)`) must leave hidden pages out, as the chat's rule in
   globals.css does, and ids must differ between layouts (`#landing` and `#page`).
+
+## 8. Roman Urdu (phase 9)
+
+- **One language a page:** the `lang` cookie (`en` or `ur`); `next.config.ts` rewrites each student page to its build
+  under `app/[lang]`, so the address stays the same. Admin pages are outside it and stay in English. A new visitor gets
+  English. The choice is offered when the chat opens and at the end of the menu; switching loads the page again, and it
+  is saved in `profiles.lang` for reminder emails and calendar files. A shared plan opens in the viewer's own language.
+- **Text:** `src/messages/en.ts` and `ur-roman.ts` have the same type, so a missing text fails the type check. Server
+  components call `getMessages()`, client components `useMessages()`, and `src/core` takes the messages as an argument.
+  Each language is its own download (`messages/client/provider.tsx`); what reads the same in both is in `shared.ts`,
+  so neither file imports the other's text.
+- **Stays in English:** names, official links, record data, and the advice GradBuddy writes on a US college page.
+- **Style:** simple and respectful, "aap" and never "tum", the way students write on WhatsApp: full words, proper
+  capitals and punctuation, no "h", "k" or "ni". The words students use in English stay: scholarship, deadline,
+  result, board, marks, plan, university, apply, official, link, test, fee.
+
+One spelling for each word:
+
+| Write | Not |
+| --- | --- |
+| hai, hain | he, hay, hein |
+| nahi | nai, nahin, ni |
+| mein (in), main (I) | me, mai |
+| aap, aap ka, aap ki, aap ke | ap, aapka, apka |
+| ke (of; that), ki, ka | k, kay |
+| liye | lye, liay |
+| karein, batayein, dekhein | kren, karen, btayen |
+| hoon | hun, hu |
+| yeh, woh | ye, wo |
+| aur | or |
+| ek | aik |
+| takreeban | taqreeban, lagbhag |
+| haftay, mahine, saal, din | hafte, mahinay |
+| chahiye, chahte hain | chaiye, chahye |
+| Theek hai | thik he, ok hai |
+| pata nahi | pta nai |

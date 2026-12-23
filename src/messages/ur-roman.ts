@@ -570,7 +570,7 @@ export const messages: Messages = {
       suggestMarks: (pct: number) => `Kya aap ka matlab ${pct}% tha?`,
     },
     chips: {
-      stepByStep: "Aik aik kar ke poochein",
+      stepByStep: "Ek ek kar ke poochein",
       preferNot: "Nahi batana",
       yes: "Haan",
       no: "Nahi",
