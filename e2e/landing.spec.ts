@@ -116,6 +116,31 @@ test("with reduced motion: no intro, everything in place, and the cards crossfad
   await expect(front(page)).toHaveCSS("transform", "none");
 });
 
+test("the book turns under the hand and leans back when let go", async ({ page }) => {
+  await page.goto("/");
+  const book = page.getByRole("button", { name: t.hero.book });
+  const box = await book.evaluate((el) => el.getBoundingClientRect().toJSON());
+  const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+  await page.mouse.move(x, y); // the live book comes at the first move
+  await expect(book).toHaveAttribute("data-live", "true");
+  const look = () => book.locator("canvas").evaluate((el: HTMLCanvasElement) => el.toDataURL());
+  let rest = "";
+  await expect(async () => {
+    const before = rest;
+    rest = await look();
+    expect(rest).toBe(before);
+  }).toPass();
+  await page.mouse.down();
+  await page.mouse.move(x + 70, y + 40, { steps: 6 });
+  await expect(book).toHaveAttribute("data-turned");
+  expect(await look()).not.toBe(rest);
+  await page.mouse.up();
+  await expect.poll(look).toBe(rest);
+  await book.press("ArrowLeft", { delay: 300 });
+  await expect(book).toHaveAttribute("data-turned");
+  await expect.poll(look).toBe(rest);
+});
+
 test("the hero has its photo, the right one for the screen", async ({ page, isMobile }) => {
   await page.goto("/");
   const photo = page.locator(".hero-photo");

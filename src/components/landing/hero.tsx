@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { messages } from "@/messages/en";
+import { Book } from "./book";
 import phone from "./hero-phone.webp";
 import wide from "./hero-wide.webp";
 
@@ -33,14 +34,14 @@ function Typed({ text, mark }: { text: string; mark: string }) {
 export function Hero() {
   return (
     <section aria-labelledby="hero-title" className="hero dark">
-      <div aria-hidden className="hero-sky">
+      <div className="hero-sky">
         <picture>
           <source media="(width >= 64rem)" srcSet={wide.src} width={wide.width} height={wide.height} />
           <img src={phone.src} width={phone.width} height={phone.height} alt="" fetchPriority="high" className="hero-photo" />
         </picture>
         <span className="hero-shade" />
-        <span className="hero-sun" />
         <span className="hero-sea" />
+        <Book />
       </div>
       <div className="hero-text">
         <h1 id="hero-title" className="hero-title">

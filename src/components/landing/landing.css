@@ -179,8 +179,9 @@ html[data-intro] .wordmark-bottom {
 /* ---------- Hero ---------- */
 .hero {
   --line: 72%; /* where the horizon stands */
-  --sun: 5.5rem;
-  --sun-at: 24%;
+  /* the side of the square the book turns in: what is free between the buttons and the chat's launcher */
+  --book: clamp(9rem, (100svh - 36rem) / 0.84, 14.5rem);
+  --book-at: 27%;
   position: relative;
   height: 100svh;
   min-height: 42rem;
@@ -227,7 +228,7 @@ html[data-intro] .wordmark-bottom {
 }
 @media (width >= 64rem) {
   .hero {
-    --sun-at: 50%;
+    --book-at: 50%;
   }
   .hero-photo {
     height: 100%;
@@ -239,16 +240,53 @@ html[data-intro] .wordmark-bottom {
   inset: 0;
   background: linear-gradient(rgb(12 19 46 / 58%), rgb(12 19 46 / 40%) 42%, transparent 66%);
 }
-/* a flat, pale sun behind the horizon */
-.hero-sun {
-  top: var(--line);
-  left: var(--sun-at, 50%);
-  width: var(--sun);
-  aspect-ratio: 1;
-  border-radius: 50%;
-  background: linear-gradient(#f1e3c6, #dcc199);
-  translate: -50% -46%;
-  animation: hero-sun 1.8s var(--intro) var(--ease-out-soft) backwards;
+/* the book, on the horizon and always above the launcher. The button is as large as the resting book; the square it turns in is larger */
+.hero-book {
+  bottom: max(6rem, 100% - var(--line) - var(--book) * 0.42);
+  left: var(--book-at);
+  width: calc(var(--book) * 0.66);
+  height: calc(var(--book) * 0.84);
+  border-radius: 1.5rem;
+  translate: -50% 0;
+  cursor: grab;
+  touch-action: none; /* a finger on the book turns it, in every direction */
+  user-select: none;
+  -webkit-touch-callout: none;
+  animation: hero-book 1.6s var(--intro) var(--ease-out-soft) backwards;
+}
+.hero-book:active {
+  cursor: grabbing;
+}
+.hero-book-view,
+.hero-book-view > * {
+  position: absolute;
+  pointer-events: none;
+}
+.hero-book-view {
+  top: 50%;
+  left: 50%;
+  width: var(--book);
+  height: var(--book);
+  translate: -50% -50%;
+}
+/* its shadow on the sea */
+.hero-book-view::before {
+  content: "";
+  position: absolute;
+  inset: 84% 8% -6%;
+  background: radial-gradient(closest-side, rgb(4 12 24 / 60%), transparent);
+}
+.hero-book-view > * {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.hero-book canvas,
+.hero-book[data-live] img {
+  opacity: 0;
+}
+.hero-book[data-live] canvas {
+  opacity: 1;
 }
 /* the sea and its lit edge: one gradient in a box the size of the screen (a blurred shadow on a circle this wide is
    slow to paint). --r is the circle's radius, --over the room above it for the glow */
@@ -304,14 +342,14 @@ html[data-intro] .wordmark-bottom {
 @media (width >= 40rem) {
   .hero {
     --line: 74%;
-    --sun: clamp(8rem, 21vh, 12rem);
+    --book: clamp(11rem, (100svh - 35rem) / 0.84, min(40vh, 27rem));
   }
 }
-/* a short laptop window: smaller words and a lower sun, so it never touches the buttons */
+/* a short laptop window: smaller words and a smaller book, so it never touches the buttons */
 @media (width >= 40rem) and (height < 46rem) {
   .hero {
     --line: 82%;
-    --sun: clamp(6rem, 18vh, 9rem);
+    --book: clamp(11rem, (100svh - 32.5rem) / 0.84, 16rem);
     min-height: 34rem;
   }
   .hero-title {
@@ -392,9 +430,10 @@ html[data-intro] .wordmark-bottom {
     transform: scale(1.05);
   }
 }
-@keyframes hero-sun {
+@keyframes hero-book {
   from {
-    transform: translateY(62%);
+    opacity: 0;
+    transform: translateY(18%);
   }
 }
 

@@ -130,7 +130,7 @@ consumer app). Reference sites are for ideas only: no code, copy, pictures or si
   "ufuq = horizon" picture.
 - Part 2, section 8 (clip-path reveal) → the preloader exit opens along the horizon
   (`clip-path: inset(50% 0 50% 0)` → `inset(0)`), and one scroll moment on the landing page.
-- Part 3 checklist → mobile first, real DOM text, reduced motion, no WebGL (section 7).
+- Part 3 checklist → mobile first, real DOM text, reduced motion, WebGL only for the hero's book (section 7).
 - Part 2, section 9 (cylinder carousel) on `/compete`: **not used.** The design skill forbids
   carousels, and a list filtered by class and tier is faster to scan on a phone (Hick's law).
 
@@ -168,8 +168,14 @@ holds content: the page is in the DOM underneath and the loader is `aria-hidden`
   (`tUC51WMD7Dk`). They have one grade: less colour, one dusk blue, shadows lifted to navy. They are blended into one
   small picture for laptops (`hero-wide.webp`, 28 KB) and one for phones (`hero-phone.webp`, 14 KB), so nothing
   is blended in the browser. The horizon stands in front of them, and the words have a dark shade behind them.
-- **Less gloss (the user's choice, 23 Dec):** the WebGL glass sun is gone; the sun is a flat pale disc. The horizon,
+- **Less gloss (the user's choice, 23 Dec):** the WebGL glass sun is gone. The horizon,
   the columns and the result marker have no glow, and the landing page's light blue is softer (`#A9D7E8`).
+- **The book (the user's choice, 24 Dec):** a thick book stands on the hero's horizon: navy cloth, "ufuqly" and a small
+  cloud in satin gold, a pale blue ribbon. It leans; a hand can turn it in every direction (drag, touch or the arrow
+  keys; a tap sends it round once), and let go it swings back. It was modelled in Blender and is drawn in plain WebGL
+  (`book-scene.ts`, `book.bin.gz`). The page loads with a still picture of it (`book.webp`), and the live book comes at the
+  visitor's first move, touch, scroll or key, so it costs the first load nothing. At rest nothing is drawn. On a phone a
+  finger on the book turns it, and beside it the page scrolls as usual.
 - **Chat window (the user's choice, 23 Dec):** off-white (`#FBFAF6`) with white cards and chips, in
   `.chat-shell`. The student's bubbles are horizon blue with navy text (6.0:1); horizon blue used as text is the
   darker `#1D6F96`. Above the chips an arc of night sky separates them from the conversation: navy to horizon
