@@ -240,7 +240,7 @@ async function levelsIn(planId: string): Promise<string[]> {
 
 test("the Master's path: only Master's and Both records, in degree words; everyone else never gets a Master's-only one", async ({ browser }) => {
   const made = await makePlan(browser, {
-    birthYear: 2004, stage: "bachelors", resultMonth: `${addDays(karachiToday(), 200).slice(0, 7)}-01`, cgpa: 3.4,
+    birthYear: 2004, stage: "bachelors", resultMonth: addDays(karachiToday(), 200).slice(0, 7), cgpa: 3.4,
     countries: ["GB", "TR", "EU"], fields: ["engineering"], budget: "1_to_5_lakh", english: { test: "ielts", score: 7 }, sat: null,
   });
   const context = await browser.newContext({ storageState: made.state });
