@@ -3,8 +3,9 @@
 import { readFile } from "node:fs/promises";
 import { createServerClient } from "@supabase/ssr";
 import { createClient } from "@supabase/supabase-js";
-import { expect, test, type BrowserContext, type Page } from "@playwright/test";
-import { addDays } from "../src/core/dates";
+import { expect, test, type Browser, type BrowserContext, type Page } from "@playwright/test";
+import { addDays, karachiToday } from "../src/core/dates";
+import { messages } from "../src/messages/en";
 import { chips, fakeTurns, launcher, panel, textBox } from "./chat";
 
 process.loadEnvFile(".env.local");
@@ -38,22 +39,27 @@ async function openPlan(page: Page) {
 
 test.describe.configure({ mode: "serial" });
 
-test.beforeAll(async ({ browser }) => {
+/** Chats with scripted turns up to "Looks right"; the plan is then built by the real route from the real records. */
+async function makePlan(browser: Browser, answers: object) {
   const page = await (await browser.newContext()).newPage();
   let turn = 0;
   const summary = { id: "summary", text: "Here's what I have.", multi: false, chips: [{ value: "looks_right", label: "Looks right" }] };
   await fakeTurns(page, async (route) => {
     const complete = turn++ > 0;
-    await route.fulfill({ json: { state: { v: 1, facts, turns: 9, sideRun: 0, focus: null, history: [] }, reply: "", question: complete ? null : summary, records: [], complete } });
+    await route.fulfill({ json: { state: { v: 1, facts: answers, turns: 9, sideRun: 0, focus: null, history: [] }, reply: "", question: complete ? null : summary, records: [], complete } });
   });
   await page.goto("/start");
   await textBox(page).fill("hello");
   await page.keyboard.press("Enter");
   await page.getByRole("button", { name: "Looks right" }).click();
   await page.waitForURL(/\/plan\/[0-9a-f-]{36}$/, { timeout: 30_000 });
-  planPath = new URL(page.url()).pathname;
-  session = await page.context().storageState();
+  const made = { path: new URL(page.url()).pathname, state: await page.context().storageState() };
   await page.context().close();
+  return made;
+}
+
+test.beforeAll(async ({ browser }) => {
+  ({ path: planPath, state: session } = await makePlan(browser, facts));
 });
 
 test.afterAll(async () => {
@@ -222,6 +228,41 @@ test("the plan page's chat: a changed detail shows the summary card, and confirm
   await expect(lane(page, "now").getByRole("article").first()).toContainText("USA");
   const { data } = await own().from("profiles").select("countries, marks_pct").eq("id", studentId()).single();
   expect(data).toEqual({ countries: ["USA"], marks_pct: 88 });
+});
+
+/** The levels of the records saved in a student's plan, read by the server. */
+async function levelsIn(planId: string): Promise<string[]> {
+  const server = createClient(url, process.env.SUPABASE_SERVICE_ROLE_KEY as string, { auth: { persistSession: false } });
+  const { data: plan } = await server.from("plans").select("items").eq("profile_id", planId).single();
+  const { data } = await server.from("scholarships").select("level").in("id", (plan?.items as { id: string }[]).map((i) => i.id));
+  return (data ?? []).map((r) => r.level as string);
+}
+
+test("the Master's path: only Master's and Both records, in degree words; everyone else never gets a Master's-only one", async ({ browser }) => {
+  const made = await makePlan(browser, {
+    birthYear: 2004, stage: "bachelors", resultMonth: `${addDays(karachiToday(), 200).slice(0, 7)}-01`, cgpa: 3.4,
+    countries: ["GB", "TR", "EU"], fields: ["engineering"], budget: "1_to_5_lakh", english: { test: "ielts", score: 7 }, sat: null,
+  });
+  const context = await browser.newContext({ storageState: made.state });
+  const id = made.path.split("/").at(-1) as string;
+  try {
+    const page = await context.newPage();
+    await page.goto(made.path);
+    await expect(page.getByRole("heading", { name: messages.plan.degree.student })).toBeVisible();
+    await expect(page.locator("main")).not.toContainText("IBCC");
+    await expect(page.locator("main")).not.toContainText("board result");
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+    const levels = await levelsIn(id);
+    expect(levels).toContain("masters");
+    expect(new Set(levels)).not.toContain("bachelors");
+  } finally {
+    const mine = createServerClient(url, key, { cookies: { getAll: () => made.state.cookies, setAll: () => {} } });
+    await mine.from("profiles").delete().eq("id", id);
+    await context.close();
+  }
+  const others = await levelsIn(studentId());
+  expect(others.length).toBeGreaterThan(0);
+  expect(new Set(others)).not.toContain("masters");
 });
 
 test("records and plans stay on the server: the public key alone gets nothing", async () => {
