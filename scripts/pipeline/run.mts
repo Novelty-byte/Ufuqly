@@ -90,20 +90,35 @@ async function read(kind: Kind, page: { url: string; text: string }): Promise<Va
   }
 }
 
+/** The page itself, asked for in our own name. Links in it are made whole, as the text is read without its address. */
+async function download(url: string) {
+  const response = await fetch(url, { headers: { "User-Agent": "Ufuqly/0.1" }, signal: AbortSignal.timeout(60_000) });
+  if (!response.ok) throw new PageError(`the site answered ${response.status}`);
+  if (response.headers.get("content-type")?.includes("pdf")) return { data: Buffer.from(await response.arrayBuffer()), filename: "page.pdf", contentType: "application/pdf" };
+  return { data: (await response.text()).replace(/<head[^>]*>/i, `$&<base href="${response.url}">`), filename: "page.html", contentType: "text/html" };
+}
+
 let lastScrape = 0;
-/** Firecrawl's free plan allows 10 pages a minute and answers 429 past that, so they are spaced out and tried again. */
+/**
+ * Firecrawl's free plan allows 10 pages a minute and answers 429 past that, so they are spaced out and tried again.
+ * Some Pakistani and Korean sites turn its proxies away: then we fetch the page, and Firecrawl only turns it into text.
+ */
 async function scrape(url: string, onlyMainContent: boolean): Promise<string> {
+  let direct = false;
   for (let attempt = 1; ; attempt++) {
     await new Promise((r) => setTimeout(r, Math.max(0, lastScrape + 6500 - Date.now())));
     lastScrape = Date.now();
     try {
-      const doc = await firecrawl.scrape(url, { formats: ["markdown"], onlyMainContent, maxAge: 0, timeout: 60_000, parsers: [{ type: "pdf", maxPages: 5 }] });
+      const options = { formats: ["markdown" as const], onlyMainContent, timeout: 60_000, parsers: [{ type: "pdf" as const, maxPages: 5 }] };
+      const doc = direct ? await firecrawl.parse(await download(url), options) : await firecrawl.scrape(url, { ...options, maxAge: 0 });
       const status = doc.metadata?.statusCode ?? 200;
       if (status >= 400) throw new PageError(`the site answered ${status}`);
       return doc.markdown ?? "";
     } catch (e) {
-      if ((e as { status?: number }).status !== 429 || attempt === 4) throw e;
-      await new Promise((r) => setTimeout(r, 30_000));
+      const busy = (e as { status?: number }).status === 429;
+      if (e instanceof PageError || attempt === 4 || (direct && !busy)) throw e;
+      if (busy) await new Promise((r) => setTimeout(r, 30_000));
+      else direct = true;
     }
   }
 }
