@@ -106,6 +106,22 @@ consumer app). Reference sites are for ideas only: no code, copy, pictures or si
 8. Hick's law → at most 3–4 chips at a time; one main action per screen.
 9. Doherty threshold, respond in under 400 ms → show the typing indicator at once; templates if Gemini is slow.
 
+**Eduard Bodak, the service cards** (eduardbodak.com, Astro and GSAP). Asked for on 23 Dec for the landing page's
+"what we offer" section, so it overrides the skill's no-tilt rule there.
+- **What it does:** three playing cards sit 120° apart on a wheel whose centre is below them. The front card stands
+  upright at the top, face up; the other two lie lower left and lower right, back side up, turned with the wheel and
+  dimmed to 45%. Dragging sideways turns the wheel: the front card moves down along the arc, leans, turns edge-on at
+  about 57° and shows its back, while the next card comes up the other side and turns face up. Letting go carries on
+  to the nearest card and settles in about 1.5 s. It loops both ways. A small "Drag" label follows the pointer, and
+  three tiny cards above show which one is in front.
+- **Measured at 1440:** card 321 × 396 (ratio 300:370, radius 20), 280 wide under 1000px; perspective 896px; a drag of
+  about 440px moves one card; up and down swipes still scroll the page (`touch-action: pan-y`).
+- **Ours:** one card per real service, each with its link: funded study plan (`/start`), scam check (`/check`),
+  competitions (`/compete`), US college costs and reminders (both inside the plan). Our own code, colours and card
+  back (made from the logo's arc), not theirs. Also needed: previous and next buttons of 44px and arrow keys, because
+  dragging can't be the only way; the hidden cards out of the tab order; under reduced motion a plain crossfade; five
+  cards at 390px without sideways scroll.
+
 ## 4. The effects doc, sections named in the prompt
 
 - Part 1, section 1 (typed headline) → the hero heading types in with SplitText.
