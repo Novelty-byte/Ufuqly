@@ -7,6 +7,18 @@
   --intro: 0s; /* how long the hero waits for the intro */
 }
 
+/* the open chat: the page's colours run on behind it, and only what stands on them moves aside */
+body:has(.hero) {
+  padding-right: 0;
+}
+.hero,
+.dates,
+.pitch-day,
+.services,
+.close {
+  padding-right: var(--chat-room);
+}
+
 .land-wrap {
   width: 100%;
   max-width: 72rem;
@@ -164,8 +176,18 @@ html[data-intro] .wordmark-bottom {
 .hero-sky > * {
   position: absolute;
 }
+/* wider than the page by the open chat's width, and moved as one piece, so nothing in it is painted again */
 .hero-sky {
-  inset: 0;
+  inset: 0 calc(max(100vw / 3, 22.5rem) / -2);
+}
+@media (width >= 64rem) {
+  .hero-sky {
+    will-change: translate;
+    transition: translate var(--motion-slow) var(--ease-out-soft);
+  }
+  body:has(.chat-shell:is([data-phase="opening"], [data-phase="open"])) .hero-sky {
+    translate: calc(max(100vw / 3, 22.5rem) / -2);
+  }
 }
 .hero-stars {
   inset: 0 0 30%;
@@ -214,24 +236,31 @@ html[data-intro] .wordmark-bottom {
 .sun[data-live] > img {
   opacity: 0;
 }
+/* the sea and its lit edge: one gradient in a box the size of the screen (a blurred shadow on a circle this wide is
+   slow to paint). --r is the circle's radius, --over the room above it for the glow */
+.hero-sea,
+.close-foot::before {
+  --r: max(130vw, 75rem);
+  --over: 6rem;
+  background: radial-gradient(
+    circle at 50% calc(var(--over) + var(--r)),
+    var(--deep) calc(var(--r) * 0.86),
+    #124063 calc(var(--r) - 1px),
+    #cdf0fd var(--r) calc(var(--r) + 1px),
+    rgb(127 211 240 / 62%) calc(var(--r) + 2.5px),
+    rgb(80 180 224 / 38%) calc(var(--r) + 14px),
+    rgb(56 163 209 / 18%) calc(var(--r) + 38px),
+    transparent calc(var(--r) + 5.5rem)
+  );
+}
 .hero-sea {
-  top: var(--line);
-  left: 50%;
-  width: max(260vw, 150rem);
-  aspect-ratio: 1;
-  translate: -50%;
-  border-radius: 50%;
-  background: linear-gradient(#124063, var(--deep) 7%);
-  box-shadow:
-    0 -1px 0 1px rgb(205 240 253 / 92%),
-    0 -3px 14px 1px rgb(127 211 240 / 75%),
-    0 -10px 60px 6px rgb(56 163 209 / 50%);
+  inset: calc(var(--line) - var(--over)) 0 0;
 }
 /* the sun's light on the water */
 .hero-sea::before {
   content: "";
   position: absolute;
-  top: 0;
+  top: var(--over);
   left: 50%;
   width: calc(var(--sun) * 1.7);
   height: 11rem;
@@ -274,6 +303,23 @@ html[data-intro] .wordmark-bottom {
   .hero {
     --line: 74%;
     --sun: clamp(11rem, 30vh, 19rem);
+  }
+}
+/* a short laptop window: smaller words and a lower sun, so it never touches the buttons */
+@media (width >= 40rem) and (height < 46rem) {
+  .hero {
+    --line: 82%;
+    --sun: clamp(7rem, 24vh, 11rem);
+    min-height: 34rem;
+  }
+  .hero-title {
+    font-size: clamp(2.875rem, 11.5vh, 5rem);
+  }
+  .hero-lead {
+    margin-top: 0.875rem;
+  }
+  .hero-actions {
+    margin-top: 1.125rem;
   }
 }
 
@@ -454,7 +500,7 @@ html[data-intro] .wordmark-bottom {
   display: grid;
   place-items: center;
   min-height: 60svh;
-  padding: 5rem 1.25rem;
+  padding: 5rem calc(1.25rem + var(--chat-room)) 5rem 1.25rem;
   color: var(--foreground);
   text-align: center;
 }
@@ -464,6 +510,7 @@ html[data-intro] .wordmark-bottom {
 }
 .pitch-day {
   padding-block: calc(var(--site-header) + 2rem) 6rem;
+  --background: #f4f6fa;
   background: linear-gradient(#bfe4f4, #e6f3fa 34%, var(--background) 80%);
   color: var(--foreground);
 }
@@ -599,6 +646,8 @@ html[data-intro] .wordmark-bottom {
   --card-h: calc(var(--card-w) * 1.2333);
   padding-top: calc(var(--site-header) + 2rem);
   overflow: clip;
+  --background: #f4f6fa;
+  --secondary: #e7eaef;
   background: var(--background);
 }
 @media (width >= 62.5rem) {
@@ -891,31 +940,26 @@ html[data-intro] .wordmark-bottom {
   background: linear-gradient(#0a1027, var(--sky) 40%, #12315a);
   color: var(--foreground);
 }
-/* the footer stands on the sea, under the same arc as the hero */
-.close::before {
+/* the footer stands on the sea, under the same arc as the hero. --drop is the most the arc falls between the middle
+   and the logo at the left, so the line always passes above the logo */
+.close-foot::before {
   content: "";
   position: absolute;
-  bottom: var(--foot);
+  z-index: -1;
+  --r: max(150vw, 95rem);
+  top: calc((var(--over) + var(--drop) + 2rem) * -1);
+  bottom: -6.5rem; /* the section's own padding */
   left: 50%;
-  width: max(300vw, 190rem);
-  aspect-ratio: 1;
-  translate: -50% 100%;
-  border-radius: 50%;
-  background: linear-gradient(#124063, var(--deep) 6%);
-  box-shadow:
-    0 -1px 0 1px rgb(205 240 253 / 92%),
-    0 -3px 14px 1px rgb(127 211 240 / 75%),
-    0 -10px 60px 6px rgb(56 163 209 / 50%);
-}
-.close {
-  --foot: 24.5rem;
+  width: calc(100vw + max(100vw / 3, 22.5rem)); /* the words move over for the open chat, and this with them */
+  translate: -50%;
 }
 .close > .land-wrap {
-  position: relative;
+  --drop: min(8.6vw, 7.8rem);
+  isolation: isolate;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  gap: 4rem;
+  gap: calc(var(--drop) + 3.5rem);
 }
 .close-ask {
   display: flex;
@@ -930,6 +974,7 @@ html[data-intro] .wordmark-bottom {
   max-width: 34rem;
 }
 .close-foot {
+  position: relative;
   display: grid;
   gap: 1.25rem;
 }
@@ -954,15 +999,7 @@ html[data-intro] .wordmark-bottom {
   font-size: var(--text-small);
   color: #b4bccb;
 }
-@media (width >= 40rem) {
-  .close {
-    --foot: 19rem;
-  }
-}
 @media (width >= 64rem) {
-  .close {
-    --foot: 17.5rem;
-  }
   .close-foot {
     grid-template-columns: auto 1fr;
     align-items: center;

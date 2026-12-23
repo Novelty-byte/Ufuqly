@@ -5,7 +5,7 @@ export default function StudentLayout({ children }: LayoutProps<"/">) {
   return (
     <>
       <SiteHeader />
-      <div id="page" className="pt-(--site-header)">
+      <div id="page" className="page">
         {children}
       </div>
     </>

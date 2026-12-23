@@ -9,6 +9,7 @@ import { karachiToday } from "@/core/dates";
 import { loadCompetitions } from "@/lib/compete/data";
 import { loadProfile } from "@/lib/plan/data";
 import { currentUserId, supabaseServer } from "@/lib/supabase/server";
+import { Scene } from "@/components/site/scene";
 import { messages } from "@/messages/en";
 
 const t = messages.compete;
@@ -17,9 +18,12 @@ export const metadata: Metadata = { title: `${t.title} | ${messages.site.name}`,
 
 export default function CompetePage() {
   return (
-    <Suspense fallback={<HoldingPage title={t.title} text={t.loading} />}>
-      <Compete />
-    </Suspense>
+    <>
+      <Scene of="compete" />
+      <Suspense fallback={<HoldingPage title={t.title} text={t.loading} />}>
+        <Compete />
+      </Suspense>
+    </>
   );
 }
 

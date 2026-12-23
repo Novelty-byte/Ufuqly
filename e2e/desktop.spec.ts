@@ -50,20 +50,21 @@ test("a click opens the chat, and it stays open when the mouse leaves; the close
   await launcher(page).click({ position: { x: 30, y: 28 } }); // the message bar's edge, outside the launcher's own shape
   await expect(shell(page)).toHaveAttribute("data-phase", "open");
   await expect(textBox(page)).toBeFocused();
-  // one shape that grows: many different clips on the way
-  expect(new Set((await morph(page)).map((s) => s.clip)).size).toBeGreaterThan(8);
+  // one shape that grows: different clips on the way (a jump would show 2; one stall of 300 ms still leaves 8)
+  expect(new Set((await morph(page)).map((s) => s.clip)).size).toBeGreaterThan(4);
 
   await page.mouse.move(40, 40);
   await page.waitForTimeout(800);
   expect(await phase(page)).toBe("open");
 
-  // the right third of the screen, with the page beside it
-  expect(await place(shell(page))).toEqual([960, 20, 460, 860]);
-  const rightEdge = async () => {
-    const main = await page.locator("main").boundingBox();
-    return Math.round((main?.x ?? 0) + (main?.width ?? 0));
+  // the right third of the screen: the words move beside it, and the night sky runs on behind it
+  expect(await place(shell(page))).toEqual([960, 84, 460, 796]); // under the 64px header
+  const rightEdge = async (part: string) => {
+    const box = await page.locator(part).boundingBox();
+    return Math.round((box?.x ?? 0) + (box?.width ?? 0));
   };
-  await expect.poll(rightEdge).toBeLessThanOrEqual(960);
+  await expect.poll(() => rightEdge(".hero-text")).toBeLessThanOrEqual(960);
+  expect(await rightEdge(".hero")).toBe(1440);
 
   await page.getByRole("button", { name: "Close chat" }).click();
   await expect(shell(page)).toHaveAttribute("data-phase", "closed");
@@ -107,7 +108,7 @@ test("the open chat starts under the page's header, and a narrower window opens 
 for (const key of ["Enter", "Space"]) {
   test(`${key} opens it from the keyboard`, async ({ page }) => {
     await page.goto("/");
-    await page.keyboard.press("Tab");
+    await launcher(page).focus();
     await expect(launcher(page)).toBeFocused();
     await page.keyboard.press(key);
     await expect(textBox(page)).toBeFocused();

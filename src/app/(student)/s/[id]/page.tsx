@@ -16,6 +16,7 @@ import { serverEnv } from "@/lib/env";
 import { studentCost } from "@/lib/gradbuddy/store";
 import { loadPlan, loadProfile } from "@/lib/plan/data";
 import { currentUserId, supabaseServer } from "@/lib/supabase/server";
+import { Scene } from "@/components/site/scene";
 import { messages } from "@/messages/en";
 
 const t = messages.scholarship;
@@ -25,9 +26,12 @@ export const metadata: Metadata = { title: `${messages.chat.card.scholarship} | 
 
 export default function ScholarshipPage({ params }: PageProps<"/s/[id]">) {
   return (
-    <Suspense fallback={<HoldingPage title={messages.plan.title} text={t.loading} />}>
-      <Scholarship params={params} />
-    </Suspense>
+    <>
+      <Scene of="scholarship" />
+      <Suspense fallback={<HoldingPage title={messages.plan.title} text={t.loading} />}>
+        <Scholarship params={params} />
+      </Suspense>
+    </>
   );
 }
 

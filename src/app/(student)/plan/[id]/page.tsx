@@ -11,6 +11,7 @@ import { noUpfrontCost, readiness, whileYouWait, withRecords } from "@/core/plan
 import { serverEnv } from "@/lib/env";
 import { loadPlan, loadProfile, loadReminderEmail, planCompetitions } from "@/lib/plan/data";
 import { currentUserId, supabaseServer } from "@/lib/supabase/server";
+import { Scene } from "@/components/site/scene";
 import { messages } from "@/messages/en";
 
 const t = messages.plan;
@@ -19,9 +20,12 @@ export const metadata: Metadata = { title: `${t.title} | ${messages.site.name}`,
 
 export default function PlanPage({ params }: PageProps<"/plan/[id]">) {
   return (
-    <Suspense fallback={<HoldingPage title={t.title} text={t.loading} />}>
-      <Plan params={params} />
-    </Suspense>
+    <>
+      <Scene of="plan" />
+      <Suspense fallback={<HoldingPage title={t.title} text={t.loading} />}>
+        <Plan params={params} />
+      </Suspense>
+    </>
   );
 }
 

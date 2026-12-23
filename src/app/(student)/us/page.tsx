@@ -7,6 +7,7 @@ import { withRecords } from "@/core/plan";
 import { serverEnv } from "@/lib/env";
 import { loadPlan, loadProfile } from "@/lib/plan/data";
 import { currentUserId, supabaseServer } from "@/lib/supabase/server";
+import { Scene } from "@/components/site/scene";
 import { messages } from "@/messages/en";
 
 const t = messages.us.index;
@@ -15,9 +16,12 @@ export const metadata: Metadata = { title: `${t.title} | ${messages.site.name}`,
 
 export default function UsIndex() {
   return (
-    <Suspense fallback={<HoldingPage title={t.title} text={t.loading} />}>
-      <Colleges />
-    </Suspense>
+    <>
+      <Scene of="us" />
+      <Suspense fallback={<HoldingPage title={t.title} text={t.loading} />}>
+        <Colleges />
+      </Suspense>
+    </>
   );
 }
 

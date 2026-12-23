@@ -35,8 +35,10 @@ export function LandingMotion() {
         const open = { by: 0 };
         const day = document.querySelector<HTMLElement>(".pitch-day");
         const draw = () => {
-          const side = 50 * (1 - open.by);
-          if (day) day.style.clipPath = open.by >= 1 ? "none" : `inset(calc(${side}% - 1px) ${Math.max(0, 14 * (1 - open.by * 3))}% round ${28 * (1 - open.by)}px)`;
+          const side = `calc(${50 * (1 - open.by)}% - 1px)`;
+          // a short line at first, clear of the open chat; it reaches both edges a third of the way
+          const short = Math.max(0, 1 - open.by * 3);
+          if (day) day.style.clipPath = open.by >= 1 ? "none" : `inset(${side} calc(${14 * short}% + var(--chat-room) * ${short}) ${side} ${14 * short}% round ${28 * (1 - open.by)}px)`;
         };
         draw();
         gsap

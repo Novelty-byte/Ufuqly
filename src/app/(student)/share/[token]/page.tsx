@@ -10,6 +10,7 @@ import { karachiToday } from "@/core/dates";
 import { LANE_GROUPS } from "@/core/plan";
 import { serverEnv } from "@/lib/env";
 import { loadSharedPlan } from "@/lib/plan/data";
+import { Scene } from "@/components/site/scene";
 import { messages } from "@/messages/en";
 
 const t = messages.shared;
@@ -26,9 +27,12 @@ export const metadata: Metadata = {
 
 export default function SharedPlanPage({ params }: PageProps<"/share/[token]">) {
   return (
-    <Suspense fallback={<HoldingPage title={t.title} text={t.loading} />}>
-      <Shared params={params} />
-    </Suspense>
+    <>
+      <Scene of="share" />
+      <Suspense fallback={<HoldingPage title={t.title} text={t.loading} />}>
+        <Shared params={params} />
+      </Suspense>
+    </>
   );
 }
 

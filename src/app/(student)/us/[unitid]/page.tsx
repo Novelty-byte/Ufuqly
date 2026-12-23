@@ -10,6 +10,7 @@ import { serverEnv } from "@/lib/env";
 import { studentCost } from "@/lib/gradbuddy/store";
 import { loadPlan, loadProfile } from "@/lib/plan/data";
 import { currentUserId, supabaseServer } from "@/lib/supabase/server";
+import { Scene } from "@/components/site/scene";
 import { messages } from "@/messages/en";
 
 const t = messages.us;
@@ -20,9 +21,12 @@ const linkClass = "inline-flex min-h-11 items-center gap-1.5 font-medium text-li
 
 export default function CollegePage({ params }: PageProps<"/us/[unitid]">) {
   return (
-    <Suspense fallback={<HoldingPage title={t.section} text={t.loading} />}>
-      <College params={params} />
-    </Suspense>
+    <>
+      <Scene of="college" />
+      <Suspense fallback={<HoldingPage title={t.section} text={t.loading} />}>
+        <College params={params} />
+      </Suspense>
+    </>
   );
 }
 

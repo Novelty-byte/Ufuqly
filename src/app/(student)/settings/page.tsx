@@ -8,6 +8,7 @@ import { serverEnv } from "@/lib/env";
 import { loadReminderEmail } from "@/lib/plan/data";
 import { readStopToken } from "@/lib/reminders/run";
 import { currentUserId, supabaseServer } from "@/lib/supabase/server";
+import { Scene } from "@/components/site/scene";
 import { messages } from "@/messages/en";
 
 const t = messages.settings;
@@ -19,9 +20,12 @@ const linkClass = "inline-flex min-h-11 items-center gap-1.5 font-medium text-li
 
 export default function SettingsPage({ searchParams }: PageProps<"/settings">) {
   return (
-    <Suspense fallback={<HoldingPage title={t.title} text={t.loading} />}>
-      <Settings searchParams={searchParams} />
-    </Suspense>
+    <>
+      <Scene of="settings" />
+      <Suspense fallback={<HoldingPage title={t.title} text={t.loading} />}>
+        <Settings searchParams={searchParams} />
+      </Suspense>
+    </>
   );
 }
 
