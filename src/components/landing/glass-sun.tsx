@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import still from "./sun.webp";
 
 /**
- * The glass sun. The still picture is part of the page; the live one (Three.js) replaces it once the page has
+ * The glass sun. The still picture is part of the page; the live one (WebGL) replaces it once the page has
  * loaded and the browser is idle. Without WebGL, with reduced motion or with data saving on, the picture stays.
  */
 export function GlassSun() {

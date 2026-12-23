@@ -1,8 +1,9 @@
-import { Mesh, PerspectiveCamera, Scene, ShaderMaterial, SphereGeometry, Vector2, WebGLRenderer } from "three";
-
+// Plain WebGL: for one ball, Three.js weighed 134 KB and held a phone's main thread for almost a second.
 // A glass ball that behaves like jelly. The night sky, the horizon's light and the sea behind it are computed in
 // the shader and bent twice, on the way in and on the way out, so the ball shows them upside down as real glass does.
 const VERTEX = /* glsl */ `
+precision highp float;
+attribute vec3 position;
 uniform float uTime, uWobble;
 uniform vec2 uLean;
 varying vec3 vNormal, vView;
@@ -16,17 +17,19 @@ vec3 shape(vec3 p) {
   return q;
 }
 void main() {
-  vec3 t = normalize(cross(normal, abs(normal.y) < 0.99 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0)));
-  vec3 b = cross(normal, t);
+  // on a ball of radius 1 the position is also the direction it faces
+  vec3 t = normalize(cross(position, abs(position.y) < 0.99 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0)));
+  vec3 b = cross(position, t);
   vec3 p = shape(position);
   vec3 n = normalize(cross(shape(normalize(position + t * 0.03)) - p, shape(normalize(position + b * 0.03)) - p));
-  vec4 view = modelViewMatrix * vec4(p, 1.0);
-  vNormal = normalize(normalMatrix * (dot(n, normal) < 0.0 ? -n : n));
-  vView = view.xyz;
-  gl_Position = projectionMatrix * view;
+  vNormal = dot(n, position) < 0.0 ? -n : n;
+  vView = p - vec3(0.0, 0.0, 5.6);
+  // a 24 degree lens, 5.6 from the ball
+  gl_Position = vec4(vView.xy * 4.7046, -vView.z * 1.01 - 0.201, -vView.z);
 }`;
 
 const FRAGMENT = /* glsl */ `
+precision highp float;
 varying vec3 vNormal, vView;
 uniform vec2 uLight;
 const float HORIZON = -0.16;
@@ -68,46 +71,82 @@ void main() {
   gl_FragColor = vec4(pow(clamp(c, 0.0, 1.0), vec3(0.9)), 1.0);
 }`;
 
+const RINGS = 72;
+/** The ball as a grid of triangles. */
+function ball() {
+  const points: number[] = [];
+  const corners: number[] = [];
+  for (let i = 0; i <= RINGS; i++)
+    for (let j = 0; j <= RINGS; j++) {
+      const [down, round] = [(i / RINGS) * Math.PI, (j / RINGS) * Math.PI * 2];
+      points.push(Math.sin(down) * Math.cos(round), Math.cos(down), Math.sin(down) * Math.sin(round));
+      if (i === RINGS || j === RINGS) continue;
+      const at = i * (RINGS + 1) + j;
+      corners.push(at, at + 1, at + RINGS + 1, at + 1, at + RINGS + 2, at + RINGS + 1);
+    }
+  return { points: new Float32Array(points), corners: new Uint16Array(corners) };
+}
+
 /** Starts the live sun on `canvas` and returns how to stop it. It throws when the browser has no WebGL. */
 export function mountSun(canvas: HTMLCanvasElement, onLive: (live: boolean) => void): () => void {
   // the last frame has to stay on the screen while nothing is drawn
-  const renderer = new WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: "low-power", preserveDrawingBuffer: true });
-  const material = new ShaderMaterial({
-    vertexShader: VERTEX,
-    fragmentShader: FRAGMENT,
-    uniforms: { uTime: { value: 0 }, uWobble: { value: 0 }, uLean: { value: new Vector2() }, uLight: { value: new Vector2() } },
-  });
-  const geometry = new SphereGeometry(1, 72, 72);
-  const scene = new Scene();
-  scene.add(new Mesh(geometry, material));
-  const camera = new PerspectiveCamera(24, 1, 0.1, 20);
-  camera.position.z = 5.6;
+  const gl = canvas.getContext("webgl", { antialias: true, powerPreference: "low-power", preserveDrawingBuffer: true });
+  const program = gl?.createProgram();
+  if (!gl || !program) throw new Error("no WebGL");
+  for (const [type, source] of [[gl.VERTEX_SHADER, VERTEX], [gl.FRAGMENT_SHADER, FRAGMENT]] as const) {
+    const shader = gl.createShader(type) as WebGLShader;
+    gl.shaderSource(shader, source);
+    gl.compileShader(shader);
+    gl.attachShader(program, shader);
+  }
+  gl.linkProgram(program);
+  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error("the sun's shader didn't build");
+  gl.useProgram(program);
+  const { points, corners } = ball();
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+  gl.bufferData(gl.ARRAY_BUFFER, points, gl.STATIC_DRAW);
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer());
+  gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, corners, gl.STATIC_DRAW);
+  const position = gl.getAttribLocation(program, "position");
+  gl.enableVertexAttribArray(position);
+  gl.vertexAttribPointer(position, 3, gl.FLOAT, false, 0, 0);
+  gl.enable(gl.CULL_FACE);
+  const uniform = (name: string) => gl.getUniformLocation(program, name);
+  const [uTime, uWobble, uLean, uLight] = [uniform("uTime"), uniform("uWobble"), uniform("uLean"), uniform("uLight")];
 
-  const u = material.uniforms;
-  const lean = u.uLean.value as Vector2;
-  const light = u.uLight.value as Vector2;
-  const pull = new Vector2(); // where the pointer pulls the jelly
-  const speed = new Vector2();
+  let time = 0;
+  const lean = { x: 0, y: 0 };
+  let light = { x: 0, y: 0 };
+  let pull = { x: 0, y: 0 }; // where the pointer pulls the jelly
+  const speed = { x: 0, y: 0 };
   let wobble = 0.8; // it arrives wobbling, and comes to rest
   let visible = true;
   let frame = 0;
   let last = 0;
 
+  const paint = () => {
+    gl.uniform1f(uTime, time);
+    gl.uniform1f(uWobble, wobble);
+    gl.uniform2f(uLean, lean.x, lean.y);
+    gl.uniform2f(uLight, light.x, light.y);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.drawElements(gl.TRIANGLES, corners.length, gl.UNSIGNED_SHORT, 0);
+  };
   const draw = (now: number) => {
     const dt = last ? Math.min(Math.max(now - last, 0) / 1000, 0.033) : 0.016;
     last = now;
-    u.uTime.value += dt;
+    time += dt;
     wobble *= Math.exp(-dt * 1.15);
-    u.uWobble.value = wobble;
     // a soft spring: the lean overshoots a little, then settles
     speed.x += ((pull.x - lean.x) * 90 - speed.x * 7) * dt;
     speed.y += ((pull.y - lean.y) * 90 - speed.y * 7) * dt;
     lean.x += speed.x * dt;
     lean.y += speed.y * dt;
-    renderer.render(scene, camera);
-    pull.multiplyScalar(Math.exp(-dt * 3));
+    paint();
+    const fade = Math.exp(-dt * 3);
+    pull = { x: pull.x * fade, y: pull.y * fade };
     // at rest nothing is drawn, so it costs no battery
-    const resting = wobble < 0.004 && speed.length() < 0.002 && pull.length() < 0.001;
+    const resting = wobble < 0.004 && Math.hypot(speed.x, speed.y) < 0.002 && Math.hypot(pull.x, pull.y) < 0.001;
     frame = visible && !resting ? requestAnimationFrame(draw) : 0;
   };
   const wake = () => {
@@ -118,10 +157,9 @@ export function mountSun(canvas: HTMLCanvasElement, onLive: (live: boolean) => v
   };
 
   const resize = () => {
-    const size = canvas.clientWidth;
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    renderer.setSize(size, size, false);
-    renderer.render(scene, camera);
+    canvas.width = canvas.height = Math.round(canvas.clientWidth * Math.min(window.devicePixelRatio, 2));
+    gl.viewport(0, 0, canvas.width, canvas.height);
+    paint();
   };
   const sizes = new ResizeObserver(resize);
   sizes.observe(canvas);
@@ -136,9 +174,11 @@ export function mountSun(canvas: HTMLCanvasElement, onLive: (live: boolean) => v
     if (box.bottom < 0) return;
     const x = (e.clientX - box.left - box.width / 2) / box.width;
     const y = -(e.clientY - box.top - box.height / 2) / box.height;
-    light.set(Math.max(-1, Math.min(1, x)), Math.max(-1, Math.min(1, y)));
+    light = { x: Math.max(-1, Math.min(1, x)), y: Math.max(-1, Math.min(1, y)) };
     const near = Math.max(0, 1 - Math.hypot(x, y) / 1.1);
-    pull.set((e.movementX || 0) * 0.006 * near, -(e.movementY || 0) * 0.006 * near).clampLength(0, 0.16);
+    const [px, py] = [(e.movementX || 0) * 0.006 * near, -(e.movementY || 0) * 0.006 * near];
+    const most = Math.min(1, 0.16 / (Math.hypot(px, py) || 1));
+    pull = { x: px * most, y: py * most };
     wobble = Math.min(1, wobble + near * 0.035);
     wake();
   };
@@ -165,8 +205,6 @@ export function mountSun(canvas: HTMLCanvasElement, onLive: (live: boolean) => v
     canvas.removeEventListener("webglcontextlost", onLost);
     window.removeEventListener("pointermove", onMove);
     window.removeEventListener("pointerdown", onDown);
-    geometry.dispose();
-    material.dispose();
-    renderer.dispose();
+    gl.deleteProgram(program);
   };
 }
