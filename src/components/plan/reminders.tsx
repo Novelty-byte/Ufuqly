@@ -4,7 +4,7 @@ import { BellRing, LoaderCircle, Mail } from "lucide-react";
 import Link from "next/link";
 import { useActionState, useState } from "react";
 import { cn } from "cn";
-import { turnOnReminders } from "@/app/settings/actions";
+import { turnOnReminders } from "@/app/(student)/settings/actions";
 import { messages } from "@/messages/en";
 
 const t = messages.reminders;

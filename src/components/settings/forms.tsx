@@ -3,7 +3,7 @@
 import { LoaderCircle } from "lucide-react";
 import { useActionState, useEffect, useState } from "react";
 import { cn } from "cn";
-import { deleteMyData, stopReminders, turnOffReminders } from "@/app/settings/actions";
+import { deleteMyData, stopReminders, turnOffReminders } from "@/app/(student)/settings/actions";
 import { chatStore } from "@/lib/chat/browser";
 import { messages } from "@/messages/en";
 

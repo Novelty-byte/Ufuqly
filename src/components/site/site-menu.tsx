@@ -1,0 +1,58 @@
+"use client";
+
+import Link from "next/link";
+import { useRef, useState } from "react";
+import { messages } from "@/messages/en";
+
+const t = messages.nav;
+const LINKS = [
+  ["/start", t.start],
+  ["/plan", t.plan],
+  ["/compete", t.compete],
+  ["/check", t.check],
+  ["/us", t.us],
+  ["/settings", t.settings],
+] as const;
+
+/** Every student screen, as large links over the dimmed page. A native dialog keeps the focus and closes on Esc. */
+export function SiteMenu() {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [open, setOpen] = useState(false);
+  const close = () => dialog.current?.close();
+  return (
+    <>
+      <button
+        type="button"
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        onClick={() => {
+          dialog.current?.showModal();
+          setOpen(true);
+        }}
+        className="menu-toggle"
+      >
+        {t.menu}
+        <span aria-hidden className="menu-lines" />
+      </button>
+      <dialog ref={dialog} aria-label={t.menu} onClose={() => setOpen(false)} onClick={(e) => e.target === e.currentTarget && close()} data-lenis-prevent className="site-menu dark">
+        <div className="site-menu-top">
+          <button type="button" onClick={close} className="menu-toggle">
+            {t.close}
+            <span aria-hidden className="menu-lines menu-lines-x" />
+          </button>
+        </div>
+        <nav aria-label={t.menu}>
+          <ul>
+            {LINKS.map(([href, label]) => (
+              <li key={href}>
+                <Link href={href} onClick={close}>
+                  {label}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      </dialog>
+    </>
+  );
+}
