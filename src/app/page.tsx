@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { ChatWindow } from "@/components/chat/chat-window";
 import { Close } from "@/components/landing/close";
 import { Dates } from "@/components/landing/dates";
@@ -19,6 +20,7 @@ export const metadata: Metadata = {
   openGraph: { title: t.title, description: t.description, siteName: messages.site.name, type: "website" },
 };
 
+/** Each Suspense part starts up on its own, so a phone is never held up by the whole page at once. */
 export default function Home() {
   return (
     <>
@@ -28,10 +30,14 @@ export default function Home() {
         <Hero />
         <Dates />
         <Pitch />
-        <Services />
+        <Suspense>
+          <Services />
+        </Suspense>
       </main>
       <Close />
-      <ChatWindow />
+      <Suspense>
+        <ChatWindow />
+      </Suspense>
       <LandingMotion />
     </>
   );

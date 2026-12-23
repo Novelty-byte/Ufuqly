@@ -21,7 +21,9 @@ export function GlassSun() {
     const start = async () => {
       try {
         const { mountSun } = await import("./sun-scene");
-        if (!gone) stop = mountSun(el, setLive);
+        if (gone) return;
+        stop = await mountSun(el, setLive);
+        if (gone) stop();
       } catch {
         // No WebGL, or the file didn't arrive: the picture stays.
       }

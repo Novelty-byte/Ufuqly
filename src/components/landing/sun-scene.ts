@@ -88,7 +88,7 @@ function ball() {
 }
 
 /** Starts the live sun on `canvas` and returns how to stop it. It throws when the browser has no WebGL. */
-export function mountSun(canvas: HTMLCanvasElement, onLive: (live: boolean) => void): () => void {
+export async function mountSun(canvas: HTMLCanvasElement, onLive: (live: boolean) => void): Promise<() => void> {
   // the last frame has to stay on the screen while nothing is drawn
   const gl = canvas.getContext("webgl", { antialias: true, powerPreference: "low-power", preserveDrawingBuffer: true });
   const program = gl?.createProgram();
@@ -100,6 +100,9 @@ export function mountSun(canvas: HTMLCanvasElement, onLive: (live: boolean) => v
     gl.attachShader(program, shader);
   }
   gl.linkProgram(program);
+  // asking for the result before it is ready would hold up the page, so ask only whether it is ready
+  const parallel = gl.getExtension("KHR_parallel_shader_compile");
+  while (parallel && !gl.getProgramParameter(program, parallel.COMPLETION_STATUS_KHR)) await new Promise((r) => setTimeout(r, 50));
   if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error("the sun's shader didn't build");
   gl.useProgram(program);
   const { points, corners } = ball();
