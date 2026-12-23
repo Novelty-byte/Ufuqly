@@ -70,7 +70,7 @@ void main() {
   } else if (vMaterial < 2.5) { // satin gilding, pressed into the cloth
     base = GILT;
     rough = 0.42;
-    metal = 1.0;
+    metal = 0.62; // not all metal, or the name goes dark when the cover looks down at the sea
   } else { // the ribbon and the head bands
     base = vec3(0.4, 0.66, 0.78);
     rough = 0.55;
