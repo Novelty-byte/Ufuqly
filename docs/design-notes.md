@@ -18,8 +18,8 @@ consumer app). Reference sites are for ideas only: no code, copy, pictures or si
   | Ink | `#121A33` | `#F4F6FA` |
   | Horizon | `#38A3D1` | `#7FD3F0` |
 
-- Only PNGs of the wordmark exist (2400×1280). **An SVG of the wordmark is needed for the preloader**
-  (two halves animated separately). Ask the user for the source file; otherwise trace the PNG in phase 8.
+- The wordmark is an SVG traced from the PNG (phase 8), with its two halves apart so the preloader can
+  move them separately.
 
 ## 2. Tokens (set in `src/app/globals.css`)
 
@@ -162,9 +162,10 @@ holds content: the page is in the DOM underneath and the loader is `aria-hidden`
 - **Design skill checks:** Ufuqly needs server routes, so it can't be a static export. The skill's
   checks and gate run against the production server instead: `npm run build && npx next start`,
   then `gate.mjs --start http://localhost:3000/` (the user chose this on 22 Dec).
-- **Three.js (settled 22 Dec):** Three.js with WebGL is allowed in the landing page hero only (phase 8),
-  in a glass or jelly look. The website must load properly: the hero's text and the chat never wait for
-  it, and a phone without WebGL, or with reduced motion, gets a still picture. No WebGL anywhere else.
+- **The landing page's glass sun (settled 22 Dec, built 23 Dec):** WebGL in the landing hero only, in a glass
+  look. The user allowed Three.js for it, but it is plain WebGL (`sun-scene.ts`), because one glass
+  object doesn't need a whole 3D library. The hero's text and the chat never wait for it, and a phone without WebGL,
+  or with reduced motion, keeps the still picture (`sun.webp`).
 - **Chat window (the user's choice, 23 Dec):** off-white (`#FBFAF6`) with white cards and chips, in
   `.chat-shell`. The student's bubbles are horizon blue with navy text (6.0:1); horizon blue used as text is the
   darker `#1D6F96`. Above the chips an arc of night sky separates them from the conversation: navy to horizon
@@ -173,7 +174,7 @@ holds content: the page is in the DOM underneath and the loader is `aria-hidden`
 - **Chat on a laptop or larger (the user's choice, 23 Dec):** the launcher stays in the bottom middle
   on every screen. From 64rem a click makes it glide into the right third of the screen as it grows, and the page
   moves into the other two thirds, so the chat covers nothing.
-  It starts under the page's header: **phase 8 must set `--site-header` in globals.css to the header's height.**
+  It starts under the page's header, whose height is `--site-header` in globals.css.
   Parts of a page that change with the width use container queries (`@container`), because the page gets narrower
   while the chat is open. Phones and tablets keep the panel over the page.
 - **Launcher (22 Dec):** under a mouse it widens into a message bar and narrows again when the mouse
@@ -189,3 +190,21 @@ holds content: the page is in the DOM underneath and the loader is `aria-hidden`
   and side by side from 64rem. Each card says its own rule in words. In the first two lanes the countries
   the student chose come first, then the soonest deadline. A lane shows 4 cards, then "Show all"; cards
   that the what-if moved come first in their new lane.
+- **Landing page (23 Dec):** intro once per session, horizon hero with the typed headline and the glass sun, result
+  dates as rising columns, the clip-path opening from night to day with the plan's three lanes, the five service
+  cards, and a last horizon. Lenis runs on this page only. The sea's edge is one radial gradient shared by the hero
+  and the last section, so the line never crosses the wordmark. When the chat opens on a laptop, each section
+  makes room for it by padding itself, so its colour carries on behind the chat.
+- **Loading (23 Dec):** Lenis, GSAP, the sun and the scroll scenes start one at a time when the browser is idle.
+  Landing sections below the screen and the closed chat use `content-visibility`, so they aren't laid out before
+  they're needed. Dates are written in plain code and sorted with `byDate`, because `Intl` and
+  `localeCompare` are slow the first time on a phone.
+- **Student pages (the user's choice, 23 Dec):** a pale blue off-white ground, never plain white, with glass objects
+  that fit the page's service (`src/components/site/scene.tsx`). The objects are decoration: hidden from screen
+  readers, behind the text, and still after one fade-in.
+- **Header (the user's choice, 23 Dec):** links to every student page, never to `/admin`. Under a mouse or keyboard
+  focus a link's text glitches for a moment, then reads normally again (`glitch.tsx`). The copies are hidden from
+  screen readers, and reduced motion turns it off.
+- **Pages kept in the document (23 Dec):** Next keeps the last few pages in the document with `display: none`. A rule
+  on `body` that looks for something in a page (`body:has(…)`) must leave hidden pages out, as the chat's rule in
+  globals.css does, and ids must differ between layouts (`#landing` and `#page`).
