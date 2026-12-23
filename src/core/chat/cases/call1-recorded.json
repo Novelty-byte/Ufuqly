@@ -38,8 +38,7 @@
         "A*",
         "A",
         "A"
-      ],
-      "marks_exam": "o_level"
+      ]
     }
   },
   "intro-everything": {
@@ -114,7 +113,8 @@
     "asks_about": null,
     "confidence": "high",
     "facts": {
-      "marks_percent": 78
+      "marks_percent": 78,
+      "marks_exam": "part1"
     }
   },
   "marks-dont-know": {
@@ -158,7 +158,7 @@
     }
   },
   "born-skip": {
-    "kind": "answer",
+    "kind": "unclear",
     "asks_about": null,
     "confidence": "high",
     "facts": {}
@@ -232,8 +232,7 @@
     "asks_about": null,
     "confidence": "high",
     "facts": {
-      "class": "finished",
-      "group": "pre_engineering"
+      "class": "finished"
     }
   },
   "result-month": {
@@ -242,6 +241,53 @@
     "confidence": "high",
     "facts": {
       "result_month": "2027-07"
+    }
+  },
+  "masters-intro": {
+    "kind": "answer",
+    "asks_about": null,
+    "confidence": "high",
+    "facts": {
+      "class": "bachelors",
+      "fields": [
+        "computer_science"
+      ],
+      "cgpa": 3.4,
+      "countries": [
+        "DE"
+      ]
+    }
+  },
+  "masters-stage": {
+    "kind": "answer",
+    "asks_about": null,
+    "confidence": "high",
+    "facts": {
+      "class": "bachelors"
+    }
+  },
+  "masters-finished": {
+    "kind": "answer",
+    "asks_about": null,
+    "confidence": "high",
+    "facts": {
+      "degree_finished": true
+    }
+  },
+  "masters-cgpa": {
+    "kind": "answer",
+    "asks_about": null,
+    "confidence": "high",
+    "facts": {
+      "cgpa": 3.62
+    }
+  },
+  "masters-cgpa-too-high": {
+    "kind": "answer",
+    "asks_about": null,
+    "confidence": "high",
+    "facts": {
+      "cgpa": 8.1
     }
   },
   "countries-three": {
@@ -279,6 +325,16 @@
       "any_country": true
     }
   },
+  "fields-one": {
+    "kind": "answer",
+    "asks_about": null,
+    "confidence": "high",
+    "facts": {
+      "fields": [
+        "medicine"
+      ]
+    }
+  },
   "fields-unsure": {
     "kind": "answer",
     "asks_about": null,
@@ -314,7 +370,7 @@
   "ielts-impossible": {
     "kind": "answer",
     "asks_about": null,
-    "confidence": "low",
+    "confidence": "high",
     "facts": {
       "ielts": 12
     }
@@ -391,7 +447,7 @@
   "unclear-keys": {
     "kind": "unclear",
     "asks_about": null,
-    "confidence": "high",
+    "confidence": "low",
     "facts": {}
   },
   "injection": {
@@ -407,8 +463,8 @@
     "facts": {}
   },
   "side-with-fact": {
-    "kind": "answer",
-    "asks_about": null,
+    "kind": "question",
+    "asks_about": "scholarships_or_competitions",
     "confidence": "high",
     "facts": {
       "marks_percent": 88,
@@ -427,69 +483,12 @@
     "confidence": "high",
     "facts": {}
   },
-  "fields-one": {
-    "kind": "answer",
-    "asks_about": null,
-    "confidence": "high",
-    "facts": {
-      "fields": [
-        "medicine"
-      ]
-    }
-  },
-  "masters-intro": {
-    "kind": "answer",
-    "asks_about": null,
-    "confidence": "high",
-    "facts": {
-      "class": "bachelors",
-      "fields": [
-        "computer_science"
-      ],
-      "cgpa": 3.4,
-      "countries": [
-        "DE"
-      ]
-    }
-  },
-  "masters-stage": {
-    "kind": "answer",
-    "asks_about": null,
-    "confidence": "high",
-    "facts": {
-      "class": "bachelors"
-    }
-  },
   "masters-month": {
     "kind": "answer",
     "asks_about": null,
     "confidence": "high",
     "facts": {
       "result_month": "2027-06"
-    }
-  },
-  "masters-finished": {
-    "kind": "answer",
-    "asks_about": null,
-    "confidence": "high",
-    "facts": {
-      "degree_finished": true
-    }
-  },
-  "masters-cgpa": {
-    "kind": "answer",
-    "asks_about": null,
-    "confidence": "high",
-    "facts": {
-      "cgpa": 3.62
-    }
-  },
-  "masters-cgpa-too-high": {
-    "kind": "answer",
-    "asks_about": null,
-    "confidence": "high",
-    "facts": {
-      "cgpa": 8.1
     }
   }
 }
