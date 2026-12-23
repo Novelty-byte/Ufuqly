@@ -1,36 +1,97 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Ufuqly
 
-## Getting Started
+Ufuqly plans funded study for students in Pakistan around the day their board result comes out.
 
-First, run the development server:
+Boards publish at very different times. In 2026 Karachi's first Class 12 results came on 31 July and Punjab's nine boards on 23 September. A scholarship that closes in between is open to one student and closed to the other. Ufuqly estimates the student's own result date, then sorts scholarships by it.
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+Live: https://ufuqly.vercel.app
+
+Made for Cosmo Hacks 2026.
+
+## What it does
+
+| Page | What a student gets |
+|---|---|
+| `/start` | A chat that asks for board, group, class, marks, budget and countries |
+| `/plan` | The expected result date with how sure we are, and three lanes: apply now, after your result, next cycle. Calendar file, WhatsApp sharing, email reminders, and a "what if my result is late?" switch |
+| `/compete` | Contests for the student's class, by difficulty, and the NSTC route to the olympiads |
+| `/check` | Paste a scholarship message and see warning signs, our own record of the programme and what the web says |
+| `/us` | What a US college would really cost, with costs from GradBuddy |
+| `/settings` | Turn reminders off, or delete everything |
+
+Staff review new records at `/admin`, behind an emailed sign-in link and a role check.
+
+## Rules the code keeps
+
+- Code decides what happens next and which facts are kept. Gemini reads messages and writes replies, and code checks every reply before it is shown.
+- A link, date, amount or programme name in a chat reply must come from our records.
+- The scam check's verdict comes from code, never from Gemini. Phone numbers, CNIC numbers and email addresses are removed from pasted text before it is sent anywhere.
+- Students use anonymous sign-in. An email address is stored only for reminders.
+- The weekly pipeline never publishes. What it finds waits in a queue for a person to approve.
+
+## Built with
+
+Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4, Supabase (Postgres with row-level security), Gemini, Zod, GSAP, Lenis, Brevo for email, Tavily for web search, Firecrawl for the pipeline, Vitest and Playwright. Hosted on Vercel.
+
+```
+src/app         pages and API routes
+src/core        the rules: result date, lanes, matcher, chat, scam check (plain TypeScript, unit tested)
+src/components  screens and the chat window
+src/lib         Supabase, Gemini, email and other services
+src/messages    every word on the screens
+supabase        database migrations
+scripts         the weekly pipeline and data loading
+e2e             browser tests
+docs            design notes and GradBuddy notes
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Run it
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+You need Node.js 20.9 or newer, a Supabase project and a Gemini API key.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```bash
+npm install
+cp .env.example .env.local   # then fill it in; each value says where to find it
+npx supabase link            # choose your project
+npx supabase db push         # creates the tables
+npm run dev                  # http://localhost:3000
+```
 
-## Learn More
+The scholarship, competition and source lists are private and not in this repository, so a new database starts empty. Add records at `/admin`.
 
-To learn more about Next.js, take a look at the following resources:
+The server reads records through database functions that ask for `SERVER_RECORDS_KEY`. Save the key's SHA-256 hash once, in the Supabase SQL editor:
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+```sql
+insert into private.server_keys (name, key_hash) values ('records', sha256(convert_to('<your key>', 'UTF8')));
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Check it
 
-## Deploy on Vercel
+```bash
+npm run typecheck
+npm run lint
+npm test           # unit tests
+npm run test:e2e   # browser tests, in your own Chrome, on port 3100
+```
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+`E2E_URL=https://your-site npm run test:e2e` runs the browser tests against a deployed site.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## The weekly pipeline
+
+`.github/workflows/pipeline.yml` runs every Monday at 08:00 Pakistan time. It reads the official pages on our list, skips the ones that haven't changed, and puts new or changed programmes in the review queue. To try it without saving anything:
+
+```bash
+npx tsx --env-file=.env.local scripts/pipeline/run.mts --dry-run
+```
+
+## AI disclosure
+
+**Used to build it**
+
+- **Claude Code (Anthropic)** wrote the code, tests, database migrations and documentation, from a plan and decisions made by the team. It also wrote the scripts that drew the glass sun and the glass objects behind the pages. They are computer renders, not output from an image generator.
+
+**Used inside the app**
+
+- **Gemini (Google)** reads chat messages and writes the replies, reads scam-check posts and screenshots and explains the verdict, and turns official pages into draft records for the pipeline. Code checks its answers, and a person approves every draft record.
+
+Tavily (web search) and Firecrawl (page reading) supply text to these steps. They don't decide anything.
