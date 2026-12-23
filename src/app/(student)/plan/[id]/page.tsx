@@ -22,7 +22,7 @@ export default function PlanPage({ params }: PageProps<"/plan/[id]">) {
   return (
     <>
       <Scene of="plan" />
-      <Suspense fallback={<HoldingPage title={t.title} text={t.loading} />}>
+      <Suspense fallback={<HoldingPage busy title={t.title} text={t.loading} />}>
         <Plan params={params} />
       </Suspense>
     </>

@@ -12,7 +12,7 @@ export const metadata: Metadata = { title: `${t.title} | ${messages.site.name}`,
 /** Where "Your plan" in the menu goes: this student's own plan, or the chat when there is no session yet. */
 export default function PlanIndex() {
   return (
-    <Suspense fallback={<HoldingPage title={t.title} text={t.loading} />}>
+    <Suspense fallback={<HoldingPage busy title={t.title} text={t.loading} />}>
       <ToPlan />
     </Suspense>
   );

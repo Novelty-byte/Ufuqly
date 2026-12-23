@@ -46,8 +46,8 @@ export const messages = {
       ],
     },
     pitch: {
-      others: "Other apps tell you which scholarships exist.",
-      title: "Ufuqly tells you which ones you can still make.",
+      others: "Other apps tell you which scholarships exist",
+      title: "Ufuqly tells you which ones you can still make",
       lead: "Your plan has three lanes, set by the day your result arrives.",
       result: "Your result",
       today: "Today",

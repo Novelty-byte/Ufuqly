@@ -18,7 +18,7 @@ export default function UsIndex() {
   return (
     <>
       <Scene of="us" />
-      <Suspense fallback={<HoldingPage title={t.title} text={t.loading} />}>
+      <Suspense fallback={<HoldingPage busy title={t.title} text={t.loading} />}>
         <Colleges />
       </Suspense>
     </>

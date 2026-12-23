@@ -29,7 +29,7 @@ export default function SharedPlanPage({ params }: PageProps<"/share/[token]">) 
   return (
     <>
       <Scene of="share" />
-      <Suspense fallback={<HoldingPage title={t.title} text={t.loading} />}>
+      <Suspense fallback={<HoldingPage busy title={t.title} text={t.loading} />}>
         <Shared params={params} />
       </Suspense>
     </>

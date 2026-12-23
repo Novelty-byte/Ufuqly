@@ -28,7 +28,7 @@ export default function ScholarshipPage({ params }: PageProps<"/s/[id]">) {
   return (
     <>
       <Scene of="scholarship" />
-      <Suspense fallback={<HoldingPage title={messages.plan.title} text={t.loading} />}>
+      <Suspense fallback={<HoldingPage busy title={messages.plan.title} text={t.loading} />}>
         <Scholarship params={params} />
       </Suspense>
     </>

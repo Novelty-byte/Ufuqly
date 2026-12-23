@@ -20,7 +20,7 @@ export default function CompetePage() {
   return (
     <>
       <Scene of="compete" />
-      <Suspense fallback={<HoldingPage title={t.title} text={t.loading} />}>
+      <Suspense fallback={<HoldingPage busy title={t.title} text={t.loading} />}>
         <Compete />
       </Suspense>
     </>

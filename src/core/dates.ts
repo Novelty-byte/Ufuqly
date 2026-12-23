@@ -1,11 +1,9 @@
 // Calendar-date helpers. Dates are `YYYY-MM-DD` strings with no time or zone, so the same code
 // gives the same answer on a phone in Karachi and on a server in UTC.
-import { TZDate } from "@date-fns/tz";
-import { format } from "date-fns";
 import type { IsoDate } from "./types";
 
-export const KARACHI = "Asia/Karachi";
-const DAY_MS = 86_400_000;
+const HOUR_MS = 3_600_000;
+const DAY_MS = 24 * HOUR_MS;
 
 const ISO_DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
 
@@ -19,9 +17,9 @@ function fromUtcMs(ms: number): IsoDate {
   return new Date(ms).toISOString().slice(0, 10);
 }
 
-/** Today's date in Pakistan. */
+/** Today's date in Pakistan, which is UTC+5 all year. */
 export function karachiToday(now: Date = new Date()): IsoDate {
-  return format(new TZDate(now, KARACHI), "yyyy-MM-dd");
+  return fromUtcMs(now.getTime() + 5 * HOUR_MS);
 }
 
 export function addDays(date: IsoDate, days: number): IsoDate {

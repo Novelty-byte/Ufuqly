@@ -570,6 +570,12 @@ html {
   .scene > .scene-c {
     display: none;
   }
+  /* a phone's page grows when its content arrives, so what stands at its end waits for that */
+  @media (width < 64rem) {
+    .page:has(> main[aria-busy="true"]) :is(.scene-b, .scene-sea) {
+      visibility: hidden;
+    }
+  }
   /* the sea under the page: a pale arc with a white edge */
   .scene-sea {
     bottom: 0;

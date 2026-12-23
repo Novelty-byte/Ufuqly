@@ -22,7 +22,7 @@ export default function SettingsPage({ searchParams }: PageProps<"/settings">) {
   return (
     <>
       <Scene of="settings" />
-      <Suspense fallback={<HoldingPage title={t.title} text={t.loading} />}>
+      <Suspense fallback={<HoldingPage busy title={t.title} text={t.loading} />}>
         <Settings searchParams={searchParams} />
       </Suspense>
     </>

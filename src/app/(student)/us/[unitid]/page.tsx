@@ -23,7 +23,7 @@ export default function CollegePage({ params }: PageProps<"/us/[unitid]">) {
   return (
     <>
       <Scene of="college" />
-      <Suspense fallback={<HoldingPage title={t.section} text={t.loading} />}>
+      <Suspense fallback={<HoldingPage busy title={t.section} text={t.loading} />}>
         <College params={params} />
       </Suspense>
     </>

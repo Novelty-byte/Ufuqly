@@ -1,18 +1,14 @@
-// Dates written out for chat text ("31 July 2027"). Calendar dates are UTC midnights here, so the
-// written date never shifts with the reader's time zone.
+// Dates written out for chat text ("31 July 2027"). Written by hand and not with Intl.DateTimeFormat: making its
+// formatters held up a slow phone for about 0.1 s at the start of every page.
 import type { IsoDate } from "../types";
 
-const dayMonthYear = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
-const monthYear = new Intl.DateTimeFormat("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
-const shortMonthYear = new Intl.DateTimeFormat("en-GB", { month: "short", year: "numeric", timeZone: "UTC" });
-
-const utc = (iso: string) => new Date(`${iso.slice(0, 10)}T00:00:00Z`);
+const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 
 /** `2027-07-31` → "31 July 2027". */
-export const formatDate = (date: IsoDate): string => dayMonthYear.format(utc(date));
+export const formatDate = (date: IsoDate): string => `${Number(date.slice(8, 10))} ${formatMonth(date)}`;
 
 /** `2027-07` (or a full date) → "July 2027". */
-export const formatMonth = (month: string): string => monthYear.format(utc(`${month.slice(0, 7)}-01`));
+export const formatMonth = (month: string): string => `${MONTHS[Number(month.slice(5, 7)) - 1]} ${month.slice(0, 4)}`;
 
-/** `2027-07` → "Jul 2027", for month chips. */
-export const formatShortMonth = (month: string): string => shortMonthYear.format(utc(`${month.slice(0, 7)}-01`));
+/** `2027-07` → "Jul 2027", for month chips. British English shortens September to "Sept". */
+export const formatShortMonth = (month: string): string => formatMonth(month).replace(/^(Sept|...)\S*/, "$1");
