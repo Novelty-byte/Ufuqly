@@ -65,7 +65,7 @@ async function Scholarship({ params }: Pick<PageProps<"/s/[id]">, "params">) {
         {record.provider}, {record.country}
       </p>
 
-      <Deadline record={record} lane={lane} today={today} resultDate={plan.estimate.clock.resultDate} />
+      <Deadline record={record} lane={lane} today={today} resultDate={plan.estimate.clock.resultDate} degree={plan.estimate.clock.hecReminder} />
 
       <Section title={t.covers}>
         <ul className="divide-y rounded-card border bg-card">
@@ -82,7 +82,7 @@ async function Scholarship({ params }: Pick<PageProps<"/s/[id]">, "params">) {
         </ul>
       </Section>
 
-      {record.college_unitid && (
+      {record.college_unitid && !plan.estimate.clock.hecReminder && (
         <Section title={messages.us.section}>
           <Suspense fallback={<p className="text-muted-foreground">{messages.us.asking}</p>}>
             <CollegeCostCard student={student as string} unitid={record.college_unitid} fields={profile.fields} />
@@ -144,17 +144,17 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-function Deadline({ record, lane, today, resultDate }: { record: PlanRecord; lane: LaneResult; today: IsoDate; resultDate: IsoDate | null }) {
-  const rule = lane.placement === "next_cycle" ? null : ruleText(record.result_rule);
+function Deadline({ record, lane, today, resultDate, degree }: { record: PlanRecord; lane: LaneResult; today: IsoDate; resultDate: IsoDate | null; /** The Master's path. */ degree: boolean }) {
+  const rule = lane.placement === "next_cycle" ? null : ruleText(record.result_rule, degree);
   const varies = lane.placement === "deadline_varies";
   const date = record.deadline && formatDate(record.deadline);
   return (
     <section aria-label={t.deadline} className="mt-6 rounded-card bg-secondary p-5">
-      <p className="font-medium">{messages.plan.placements[lane.placement]}</p>
+      <p className="font-medium">{degree && lane.placement === "apply_after_result" ? messages.plan.degree.after.title : messages.plan.placements[lane.placement]}</p>
       {varies ? (
         <>
           <p>{card.varies}</p>
-          {resultDate && <p>{card.result(formatDate(resultDate))}</p>}
+          {resultDate && <p>{(degree ? messages.plan.degree.card : card.result)(formatDate(resultDate))}</p>}
         </>
       ) : lane.placement === "next_cycle" ? (
         <>

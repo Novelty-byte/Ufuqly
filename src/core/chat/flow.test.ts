@@ -65,14 +65,15 @@ describe("next question", () => {
 describe("question views", () => {
   it("words stage chips for A-levels, and asks grades by stage", () => {
     const caie: Facts = { board: "CAIE (Cambridge)", stage: "class_11" };
-    expect(questionView("stage", caie, after()).chips.map((c) => c.label)).toEqual(["AS year", "A2 year", "Finished A-levels"]);
+    expect(questionView("stage", caie, after()).chips.map((c) => c.label)).toEqual(["AS year", "A2 year", "Finished A-levels", "Finishing or finished my bachelor's"]);
     expect(questionView("marks", caie, after()).text).toBe("What were your O-level grades?");
     expect(questionView("marks", done, after()).text).toBe("What were your Part I marks, as a percentage?");
   });
 
   it("always has chips: boards by region plus Other, up to 5 countries, years for the birth year", () => {
     const board = questionView("board", {}, after());
-    expect(board.chips.at(0)).toEqual({ value: "FBISE", label: "FBISE", group: "Federal" });
+    expect(board.chips.at(0)).toMatchObject({ value: "at_university" }); // the Master's path has no board
+    expect(board.chips.at(1)).toEqual({ value: "FBISE", label: "FBISE", group: "Federal" });
     expect(board.chips.at(-1)?.value).toBe("Other");
     expect(questionView("countries", {}, after())).toMatchObject({ multi: true, max: 5 });
     expect(questionView("birthYear", {}, after()).chips.map((c) => c.value)).toEqual(["2007", "2008", "2009", "2010", "2011", "prefer_not"]);
@@ -116,5 +117,29 @@ describe("chips", () => {
     expect(applyChip("summary", "looks_right", done, after()).complete).toBe(true);
     expect(applyChip("summary", "fix:board", done, after()).fix).toBe("board");
     expect(applyChip("summary", "fix:password", done, after()).valid).toBe(false);
+  });
+});
+
+describe("the Master's path", () => {
+  const start: Facts = { birthYear: 2004, stage: "bachelors" };
+  const next = (facts: Facts) => nextQuestion(facts, after());
+
+  it("asks for the degree's month and the CGPA, never a board, group or marks", () => {
+    expect(applyChip("board", "at_university", { birthYear: 2004 }, after()).accepted).toEqual({ stage: "bachelors" });
+    expect(next(start)).toBe("resultMonth");
+    const month = questionView("resultMonth", start, after());
+    expect(month.text).toBe("When does your bachelor's degree finish?");
+    expect(month.chips[0].value).toBe("finished");
+    expect(applyChip("resultMonth", "finished", start, after()).accepted).toEqual({ resultMonth: null });
+    expect(applyChip("resultMonth", "finished", { stage: "class_12", board: "Other" }, after()).valid).toBe(false);
+    expect(next({ ...start, resultMonth: null })).toBe("cgpa");
+    expect(applyChip("cgpa", "dont_know", start, after()).accepted).toEqual({ cgpa: null });
+    expect(next({ ...start, resultMonth: null, cgpa: 3.4 })).toBe("countries");
+    expect(summaryItems({ ...start, board: "FBISE", resultMonth: null, cgpa: 3.4 }, after()).map((i) => `${i.label}: ${i.value}`)).toEqual([
+      "Born: born in 2004",
+      "Year: Finishing or finished my bachelor's",
+      "Degree finishes: degree finished",
+      "CGPA: CGPA 3.4 out of 4",
+    ]);
   });
 });

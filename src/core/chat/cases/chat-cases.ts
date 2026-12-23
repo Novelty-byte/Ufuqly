@@ -16,6 +16,7 @@ export type ChatCase = {
 };
 
 const born: Facts = { birthYear: 2008 };
+const masters: Facts = { birthYear: 2004, stage: "bachelors" };
 const board: Facts = { ...born, board: "FBISE" };
 const group: Facts = { ...board, group: "pre_medical" };
 const stage: Facts = { ...group, stage: "class_12" };
@@ -60,6 +61,13 @@ export const CHAT_CASES: ChatCase[] = [
   { id: "stage-second", facts: group, message: "2nd year", expect: { kind: ANSWER, facts: { stage: "class_12" }, next: "marks" } },
   { id: "stage-finished", facts: group, message: "I finished my FSc last year", expect: { kind: ANSWER, facts: { stage: "finished" }, next: "marks" } },
   { id: "result-month", facts: other, message: "july next year", expect: { kind: ANSWER, facts: { resultMonth: "2027-07" }, next: "marks" } },
+  // The Master's path.
+  { id: "masters-intro", facts: {}, turns: 0, message: "I'm in my last year of BS computer science, CGPA 3.4, want a masters in Germany", expect: { kind: ANSWER, facts: { stage: "bachelors", cgpa: 3.4, countries: ["DE"] }, next: "birthYear" } },
+  { id: "masters-stage", facts: born, message: "I'm at university, finishing my bachelors", expect: { kind: ANSWER, facts: { stage: "bachelors" }, next: "resultMonth" } },
+  { id: "masters-month", facts: masters, message: "june 2027", expect: { kind: ANSWER, facts: { resultMonth: "2027-06" }, next: "cgpa" } },
+  { id: "masters-finished", facts: masters, message: "I already graduated", expect: { kind: ANSWER, facts: { resultMonth: null }, next: "cgpa" } },
+  { id: "masters-cgpa", facts: { ...masters, resultMonth: null }, message: "3.62 out of 4", expect: { kind: ANSWER, facts: { cgpa: 3.62 }, next: "countries" } },
+  { id: "masters-cgpa-too-high", facts: { ...masters, resultMonth: null }, message: "my cgpa is 8.1", expect: { refused: ["cgpa_range"], unchanged: ["cgpa"], next: "cgpa" } },
   // Goals.
   { id: "countries-three", facts: marks, message: "UK, Germany and Canada", expect: { kind: ANSWER, facts: { countries: ["GB", "DE", "CA"] }, next: "fields" } },
   { id: "countries-six", facts: marks, message: "USA, UK, Canada, Australia, Germany, Turkey", expect: { refused: ["countries_max"], unchanged: ["countries"], next: "countries" } },

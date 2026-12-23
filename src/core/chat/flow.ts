@@ -35,7 +35,7 @@ const t = messages.chat;
 export const MODULES = [
   { id: "about_you", questions: ["intro", "birthYear", "citizenship"] },
   { id: "school", questions: ["board", "group", "stage", "resultMonth"] },
-  { id: "marks", questions: ["marks"] },
+  { id: "marks", questions: ["marks", "cgpa"] },
   { id: "goals", questions: ["countries", "fields"] },
   { id: "money_tests", questions: ["budget", "english", "sat"] },
   { id: "summary", questions: ["summary"] },
@@ -54,6 +54,7 @@ export const QUESTION_FOR: Record<FactId, QuestionId> = {
   stage: "stage",
   resultMonth: "resultMonth",
   marks: "marks",
+  cgpa: "cgpa",
   countries: "countries",
   fields: "fields",
   budget: "budget",
@@ -70,12 +71,20 @@ export type FlowContext = {
 
 /** Does this question apply to this student? */
 export function needed(q: QuestionId, facts: Facts, ctx: FlowContext): boolean {
+  const masters = facts.stage === "bachelors";
   switch (q) {
     case "intro":
       return ctx.turns === 0;
+    case "board":
+    case "group":
+    case "marks":
+      return !masters;
+    case "cgpa":
+      return masters;
     case "citizenship":
-      return asksCitizenship(facts.board);
+      return !masters && asksCitizenship(facts.board);
     case "resultMonth":
+      if (masters) return true;
       return facts.stage !== undefined && facts.stage !== "finished" && (facts.board === OTHER_BOARD || ctx.clockKind === "needs_month");
     case "sat":
       // The SAT matters for US colleges only.
@@ -108,6 +117,8 @@ function answered(q: QuestionId, facts: Facts): boolean {
       return facts.isPakistani !== undefined;
     case "marks":
       return marksDone(facts);
+    case "resultMonth":
+      return facts.stage === "bachelors" ? facts.resultMonth !== undefined : typeof facts.resultMonth === "string";
     default:
       return facts[q] !== undefined;
   }
@@ -123,6 +134,9 @@ export function nextQuestion(facts: Facts, ctx: FlowContext, focus: FactId | nul
   }
   return "summary";
 }
+
+/** On the board question: someone at university has no board, so this answers the stage instead. */
+const AT_UNIVERSITY = "at_university";
 
 export type Chip = { value: string; label: string; group?: string };
 export type QuestionView = { id: QuestionId; text: string; chips: Chip[]; multi: boolean; max?: number };
@@ -149,6 +163,7 @@ function marksText(facts: Facts): string {
 /** The question's words and its tap chips. Chips are always shown beside the text box. */
 export function questionView(q: QuestionId, facts: Facts, ctx: ViewContext): QuestionView {
   const aLevel = isALevelBoard(facts.board ?? null);
+  const masters = facts.stage === "bachelors";
   const view = (text: string, chips: Chip[], extra: Partial<QuestionView> = {}): QuestionView => ({ id: q, text, chips, multi: false, ...extra });
   switch (q) {
     case "intro":
@@ -167,6 +182,7 @@ export function questionView(q: QuestionId, facts: Facts, ctx: ViewContext): Que
       ]);
     case "board":
       return view(t.questions.board, [
+        { value: AT_UNIVERSITY, label: t.stages.bachelors },
         ...ctx.boards.map((b) => ({ value: b.name, label: b.name, group: b.region })),
         { value: OTHER_BOARD, label: t.chips.otherBoard },
       ]);
@@ -175,7 +191,12 @@ export function questionView(q: QuestionId, facts: Facts, ctx: ViewContext): Que
     case "stage":
       return view(t.questions.stage, CHAT_STAGES.map((s) => ({ value: s, label: (aLevel ? t.stagesALevel : t.stages)[s] })));
     case "resultMonth":
-      return view(t.questions.resultMonth, months(ctx.today).map((m) => ({ value: m, label: formatShortMonth(m) })));
+      return view(masters ? t.questions.degreeMonth : t.questions.resultMonth, [
+        ...(masters ? [{ value: "finished", label: t.chips.degreeFinished }] : []),
+        ...months(ctx.today).map((m) => ({ value: m, label: formatShortMonth(m) })),
+      ]);
+    case "cgpa":
+      return view(t.questions.cgpa, [{ value: "dont_know", label: t.chips.dontKnow }]);
     case "marks":
       return view(marksText(facts), [{ value: "dont_know", label: t.chips.dontKnow }]);
     case "countries":
@@ -217,6 +238,8 @@ export function reasonText(r: Refusal): string {
       return t.reasons.marksNeedPercent;
     case "grades_invalid":
       return t.reasons.gradesInvalid;
+    case "cgpa_range":
+      return t.reasons.cgpa;
     case "birth_year":
       return t.reasons.birthYear;
     case "result_month":
@@ -247,7 +270,7 @@ export function summaryItems(facts: Facts, ctx: FlowContext): SummaryItem[] {
   return FACT_IDS.flatMap((fact) => {
     if (!needed(QUESTION_FOR[fact], facts, ctx)) return [];
     const value = describeFact(fact, facts);
-    return value === null ? [] : [{ fact, label: t.summaryLabels[fact], value }];
+    return value === null ? [] : [{ fact, label: fact === "resultMonth" && facts.stage === "bachelors" ? t.summaryLabels.degreeMonth : t.summaryLabels[fact], value }];
   });
 }
 
@@ -285,13 +308,17 @@ export function applyChip(q: QuestionId, value: string | readonly string[], fact
     case "citizenship":
       return one === "yes" ? ok({ isPakistani: true }) : one === "no" ? ok({ isPakistani: false }) : invalid;
     case "board":
+      if (one === AT_UNIVERSITY) return ok({ stage: "bachelors" });
       return one === OTHER_BOARD || ctx.boards.some((b) => b.name === one) ? ok({ board: one }) : invalid;
     case "group":
       return isGroup(one) ? ok({ group: one }) : invalid;
     case "stage":
       return isStage(one) ? ok({ stage: one }) : invalid;
     case "resultMonth":
+      if (one === "finished") return facts.stage === "bachelors" ? ok({ resultMonth: null }) : invalid;
       return fromRaw({ result_month: one });
+    case "cgpa":
+      return one === "dont_know" ? ok({ cgpa: null }) : invalid;
     case "marks":
       if (one === "dont_know") return ok({ marks: { basis: requiredBasis(facts), pct: null, grades: null, unknown: true } });
       return /^pct:\d+(\.\d+)?$/.test(one) ? fromRaw({ marks_percent: Number(one.slice(4)) }) : invalid;

@@ -232,6 +232,8 @@ describe("the web search", () => {
     const names = { programme: "Prime Minister laptop scheme", provider: "" };
     const warn = (...pages: number[]) => ({ official_page: null, scam_warnings: pages.map((page) => ({ page, claim: "Fake forms are going around" })) });
     const search = (post: string, pages: Page[], answers: unknown[], record: CheckRecord | null = null) => searchWeb(gemini(...answers).models, async () => pages, post, record, known, signal);
+    // the site's own name gives it away
+    expect((await search("Prime Minister laptop scheme", [{ url: "https://www.careerindia.example/a", title: "Fake laptop scheme", text: "A fake message." }], [names])).warnings).toEqual([]);
     // all pages are about India: Gemini isn't even asked about them
     expect(await search("Prime Minister laptop scheme", [pib, news], [names])).toEqual({ official: null, warnings: [], named: true });
     // Pakistan's own warning stays, and it is page 1 now

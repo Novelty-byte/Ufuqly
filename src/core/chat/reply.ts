@@ -33,10 +33,12 @@ export type ReplyContext = {
   app_facts: string[];
 };
 
-export function ruleText(rule: string): string {
+/** `degree`: in a Master's applicant's words. */
+export function ruleText(rule: string, degree = false): string {
+  const words = degree ? messages.plan.degree.rules : t.rules;
   const upload = uploadDate(rule);
-  if (upload) return t.rules.uploadBy(formatDate(upload));
-  return rule === "part1_ok" || rule === "provisional_ok" || rule === "final_required" ? t.rules[rule] : t.record.notStated;
+  if (upload) return words.uploadBy(formatDate(upload));
+  return rule === "part1_ok" || rule === "provisional_ok" || rule === "final_required" ? words[rule] : t.record.notStated;
 }
 
 function deadlineText(deadline: IsoDate | null, today: IsoDate): string {
@@ -103,9 +105,9 @@ export function clockLines(clock: ResultClock | null): string[] {
     if (clock.target.method === "announced") lines.push(t.clock.announced(date));
     else lines.push(t.clock.estimate(date), ...(clock.confidence ? [t.clock.confidence[clock.confidence]] : []));
   } else if (clock.kind === "student_estimate" && clock.estimateMonth) {
-    lines.push(t.clock.student(formatMonth(clock.estimateMonth)));
+    lines.push((clock.hecReminder ? t.clock.degree : t.clock.student)(formatMonth(clock.estimateMonth)));
   } else if (clock.kind === "in_hand") {
-    lines.push(t.clock.inHand);
+    lines.push(clock.hecReminder ? t.clock.degreeInHand : t.clock.inHand);
   } else {
     return [];
   }
@@ -115,6 +117,7 @@ export function clockLines(clock: ResultClock | null): string[] {
   }
   if (clock.papersReadyFrom && clock.papersReadyTo) lines.push(t.clock.papers(formatDate(clock.papersReadyFrom), formatDate(clock.papersReadyTo)));
   if (clock.ibccReminder) lines.push(t.clock.ibcc);
+  if (clock.hecReminder) lines.push(t.clock.hec);
   return lines;
 }
 

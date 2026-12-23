@@ -192,3 +192,25 @@ describe("extra 6: the shared plan", () => {
     expect(shared.summary).toEqual({ total: 7, fullyFunded: 5, freeToApply: 6 });
   });
 });
+
+describe("the Master's path", () => {
+  const masters: PlanProfile = { ...profile, board: null, student_group: null, stage: "bachelors", marks_basis: "cgpa", marks_pct: null, expected_result_month: "2027-06-01" };
+  const mixed = [rec("bachelors"), rec("masters", { level: "masters", min_pct: 70, result_rule: "final_required", deadline: "2027-09-01" }), rec("both", { level: "both" })];
+  const ids = (p: PlanProfile) => buildPlan(p, mixed, history, TODAY).items.map((i) => i.id).sort();
+
+  it("shows a Master's applicant only Master's and Both records, and everyone else never a Master's-only one", () => {
+    expect(ids(masters)).toEqual(["both", "masters"]);
+    for (const stage of ["class_11", "class_12", "finished"] as const) expect(ids({ ...profile, stage })).toEqual(["bachelors", "both"]);
+  });
+
+  it("runs the lanes on the month the degree finishes, and skips the marks filter", () => {
+    const plan = buildPlan(masters, mixed, history, TODAY);
+    expect(plan.result_estimate.clock).toMatchObject({ kind: "student_estimate", resultDate: "2027-06-30", hecReminder: true, papersReadyTo: null });
+    const lanes = groupByLane(withRecords(plan.items, mixed), { ...plan.result_estimate.lanes, today: TODAY });
+    expect(lanes.after.map((p) => p.item.id)).toEqual(["masters"]);
+    expect(lanes.after[0].item.parts.marks.check).toBe("skipped_cgpa");
+    expect(sharedPlan(plan.items, plan.result_estimate, mixed, TODAY).kind).toBe("degree_estimate");
+    const finished = buildPlan({ ...masters, expected_result_month: null }, mixed, history, TODAY);
+    expect(groupByLane(withRecords(finished.items, mixed), { ...finished.result_estimate.lanes, today: TODAY }).now).toHaveLength(2);
+  });
+});

@@ -18,7 +18,7 @@ export async function POST(request: Request) {
     const student = await currentUserId(db);
     if (!student) return reply({ error: "not_signed_in" }, 401);
     const [profile, plan] = await Promise.all([loadProfile(db, student), loadPlan({ db, serverKey: serverEnv().SERVER_RECORDS_KEY }, student)]);
-    if (!profile || !plan?.records.some((r) => r.college_unitid === body.data.unitid)) return reply({ error: "not_in_plan" }, 404);
+    if (!profile || profile.stage === "bachelors" || !plan?.records.some((r) => r.college_unitid === body.data.unitid)) return reply({ error: "not_in_plan" }, 404);
     const cost = await studentCost(db, student, { ...body.data, fields: profile.fields });
     return cost ? reply(cost, 200) : reply({ error: "unavailable" }, 503);
   } catch (e) {

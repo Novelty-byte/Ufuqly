@@ -10,7 +10,7 @@ import { classesText, coverageOf, scholarshipRow } from "@/lib/chat/data";
 
 export type PlanDb = { db: SupabaseClient; serverKey: string };
 
-const PROFILE_COLUMNS = "board, student_group, stage, marks_basis, marks_pct, is_pakistani, birth_year, expected_result_month, budget_pkr, countries, fields, tests";
+const PROFILE_COLUMNS = "board, student_group, stage, marks_basis, marks_pct, cgpa, is_pakistani, birth_year, expected_result_month, budget_pkr, countries, fields, tests";
 
 function check<T>(what: string, result: { data: T; error: { code?: string; message: string } | null }): T {
   if (result.error) throw new Error(`${what}: ${result.error.code ?? ""} ${result.error.message}`);

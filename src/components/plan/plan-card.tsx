@@ -66,6 +66,7 @@ export function PlanCard({
   resultDate,
   wait = [],
   movedFrom,
+  degree = false,
 }: {
   item: PlanItem;
   lane: LaneResult;
@@ -75,6 +76,8 @@ export function PlanCard({
   wait?: PlanCompetition[];
   /** The what-if moved this card here from another lane. */
   movedFrom?: string;
+  /** On the Master's path the student waits for a degree, not a board result, and GradBuddy's costs are for a bachelor's. */
+  degree?: boolean;
 }) {
   const { record } = item;
   const varies = lane.placement === "deadline_varies";
@@ -99,9 +102,9 @@ export function PlanCard({
       <div className="mt-2.5 space-y-1">
         {full && <p>{t.covers(full)}</p>}
         {partly && <p>{t.partly(partly)}</p>}
-        {(varies || lane.placement === "apply_now_send_later" || lane.placement === "apply_now_upload_by") && <p>{ruleText(record.result_rule)}</p>}
+        {(varies || lane.placement === "apply_now_send_later" || lane.placement === "apply_now_upload_by") && <p>{ruleText(record.result_rule, degree)}</p>}
         {varies && <p>{t.varies}</p>}
-        {varies && resultDate && <p>{t.result(formatDate(resultDate))}</p>}
+        {varies && resultDate && <p>{(degree ? messages.plan.degree.card : t.result)(formatDate(resultDate))}</p>}
         {limits && <p>{t.openTo(limits)}</p>}
       </div>
       {(lane.ibccTight || gaps.length > 0) && (
@@ -122,7 +125,7 @@ export function PlanCard({
       )}
       <div className="relative z-1 mt-1 flex w-fit flex-wrap gap-x-5">
         <OfficialLink href={record.official_url} name={record.name} />
-        {record.college_unitid && (
+        {record.college_unitid && !degree && (
           <Link href={`/us/${record.college_unitid}`} aria-label={messages.us.planLinkFor(record.name)} className="inline-flex min-h-11 items-center font-medium text-link underline decoration-link/40 hover:decoration-link">
             {messages.us.planLink}
           </Link>

@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { cn } from "cn";
 import { buildIcs } from "@/core/ics";
-import { lateContext, whatIfLate, type LaneContext } from "@/core/lanes";
+import { lateContext, whatIfLate, type LaneContext, type Placement } from "@/core/lanes";
 import { groupByLane, LANE_GROUPS, WAIT_PER_CARD, type LaneGroup, type PlanCompetition, type Placed } from "@/core/plan";
 import type { ResultClock } from "@/core/result-clock";
 import type { IsoDate } from "@/core/types";
@@ -28,9 +28,11 @@ export function PlanView({ today, clock, ctx, items, wait, shareUrl, reminderEma
   const [open, setOpen] = useState<Partial<Record<LaneGroup, boolean>>>({});
 
   const saved = groupByLane(items, ctx);
+  const degree = clock.hecReminder ? t.degree : null; // the Master's path
+  const placement = (p: Placement) => (degree && p === "apply_after_result" ? degree.after.title : t.placements[p]);
   const lateCtx = lateContext(ctx);
   const names = new Map(items.map((i) => [i.record.id, i.record.name]));
-  const changes = whatIfLate(items.map((i) => i.record), ctx).changes.map((c) => ({ id: c.id, name: names.get(c.id) ?? "", from: t.placements[c.from], to: t.placements[c.to] }));
+  const changes = whatIfLate(items.map((i) => i.record), ctx).changes.map((c) => ({ id: c.id, name: names.get(c.id) ?? "", from: placement(c.from), to: placement(c.to) }));
   const shown = items.filter((i) => !freeOnly || i.free);
   const groups = groupByLane(shown, late ? lateCtx : ctx);
   const movedFrom = new Map(late ? changes.map((c) => [c.id, c.from]) : []);
@@ -41,7 +43,7 @@ export function PlanView({ today, clock, ctx, items, wait, shareUrl, reminderEma
     const ics = buildIcs({
       today,
       now: new Date(),
-      labels: messages.calendar,
+      labels: degree ? { ...messages.calendar, result: degree.calendar } : messages.calendar,
       result: clock.resultDate ? { date: clock.resultDate, note: messages.calendar.resultNote[kind] } : null,
       scholarships: Object.values(saved)
         .flat()
@@ -56,7 +58,7 @@ export function PlanView({ today, clock, ctx, items, wait, shareUrl, reminderEma
 
   const card = ({ item, lane }: Placed<PlanItem>, competitions?: PlanCompetition[]) => (
     <li key={item.record.id}>
-      <PlanCard item={item} lane={lane} today={today} resultDate={late ? lateCtx.resultDate : ctx.resultDate} wait={competitions} movedFrom={movedFrom.get(item.record.id)} />
+      <PlanCard item={item} lane={lane} today={today} resultDate={late ? lateCtx.resultDate : ctx.resultDate} wait={competitions} movedFrom={movedFrom.get(item.record.id)} degree={degree !== null} />
     </li>
   );
 
@@ -100,11 +102,12 @@ export function PlanView({ today, clock, ctx, items, wait, shareUrl, reminderEma
           // cards the what-if moved here come first, so none hides under "Show all"
           const placed = groups[group].toSorted((a, b) => Number(movedFrom.has(b.item.record.id)) - Number(movedFrom.has(a.item.record.id)));
           const all = open[group] || placed.length <= FIRST + 1;
-          const text = group === "now" && ctx.inHand ? t.lanes.now.inHand : t.lanes[group].text;
+          const words = group === "next" ? t.lanes.next : { ...t.lanes[group], ...degree?.[group] };
+          const text = group === "now" && ctx.inHand ? (degree ?? t.lanes).now.inHand : words.text;
           return (
             <li key={group} data-lane={group} className="lane">
               <h2 className="flex items-baseline gap-2 text-h3">
-                {t.lanes[group].title}
+                {words.title}
                 <span className="font-mono text-small tracking-normal text-muted-foreground">{placed.length}</span>
               </h2>
               <p className="mt-1 mb-4 text-small text-muted-foreground">{text}</p>

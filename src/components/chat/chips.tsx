@@ -1,7 +1,6 @@
 import { Check, Pencil } from "lucide-react";
 import { useState } from "react";
 import { cn } from "cn";
-import type { FactId } from "@/core/chat/facts";
 import type { Chip, QuestionView } from "@/core/chat/flow";
 import { messages } from "@/messages/en";
 
@@ -85,7 +84,7 @@ export function SummaryCard({ question, disabled, onAnswer }: { question: Questi
   return (
     <ul className="divide-y overflow-hidden rounded-card border bg-card text-small">
       {facts.map((chip) => {
-        const label = t.summaryLabels[chip.value.slice(4) as FactId];
+        const label = chip.label.split(": ", 1)[0];
         return (
           <li key={chip.value}>
             <button

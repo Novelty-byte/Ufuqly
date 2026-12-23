@@ -12,6 +12,7 @@ import {
   FIRST_BIRTH_YEAR,
   MAX_COUNTRIES,
   MAX_GRADES,
+  CGPA_MAX,
   OTHER_BOARD,
   normalizeGrade,
   validScore,
@@ -30,7 +31,8 @@ function factSchemas(boards: readonly string[]) {
     board: z.string().refine((b) => b === OTHER_BOARD || boards.includes(b)),
     group: z.enum(STUDENT_GROUPS),
     stage: z.enum(CHAT_STAGES),
-    resultMonth: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/),
+    resultMonth: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/).nullable(),
+    cgpa: z.number().min(0).max(CGPA_MAX).nullable(),
     marks: z.object({
       basis: z.enum(["matric", "part1", "final", "grades"]).nullable(),
       pct: z.number().min(0).max(100).nullable(),

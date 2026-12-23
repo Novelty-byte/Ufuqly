@@ -436,5 +436,60 @@
         "medicine"
       ]
     }
+  },
+  "masters-intro": {
+    "kind": "answer",
+    "asks_about": null,
+    "confidence": "high",
+    "facts": {
+      "class": "bachelors",
+      "fields": [
+        "computer_science"
+      ],
+      "cgpa": 3.4,
+      "countries": [
+        "DE"
+      ]
+    }
+  },
+  "masters-stage": {
+    "kind": "answer",
+    "asks_about": null,
+    "confidence": "high",
+    "facts": {
+      "class": "bachelors"
+    }
+  },
+  "masters-month": {
+    "kind": "answer",
+    "asks_about": null,
+    "confidence": "high",
+    "facts": {
+      "result_month": "2027-06"
+    }
+  },
+  "masters-finished": {
+    "kind": "answer",
+    "asks_about": null,
+    "confidence": "high",
+    "facts": {
+      "degree_finished": true
+    }
+  },
+  "masters-cgpa": {
+    "kind": "answer",
+    "asks_about": null,
+    "confidence": "high",
+    "facts": {
+      "cgpa": 3.62
+    }
+  },
+  "masters-cgpa-too-high": {
+    "kind": "answer",
+    "asks_about": null,
+    "confidence": "high",
+    "facts": {
+      "cgpa": 8.1
+    }
   }
 }

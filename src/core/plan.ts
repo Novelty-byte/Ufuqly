@@ -186,7 +186,7 @@ export type SharedItem = { name: string; official_url: string };
 export type SharedPlan = {
   resultDate: IsoDate | null;
   /** How the date is known, for its wording. */
-  kind: "announced" | "estimate" | "student_estimate" | "in_hand";
+  kind: "announced" | "estimate" | "student_estimate" | "in_hand" | "degree_estimate" | "degree_in_hand";
   confidence: Confidence | null;
   summary: { total: number; fullyFunded: number; freeToApply: number };
   lanes: Record<LaneGroup | "varies", SharedItem[]>;
@@ -200,7 +200,7 @@ export function sharedPlan(items: readonly SavedItem[], estimate: SavedEstimate,
   const { clock } = estimate;
   return {
     resultDate: clock.resultDate,
-    kind: clock.kind === "estimate" ? (clock.target?.method === "announced" ? "announced" : "estimate") : clock.kind === "in_hand" ? "in_hand" : "student_estimate",
+    kind: clock.hecReminder ? (clock.kind === "in_hand" ? "degree_in_hand" : "degree_estimate") : clock.kind === "estimate" ? (clock.target?.method === "announced" ? "announced" : "estimate") : clock.kind === "in_hand" ? "in_hand" : "student_estimate",
     confidence: clock.confidence,
     summary: { total: shown.length, fullyFunded: shown.filter(fullyFunded).length, freeToApply: shown.filter((r) => r.free_to_apply === true).length },
     lanes: { now: cut(groups.now), after: cut(groups.after), next: cut(groups.next), varies: cut(groups.varies) },

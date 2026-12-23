@@ -24,6 +24,7 @@ describe("chat facts to profile columns", () => {
       stage: "class_12",
       marks_basis: "part1",
       marks_pct: 88,
+      cgpa: null,
       is_pakistani: true,
       birth_year: 2008,
       expected_result_month: null,
@@ -84,6 +85,20 @@ describe("chat facts to profile columns", () => {
     ] as ProfileColumns[];
     for (const p of profiles) expect(toProfile(toFacts(p), p.board ? "estimate" : "student_estimate")).toEqual(p);
     expect(toFacts(profiles[1]).countries).toEqual(["EU", "TR"]);
+  });
+
+  it("saves a Master's applicant without a board, group or percentage", () => {
+    const facts: Facts = { birthYear: 2004, stage: "bachelors", resultMonth: "2027-06", cgpa: 3.4, countries: [], fields: ["engineering"], budget: "none", english: null, sat: null };
+    const profile = toProfile(facts, "student_estimate");
+    expect(profile).toMatchObject({ stage: "bachelors", board: null, student_group: null, marks_basis: "cgpa", marks_pct: null, cgpa: 3.4, expected_result_month: "2027-06-01", is_pakistani: true });
+    expect(toProfile({ ...facts, resultMonth: null, cgpa: null }, "in_hand")).toMatchObject({ marks_basis: "cgpa", cgpa: null, expected_result_month: null });
+    expect(toProfile({ ...facts, cgpa: undefined }, "student_estimate")).toBeNull();
+    if (profile) expect(toProfile(toFacts(profile), "student_estimate")).toEqual(profile);
+  });
+
+  it("asks a school student again when a finished degree was their answer", () => {
+    const back: Facts = { ...ayesha, board: "Other", isPakistani: true, resultMonth: null };
+    expect(toProfile(back, "needs_month")).toBeNull();
   });
 
   it("names countries the way the records do", () => {

@@ -15,10 +15,11 @@ import { messages } from "@/messages/en";
 gsap.registerPlugin(useGSAP);
 
 const t = messages.plan.clock;
+const degreeWords = messages.plan.degree;
 const STEPS: Record<Confidence, number> = { low: 1, medium: 2, high: 3 };
 
 function heading(clock: ResultClock): string {
-  if (clock.kind === "student_estimate") return t.student;
+  if (clock.kind === "student_estimate") return clock.hecReminder ? degreeWords.student : t.student;
   return clock.target?.method === "announced" ? t.announced : t.expected;
 }
 
@@ -36,7 +37,7 @@ function notes(clock: ResultClock): string[] {
   const chat = messages.chat.clock;
   const said = new Set<string>([chat.inHand, ...Object.values(chat.confidence)]);
   const [, ...rest] = clockLines(clock);
-  return [...rest.filter((line) => !said.has(line)), ...(clock.hecReminder ? [t.hec] : [])];
+  return rest.filter((line) => !said.has(line));
 }
 
 /** The date counts up from today to the result, and on to the later date in the what-if. */
@@ -76,7 +77,7 @@ function CountingDate({ date, today }: { date: IsoDate; today: IsoDate }) {
  * can make, the result rising on its day, and the weeks the IBCC papers take. The lanes below list the
  * same dates in words, so the drawing itself is hidden from screen readers.
  */
-function HorizonLine({ today, result, papers, deadlines }: { today: IsoDate; result: IsoDate | null; papers: { from: IsoDate; to: IsoDate } | null; deadlines: readonly IsoDate[] }) {
+function HorizonLine({ today, result, label, papers, deadlines }: { today: IsoDate; label: string; result: IsoDate | null; papers: { from: IsoDate; to: IsoDate } | null; deadlines: readonly IsoDate[] }) {
   const last = [result, papers?.to, ...deadlines].filter((d): d is IsoDate => !!d).sort().at(-1) ?? addDays(today, 180);
   const span = Math.max(daysBetween(today, last) * 1.04, 60);
   const at = (date: IsoDate) => (daysBetween(today, date) / span) * 100;
@@ -104,7 +105,7 @@ function HorizonLine({ today, result, papers, deadlines }: { today: IsoDate; res
       ))}
       {result && at(result) >= 0 && (
         <span className="clock-sun" style={{ left: `${at(result)}%` }}>
-          <span>{t.line.result}</span>
+          <span>{label}</span>
         </span>
       )}
       <span className="clock-tick" style={{ left: 0 }}>
@@ -140,6 +141,7 @@ export function ResultClockCard({ clock: saved, today, deadlines, whatIf }: { cl
   const clock = whatIf.on ? lateClock(saved) : saved;
   const { resultDate: date, papersReadyFrom, papersReadyTo } = clock;
   const papers = papersReadyFrom && papersReadyTo ? { from: papersReadyFrom, to: papersReadyTo } : null;
+  const degree = saved.hecReminder; // the Master's path
   const before = date ? deadlines.filter((d) => d <= date).length : deadlines.length;
 
   return (
@@ -147,7 +149,7 @@ export function ResultClockCard({ clock: saved, today, deadlines, whatIf }: { cl
       <div className="grid gap-x-12 gap-y-6 @min-[60rem]:grid-cols-[auto_minmax(0,1fr)]">
         <div>
           <h2 id="result-clock" className="font-sans text-body text-muted-foreground">
-            {date ? heading(saved) : t.inHand}
+            {date ? heading(saved) : degree ? degreeWords.inHand : t.inHand}
             {whatIf.on && <span className="ml-2 inline-block rounded-full bg-primary px-2.5 py-0.5 text-label text-primary-foreground">{t.whatIf.badge}</span>}
           </h2>
           {date ? (
@@ -179,9 +181,9 @@ export function ResultClockCard({ clock: saved, today, deadlines, whatIf }: { cl
         </div>
       </div>
 
-      <HorizonLine today={today} result={date} papers={papers} deadlines={deadlines} />
+      <HorizonLine today={today} result={date} label={degree ? degreeWords.line : t.line.result} papers={papers} deadlines={deadlines} />
       <p className="mt-3 text-small text-muted-foreground">
-        {date ? [t.line.before(before), ...(deadlines.length > before ? [t.line.after(deadlines.length - before)] : [])].join(", ") : t.line.open(deadlines.length)}.
+        {date ? [(degree ? degreeWords : t.line).before(before), ...(deadlines.length > before ? [t.line.after(deadlines.length - before)] : [])].join(", ") : t.line.open(deadlines.length)}.
       </p>
 
       {date && (
@@ -196,13 +198,13 @@ export function ResultClockCard({ clock: saved, today, deadlines, whatIf }: { cl
             <span aria-hidden className={cn("relative h-7 w-12 shrink-0 rounded-full border border-input transition-colors duration-(--motion-base)", whatIf.on ? "bg-primary" : "bg-secondary group-hover/switch:bg-foreground/16")}>
               <span className={cn("absolute top-0.75 left-0.75 size-5 rounded-full transition-[translate,background-color] duration-(--motion-base) ease-out-soft", whatIf.on ? "translate-x-5 bg-primary-foreground" : "bg-foreground")} />
             </span>
-            <span className="grow">{t.whatIf.label}</span>
+            <span className="grow">{(degree ? degreeWords : t).whatIf.label}</span>
             <span className="font-mono text-small text-horizon">{t.whatIf.option}</span>
           </button>
           <div role="status">
             {whatIf.on && (
               <div className="mt-2 text-small">
-                <p className="text-muted-foreground">{t.whatIf.result(formatDate(date))}</p>
+                <p className="text-muted-foreground">{(degree ? degreeWords : t).whatIf.result(formatDate(date))}</p>
                 {whatIf.changes.length ? (
                   <ul className="mt-1.5 space-y-1.5">
                     {whatIf.changes.map((c) => (

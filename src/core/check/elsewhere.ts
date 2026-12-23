@@ -5,7 +5,7 @@ import { hostOf } from "./links";
 // Neighbours, and countries whose public schemes share names with ours. Study destinations are left out: a warning
 // about a DAAD or Chevening scam is about that programme wherever it is told.
 const OTHERS: readonly { words: RegExp; host: RegExp }[] = [
-  { words: /\b(?:india(?:n|ns)?|bharat|pib|yojana|narendra modi|pm modi|modi govt|modi government|aicte)\b/i, host: /\.in$/i },
+  { words: /\b(?:india(?:n|ns)?|bharat|pib|press information bureau|yojana|narendra modi|pm modi|modi govt|modi government|aicte)\b/i, host: /\.in$|india/i },
   { words: /\bbangladesh(?:i|is)?\b/i, host: /\.bd$/i },
   { words: /\b(?:nepal|nepali|nepalese)\b/i, host: /\.np$/i },
   { words: /\bsri lankan?s?\b/i, host: /\.lk$/i },

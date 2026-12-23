@@ -151,6 +151,10 @@ const joinMessage = (reply: string, question: QuestionView | null) => [reply, qu
 
 /** The Result Clock for the chat's facts; null until the board and stage are known. */
 export async function clockForFacts(facts: Facts, getHistory: TurnDeps["getHistory"], today: IsoDate): Promise<ResultClock | null> {
+  if (facts.stage === "bachelors") {
+    if (facts.resultMonth === undefined) return null;
+    return resultClock({ board: null, stage: facts.stage, group: null, isPakistani: facts.isPakistani ?? true, expectedResultMonth: facts.resultMonth && `${facts.resultMonth}-01`, history: [], today });
+  }
   if (!facts.board || !facts.stage) return null;
   let history: readonly BoardResultRow[] = [];
   if (facts.board !== OTHER_BOARD) {

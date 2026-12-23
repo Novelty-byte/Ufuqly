@@ -19,8 +19,8 @@ export function asksCitizenship(board: string | undefined): boolean {
   return board === OTHER_BOARD || isALevelBoard(board ?? null);
 }
 
-/** The Master's stage ("bachelors") joins in phase 7. */
-export const CHAT_STAGES = ["class_11", "class_12", "finished"] as const;
+/** "bachelors" is the Master's path: no board, group or marks, but a CGPA and the month the degree finishes. */
+export const CHAT_STAGES = ["class_11", "class_12", "finished", "bachelors"] as const;
 export type ChatStage = (typeof CHAT_STAGES)[number];
 
 export const FIELD_KEYS = Object.keys(FIELDS) as FieldKey[];
@@ -52,9 +52,11 @@ export type Facts = {
   board?: string;
   group?: StudentGroup;
   stage?: ChatStage;
-  /** `YYYY-MM`: when the student expects the result (boards without dates). */
-  resultMonth?: string;
+  /** `YYYY-MM`: when the student expects the result (boards without dates), or finishes the degree (Master's path; null = finished). */
+  resultMonth?: string | null;
   marks?: Marks;
+  /** Out of 4, on the Master's path only; null when the student doesn't know it. */
+  cgpa?: number | null;
   /** Country codes; empty means any country. */
   countries?: string[];
   /** Empty means any field. */
@@ -73,6 +75,7 @@ export const FACT_IDS = [
   "stage",
   "resultMonth",
   "marks",
+  "cgpa",
   "countries",
   "fields",
   "budget",
@@ -117,7 +120,7 @@ export const isBudgetBand = (v: unknown): v is BudgetBand => (BUDGET_BAND_IDS as
 
 /** The marks the chat asks for: by stage, or grades for A-level boards. Null until the stage is known. */
 export function requiredBasis(facts: Facts): MarksBasisChat | null {
-  if (!facts.stage) return null;
+  if (!facts.stage || facts.stage === "bachelors") return null;
   if (isALevelBoard(facts.board ?? null)) return "grades";
   return facts.stage === "class_11" ? "matric" : facts.stage === "class_12" ? "part1" : "final";
 }
@@ -142,6 +145,8 @@ export type RawFacts = {
   marks_obtained?: number;
   marks_total?: number;
   marks_exam?: string;
+  cgpa?: number;
+  degree_finished?: boolean;
   grades?: string[];
   birth_year?: number;
   age?: number;
@@ -185,6 +190,7 @@ export type RefusalReason =
   | "marks_over_total"
   | "marks_need_percent"
   | "grades_invalid"
+  | "cgpa_range"
   | "birth_year"
   | "result_month"
   | "countries_max"
@@ -251,6 +257,15 @@ function checkMarks(raw: RawFacts, facts: Facts): { marks?: Marks; refusal?: Ref
   return { marks: { basis, pct, grades: null, unknown: false } };
 }
 
+export const CGPA_MAX = 4;
+
+/** The CGPA, also when it was read as marks ("3.4/4", "I got 3.4"). */
+function cgpaOf(raw: RawFacts): number | undefined {
+  if (raw.cgpa !== undefined) return raw.cgpa;
+  const marks = raw.marks_obtained ?? raw.marks_percent;
+  return marks !== undefined && (raw.marks_total === CGPA_MAX || (raw.marks_total === undefined && marks <= CGPA_MAX)) ? marks : undefined;
+}
+
 function checkScore(test: ScoreTest, score: number): Refusal | null {
   return validScore(test, score) ? null : { fact: test === "sat" ? "sat" : "english", value: `${t.tests[test]} ${score}`, reason: "score_range", test };
 }
@@ -269,14 +284,23 @@ export function checkFacts(raw: RawFacts, ctx: CheckContext): FactCheck {
   if (raw.board !== undefined && (raw.board === OTHER_BOARD || ctx.boards.includes(raw.board))) accepted.board = raw.board;
   if (isGroup(raw.group)) accepted.group = raw.group;
   if (isStage(raw.class)) accepted.stage = raw.class;
-  if (raw.result_month !== undefined) {
+  const masters = (accepted.stage ?? ctx.facts.stage) === "bachelors";
+  if (masters && (raw.degree_finished || (raw.result_month !== undefined && /^\d{4}-\d{2}$/.test(raw.result_month) && raw.result_month < ctx.today.slice(0, 7)))) {
+    accepted.resultMonth = null; // a degree that finished in the past is finished
+  } else if (raw.result_month !== undefined) {
     if (validResultMonth(raw.result_month, ctx.today)) accepted.resultMonth = raw.result_month;
     else refused.push({ fact: "resultMonth", value: raw.result_month, reason: "result_month" });
   }
 
-  const marks = checkMarks(raw, { ...ctx.facts, ...accepted });
-  if (marks?.marks) accepted.marks = marks.marks;
-  if (marks?.refusal) refused.push(marks.refusal);
+  if (masters) {
+    const cgpa = cgpaOf(raw);
+    if (cgpa !== undefined && cgpa >= 0 && cgpa <= CGPA_MAX) accepted.cgpa = round2(cgpa);
+    else if (cgpa !== undefined) refused.push({ fact: "cgpa", value: `CGPA ${cgpa}`, reason: "cgpa_range" });
+  } else {
+    const marks = checkMarks(raw, { ...ctx.facts, ...accepted });
+    if (marks?.marks) accepted.marks = marks.marks;
+    if (marks?.refusal) refused.push(marks.refusal);
+  }
 
   if (raw.any_country) {
     accepted.countries = [];
@@ -345,7 +369,10 @@ export function describeFact(id: FactId, facts: Facts): string | null {
     case "stage":
       return facts.stage ? (aLevel ? t.stagesALevel : t.stages)[facts.stage] : null;
     case "resultMonth":
+      if (facts.stage === "bachelors") return facts.resultMonth === undefined ? null : facts.resultMonth ? t.facts.degreeMonth(formatMonth(facts.resultMonth)) : t.facts.degreeFinished;
       return facts.resultMonth ? t.facts.resultMonth(formatMonth(facts.resultMonth)) : null;
+    case "cgpa":
+      return facts.cgpa === undefined ? null : facts.cgpa === null ? t.facts.cgpaUnknown : t.facts.cgpa(facts.cgpa);
     case "marks": {
       const m = facts.marks;
       if (!m) return null;

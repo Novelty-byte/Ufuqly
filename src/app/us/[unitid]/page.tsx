@@ -33,7 +33,8 @@ async function College({ params }: Pick<PageProps<"/us/[unitid]">, "params">) {
   const student = await currentUserId(db);
   const [profile, plan] = student ? await Promise.all([loadProfile(db, student), loadPlan({ db, serverKey: serverEnv().SERVER_RECORDS_KEY }, student)]) : [null, null];
   const record = plan && withRecords(plan.items, plan.records).find((i) => i.record.college_unitid === unitid)?.record;
-  if (!student || !profile || !record) {
+  // GradBuddy's costs are for a bachelor's degree, so a Master's applicant has no such page.
+  if (!student || !profile || !record || profile.stage === "bachelors") {
     return (
       <HoldingPage title={t.missing} text={t.missingText}>
         <Link href={plan ? `/plan/${student}` : "/start"} className={linkClass}>
