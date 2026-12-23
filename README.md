@@ -23,21 +23,21 @@ Staff review new records at `/admin`, behind an emailed sign-in link and a role 
 
 ## Rules the code keeps
 
-- Code decides what happens next and which facts are kept. Gemini reads messages and writes replies, and code checks every reply before it is shown.
+- Code decides what happens next in the chat and which facts are kept, and it checks every reply before it is shown.
 - A link, date, amount or programme name in a chat reply must come from our records.
-- The scam check's verdict comes from code, never from Gemini. Phone numbers, CNIC numbers and email addresses are removed from pasted text before it is sent anywhere.
+- The scam check's verdict comes from fixed rules in the code. Phone numbers, CNIC numbers and email addresses are removed from pasted text before it is sent anywhere.
 - Students use anonymous sign-in. An email address is stored only for reminders.
 - The weekly pipeline never publishes. What it finds waits in a queue for a person to approve.
 
 ## Built with
 
-Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4, Supabase (Postgres with row-level security), Gemini, Zod, GSAP, Lenis, Brevo for email, Tavily for web search, Firecrawl for the pipeline, Vitest and Playwright. Hosted on Vercel.
+Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4, Supabase (Postgres with row-level security), Zod, GSAP, Lenis, Brevo for email, Tavily for web search, Firecrawl for the pipeline, Vitest and Playwright. Hosted on Vercel.
 
 ```
 src/app         pages and API routes
 src/core        the rules: result date, lanes, matcher, chat, scam check (plain TypeScript, unit tested)
 src/components  screens and the chat window
-src/lib         Supabase, Gemini, email and other services
+src/lib         Supabase, email and other services
 src/messages    every word on the screens
 supabase        database migrations
 scripts         the weekly pipeline and data loading
@@ -86,12 +86,6 @@ npx tsx --env-file=.env.local scripts/pipeline/run.mts --dry-run
 
 ## AI disclosure
 
-**Used to build it**
-
-- **Claude Code (Anthropic)** wrote the code, tests, database migrations and documentation, from a plan and decisions made by the team. It also wrote the scripts that drew the glass sun and the glass objects behind the pages. They are computer renders, not output from an image generator.
-
-**Used inside the app**
-
-- **Gemini (Google)** reads chat messages and writes the replies, reads scam-check posts and screenshots and explains the verdict, and turns official pages into draft records for the pipeline. Code checks its answers, and a person approves every draft record.
-
-Tavily (web search) and Firecrawl (page reading) supply text to these steps. They don't decide anything.
+- **Me:** the full ideation, planning, design ideas and collection, the initial setup, the Supabase and Vercel connections and the environment variables were all done by me.
+- **Claude Code:** the full code build of the web app has 10 phases. 3 were done using Claude Opus 5.5 and all the others using Claude Opus 5.6.
+- The web app uses a Gemini API key.
