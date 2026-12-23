@@ -1,7 +1,8 @@
 // All student-facing text in Roman Urdu, key for key the same as en.ts (the type fails the build when one is
 // missing). Spellings follow the word list in docs/design-notes.md. Names, links and record data aren't
 // translated, and the admin pages stay in English.
-import { messages as en, type Messages } from "./en";
+import type { Messages } from "./en";
+import { admin, boardDates, chartFrom, exampleTexts, groupNames, olympiads, testNames } from "./shared";
 
 export const messages: Messages = {
   site: {
@@ -20,7 +21,7 @@ export const messages: Messages = {
     main: "Main menu",
     menu: "Menu",
     close: "Band karein",
-    start: "Plan shuru karein",
+    start: "Shuru karein",
     plan: "Aap ka plan",
     compete: "Competitions",
     check: "Scam check",
@@ -41,9 +42,9 @@ export const messages: Messages = {
     dates: {
       title: "2026 mein Class 12 ke results 54 din ke farq se aaye",
       lead: "Karachi ka pehla result 31 July ko aaya. Punjab ke nau boards ne 23 September tak intezar karaya. Beech ki deadline ek student ke liye khuli hoti hai aur doosre ke liye band.",
-      from: en.landing.dates.from,
+      from: chartFrom,
       chart: "2026 mein har board ka pehla Class 12 result",
-      boards: en.landing.dates.boards,
+      boards: boardDates,
     },
     pitch: {
       others: "Doosri apps batati hain ke kaun si scholarships hain",
@@ -369,9 +370,9 @@ export const messages: Messages = {
     examplesLabel: "Ya in mein se koi try karein",
     example: "Misaal (farzi)",
     examples: [
-      { name: "Paise lene wale agent ki offer", text: en.check.examples[0].text },
-      { name: "Chota link", text: en.check.examples[1].text },
-      { name: "Ek asli programme", text: en.check.examples[2].text },
+      { name: "Paise lene wale agent ki offer", text: exampleTexts[0] },
+      { name: "Chota link", text: exampleTexts[1] },
+      { name: "Ek asli programme", text: exampleTexts[2] },
     ],
     privacy: "Google ka Gemini aap ki post parhe, us se pehle hum phone numbers, CNIC numbers aur emails nikaal dete hain, aur web par sirf post ke naam search karte hain. Screenshot Gemini ko waisa hi jata hai, is liye pehle apni details crop kar dein. Hum aap ki post save nahi karte.",
     empty: "Pehle koi post paste karein.",
@@ -488,13 +489,13 @@ export const messages: Messages = {
       test: "NSTC test dein",
       team: "Pakistan team mein chune jayein",
       final: "Olympiad mein hissa lein",
-      olympiads: en.compete.nstc.olympiads,
+      olympiads: olympiads,
       last: (deadline: string, test: string) => `Pichla round: registration ${deadline} ko band hui aur test ${test} ko tha. Agli dates abhi nahi mili.`,
       open: (deadline: string) => `${deadline} tak register karein.`,
       official: "NSTC ka official page",
     },
   },
-  admin: en.admin,
+  admin: admin,
   calendar: {
     name: "Ufuqly plan",
     result: "Aap ka board result expected hai",
@@ -510,8 +511,8 @@ export const messages: Messages = {
   },
   chat: {
     window: {
-      launcher: "Ufuqly se chat karein",
-      launcherHint: "Apna study plan banayein",
+      launcher: "Chat karein",
+      launcherHint: "Apna plan banayein",
       role: "Aap ka scholarship planner",
       full: "Poora chat page kholein",
       close: "Chat band karein",
@@ -585,7 +586,7 @@ export const messages: Messages = {
     },
     stages: { class_11: "Class 11 (1st Year)", class_12: "Class 12 (2nd Year)", finished: "Class 12 ho chuki", bachelors: "Bachelor's kar raha/rahi hoon ya kar chuka/chuki" },
     stagesALevel: { class_11: "AS year", class_12: "A2 year", finished: "A-levels ho chuke", bachelors: "Bachelor's kar raha/rahi hoon ya kar chuka/chuki" },
-    groups: en.chat.groups,
+    groups: groupNames,
     fields: {
       engineering: "Engineering",
       computer_science: "Computer science",
@@ -604,7 +605,7 @@ export const messages: Messages = {
       "5_to_15_lakh": "Saal ke PKR 5 se 15 lakh",
       "15_lakh_plus": "Saal ke PKR 15 lakh se zyada",
     },
-    tests: en.chat.tests,
+    tests: testNames,
     exams: { matric: "Matric mein", part1: "Part I mein", final: "Part II mein", grades: "", cgpa: "" },
     facts: {
       bornIn: (year: number) => `paidaish ${year}`,

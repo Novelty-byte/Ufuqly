@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
-import { EnglishMessages } from "@/messages/client/en";
-import { RomanUrduMessages } from "@/messages/client/ur";
+import { Messages } from "@/messages/client/provider";
 import { HTML_LANG, LANGS } from "@/messages/lang";
 import { getLang, getMessages } from "@/messages/server";
 import { htmlClass, icons } from "../root";
@@ -18,11 +17,10 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function RootLayout({ children }: LayoutProps<"/[lang]">) {
   const lang = await getLang();
-  const Messages = lang === "ur" ? RomanUrduMessages : EnglishMessages;
   return (
     <html lang={HTML_LANG[lang]} className={htmlClass}>
       <body className="min-h-full">
-        <Messages>{children}</Messages>
+        <Messages lang={lang}>{children}</Messages>
       </body>
     </html>
   );
