@@ -152,10 +152,10 @@ export function decide(kind: Kind, found: Values, hash: string, live: readonly L
   };
 }
 
-// ---------- Hackathon feeds ----------
+// ---------- Hackathons: Devpost's own list ----------
 
 export type FeedItem = { key: string; values: Values };
-/** New hackathons taken from each feed in one run, so the queue stays small enough to review. */
+/** New hackathons taken in one run, so the queue stays small enough to review. */
 export const FEED_MAX = 10;
 
 const hackathon = (v: { name: string; run_by: string | null; mode: string; subject: string | null; deadline: string; dates: string; url: string }): Values => ({
@@ -192,18 +192,5 @@ export function fromDevpost(items: readonly unknown[], today: IsoDate): FeedItem
       return deadline && deadline > today
         ? [{ key: devpostMatchKey(h.id), values: hackathon({ name: h.title, run_by: h.organization_name ?? null, mode, subject: h.themes.map((x) => x.name).join(", ") || null, deadline, dates: h.submission_period_dates, url: h.url }) }]
         : [];
-    });
-}
-
-const hackClub = z.object({ id: z.string(), name: z.string(), website: z.url(), start: z.string(), end: z.string(), virtual: z.boolean().nullish(), hybrid: z.boolean().nullish(), country: z.string().nullish() });
-
-/** Hack Club's list of school hackathons. It gives no sign-up deadline, so the start day stands in for it until an admin checks. */
-export function fromHackClub(items: readonly unknown[], today: IsoDate): FeedItem[] {
-  return items
-    .flatMap((raw) => hackClub.safeParse(raw).data ?? [])
-    .filter((h) => (h.virtual || h.hybrid || inPakistan(h.country ?? "")) && h.start.slice(0, 10) > today)
-    .map((h) => {
-      const [start, end] = [h.start.slice(0, 10), h.end.slice(0, 10)];
-      return { key: `hackclub:${h.id}`, values: { ...hackathon({ name: h.name, run_by: null, mode: h.virtual ? "online" : h.hybrid ? "both" : "in_person", subject: "Hackathon", deadline: start, dates: `${start} to ${end}`, url: h.website }), ...(inPakistan(h.country ?? "") && { country: "Pakistan" }) } };
     });
 }

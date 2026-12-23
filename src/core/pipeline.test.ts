@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Values } from "./admin/record";
-import { changesTo, checked, decide, extractPrompt, fromDevpost, fromHackClub, lastDay, similar, stableText, type Extracted, type LiveRow, type QueueRow } from "./pipeline";
+import { changesTo, checked, decide, extractPrompt, fromDevpost, lastDay, similar, stableText, type Extracted, type LiveRow, type QueueRow } from "./pipeline";
 
 const today = "2026-12-23";
 const url = "https://www.example.edu/award/";
@@ -70,7 +70,7 @@ it("tells Gemini only about records from the page's own site", () => {
   expect(prompt).not.toContain("Far Award");
 });
 
-describe("hackathon feeds", () => {
+describe("Devpost hackathons", () => {
   it("reads Devpost's date ranges", () => {
     expect(lastDay("Nov 11, 2026 - Jan 11, 2027")).toBe("2027-01-11");
     expect(lastDay("Dec 01 - 31, 2026")).toBe("2026-12-31");
@@ -85,10 +85,5 @@ describe("hackathon feeds", () => {
     expect(items[0].values).toMatchObject({ deadline: "2026-12-31", mode: "online", official_url: "https://a.devpost.com/" });
     const [mine] = [{ ...items[0].values, id: "c1", match_key: "devpost:2" } as LiveRow];
     expect(decide("competition", items[0].values, "h", [mine], [], today, "devpost:2")).toEqual({ do: "nothing", why: "same" });
-  });
-  it("keeps Hack Club's online ones and those in Pakistan that haven't started", () => {
-    const h = { id: "x", name: "B", website: "https://b.example.org", start: "2027-02-27T08:00:00.000Z", end: "2027-02-28T20:00:00.000Z", virtual: false, hybrid: false, country: "Pakistan" };
-    const items = fromHackClub([h, { ...h, id: "y", country: "Nepal" }, { ...h, id: "z", country: null, virtual: true, start: "2026-12-20T00:00:00.000Z" }], today);
-    expect(items).toMatchObject([{ key: "hackclub:x", values: { country: "Pakistan", mode: "in_person", deadline: "2027-02-27" } }]);
   });
 });

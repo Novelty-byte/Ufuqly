@@ -1,4 +1,4 @@
-# Every Monday at 08:00 in Pakistan: reads the source pages and hackathon feeds, and queues what is new or changed
+# Every Monday at 08:00 in Pakistan: reads the source pages and Devpost, and queues what is new or changed
 # for an admin at /admin. "Run workflow" on the Actions tab runs it by hand.
 # It needs five repository secrets: Settings > Secrets and variables > Actions.
 name: Weekly pipeline

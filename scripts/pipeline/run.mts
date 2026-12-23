@@ -1,7 +1,7 @@
-// The weekly pipeline: reads the pages in source_pages and two hackathon feeds, and puts what is new or changed in
+// The weekly pipeline: reads the pages in source_pages and Devpost's hackathon list, and puts what is new or changed in
 // review_queue for an admin. It writes to those two tables only. The rules are in src/core/pipeline.ts.
 //   npx tsx --env-file=.env.local scripts/pipeline/run.mts [--dry-run] [--pages 1,2,3] [--no-feeds]
-// --dry-run writes nothing. Each page costs 1 Firecrawl credit (a PDF up to 5); the feeds are free.
+// --dry-run writes nothing. Each page costs 1 Firecrawl credit (a PDF up to 5, a page with little text 2); Devpost is free.
 // The repo and its Actions logs are public and our source list isn't, so in Actions it prints page ids and counts only.
 import { createHash } from "node:crypto";
 import { parseArgs } from "node:util";
@@ -12,7 +12,7 @@ import { z } from "zod";
 import type { Kind, Values } from "@/core/admin/record";
 import { geminiSchema } from "@/core/chat/prompts";
 import { karachiToday } from "@/core/dates";
-import { checked, decide, EXTRACT, extractPrompt, EXTRACT_SYSTEM, FEED_MAX, fromDevpost, fromHackClub, similar, stableText, type FeedItem, type LiveRow, type QueueRow } from "@/core/pipeline";
+import { checked, decide, EXTRACT, extractPrompt, EXTRACT_SYSTEM, FEED_MAX, fromDevpost, stableText, type LiveRow, type QueueRow } from "@/core/pipeline";
 
 const { values: args } = parseArgs({ options: { "dry-run": { type: "boolean", default: false }, pages: { type: "string" }, "no-feeds": { type: "boolean", default: false } } });
 const dry = args["dry-run"];
@@ -37,6 +37,8 @@ const got = <T,>(what: string, r: { data: unknown; error: { code: string } | nul
 };
 const sha = (text: string) => createHash("sha256").update(text).digest("hex");
 const count = { pages: 0, unchanged: 0, failed: 0, added: 0, updated: 0, same: 0, reviewed: 0 };
+/** An error whose message names no page or site, so the public log may show it. */
+class PageError extends Error {}
 /** Names and addresses are for a person at their own computer, never for the public log. */
 const detail = (text: string) => process.env.CI || console.log(`  ${text}`);
 
@@ -88,11 +90,31 @@ async function read(kind: Kind, page: { url: string; text: string }): Promise<Va
   }
 }
 
+let lastScrape = 0;
+/** Firecrawl's free plan allows 10 pages a minute and answers 429 past that, so they are spaced out and tried again. */
+async function scrape(url: string, onlyMainContent: boolean): Promise<string> {
+  for (let attempt = 1; ; attempt++) {
+    await new Promise((r) => setTimeout(r, Math.max(0, lastScrape + 6500 - Date.now())));
+    lastScrape = Date.now();
+    try {
+      const doc = await firecrawl.scrape(url, { formats: ["markdown"], onlyMainContent, maxAge: 0, timeout: 60_000, parsers: [{ type: "pdf", maxPages: 5 }] });
+      const status = doc.metadata?.statusCode ?? 200;
+      if (status >= 400) throw new PageError(`the site answered ${status}`);
+      return doc.markdown ?? "";
+    } catch (e) {
+      if ((e as { status?: number }).status !== 429 || attempt === 4) throw e;
+      await new Promise((r) => setTimeout(r, 30_000));
+    }
+  }
+}
+
+const tooShort = (text: string) => stableText(text).length < 200;
+
 async function readPage(page: SourcePage): Promise<void> {
-  const doc = await firecrawl.scrape(page.url, { formats: ["markdown"], onlyMainContent: true, maxAge: 0, timeout: 60_000, parsers: [{ type: "pdf", maxPages: 5 }] });
-  const text = doc.markdown ?? "";
-  const status = doc.metadata?.statusCode ?? 200;
-  if (status >= 400 || stableText(text).length < 200) throw new Error(`no usable page (${status})`);
+  // Boards put announcements beside the main text, and some sites have nothing that looks like main text.
+  let text = await scrape(page.url, page.kind !== "board");
+  if (tooShort(text) && page.kind !== "board") text = await scrape(page.url, false);
+  if (tooShort(text)) throw new PageError("almost no text on the page");
   const hash = sha(stableText(text));
   const changed = hash !== page.content_hash;
   if (!changed) count.unchanged++;
@@ -113,51 +135,36 @@ for (const page of got<SourcePage[]>("source_pages", await list)) {
     await readPage(page);
   } catch (e) {
     count.failed++;
-    const { name, message, status } = e as { name: string; message: string; status?: number };
-    console.error(`page ${page.id} failed: ${process.env.CI ? `${name} ${status ?? ""}` : message.slice(0, 200)}`);
+    const { name, message, status, code } = e as { name: string; message: string; status?: number; code?: string };
+    console.error(`page ${page.id} failed: ${!process.env.CI || e instanceof PageError ? message.slice(0, 200) : [name, status, code].filter(Boolean).join(" ")}`);
   }
 }
 
-// ---------- Hackathon feeds ----------
+// ---------- Devpost ----------
 
-const json = async (url: string): Promise<unknown> => {
-  const response = await fetch(url, { headers: { "User-Agent": "Ufuqly/0.1" }, signal: AbortSignal.timeout(20_000) });
-  if (!response.ok) throw new Error(`HTTP ${response.status}`);
-  return response.json();
-};
 const list_ = z.object({ hackathons: z.array(z.unknown()) });
 
-async function feed(name: string, items: () => Promise<FeedItem[]>): Promise<FeedItem[]> {
+if (!args["no-feeds"]) {
   try {
-    const all = await items();
-    detail(`${name}: ${all.length} open to our students`);
+    const all: unknown[] = [];
+    for (let n = 1; n <= 10; n++) {
+      const response = await fetch(`https://devpost.com/api/hackathons?status[]=open&page=${n}`, { headers: { "User-Agent": "Ufuqly/0.1" }, signal: AbortSignal.timeout(20_000) });
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      const { hackathons } = list_.parse(await response.json());
+      all.push(...hackathons);
+      if (hackathons.length < 9) break;
+    }
+    const open = fromDevpost(all, today);
+    detail(`Devpost: ${open.length} open to our students`);
     let added = 0;
-    for (const { key, values } of all) {
+    for (const { key, values } of open) {
       if (added === FEED_MAX) break;
       if (await offer("competition", values, sha(JSON.stringify(values)), { url: String(values.official_url), text: "" }, key)) added++;
     }
-    return all;
   } catch (e) {
     count.failed++;
-    console.error(`${name} failed: ${(e as Error).message}`);
-    return [];
+    console.error(`Devpost failed: ${(e as Error).message}`);
   }
-}
-
-if (!args["no-feeds"]) {
-  const onDevpost = await feed("Devpost", async () => {
-    const pages: unknown[] = [];
-    for (let n = 1; n <= 10; n++) {
-      const { hackathons } = list_.parse(await json(`https://devpost.com/api/hackathons?status[]=open&page=${n}`));
-      pages.push(...hackathons);
-      if (hackathons.length < 9) break;
-    }
-    return fromDevpost(pages, today);
-  });
-  // Some are on both lists; Devpost's has the real deadline.
-  await feed("Hack Club", async () =>
-    fromHackClub(z.array(z.unknown()).parse(await json("https://hackathons.hackclub.com/api/events/upcoming")), today).filter((h) => !onDevpost.some((d) => similar(String(d.values.name), String(h.values.name)))),
-  );
 }
 
 console.log(`${dry ? "Dry run, nothing written. " : ""}${Object.entries(count).map(([k, n]) => `${k} ${n}`).join(", ")}`);

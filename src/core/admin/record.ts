@@ -142,8 +142,8 @@ export function parseForm(kind: Kind, form: Record<string, string>): Parsed {
 
 // ---------- Saving ----------
 
-/** Hackathon feeds have their own ids, which stay the key whatever the name becomes. */
-const FEED_KEY = /^(?:devpost|hackclub):/;
+/** A Devpost hackathon's id stays its key whatever the name becomes. */
+const FEED_KEY = /^devpost:/;
 
 export function keyFor(kind: Kind, values: Values, current?: string | null): string {
   if (current && FEED_KEY.test(current)) return current;
