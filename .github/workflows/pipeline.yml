@@ -1,0 +1,40 @@
+# Every Monday at 08:00 in Pakistan: reads the source pages and hackathon feeds, and queues what is new or changed
+# for an admin at /admin. "Run workflow" on the Actions tab runs it by hand.
+# It needs five repository secrets: Settings > Secrets and variables > Actions.
+name: Weekly pipeline
+
+on:
+  schedule:
+    - cron: "0 3 * * 1"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Read everything but write nothing
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+# Two runs at once would read the same pages twice.
+concurrency:
+  group: pipeline
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx tsx scripts/pipeline/run.mts ${{ inputs.dry_run && '--dry-run' || '' }}
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: ${{ secrets.GEMINI_MODEL }}
+          FIRECRAWL_API_KEY: ${{ secrets.FIRECRAWL_API_KEY }}
