@@ -4,10 +4,10 @@ import { ArrowUpRight, BriefcaseBusiness, Check, LoaderCircle } from "lucide-rea
 import { useState, type ReactNode } from "react";
 import { cn } from "cn";
 import { CAMPUS_JOB, costSchema, usd, type CollegeCost } from "@/core/gradbuddy";
-import { messages } from "@/messages/en";
+import { useMessages } from "@/messages/client/context";
+import type { Messages } from "@/messages/en";
 import { GapFigure, gapScale, GapWords } from "./gap";
 
-const t = messages.us;
 
 function Block({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -18,7 +18,7 @@ function Block({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-function jobLine(base: CollegeCost, job: CollegeCost): string {
+function jobLine(base: CollegeCost, job: CollegeCost, t: Messages["us"]): string {
   if (!job.gap) return t.job.closed;
   if (job.gap.kind === "monthly") return t.job.resultMonthly(usd(job.gap.gap));
   return base.gap?.kind === "years" ? t.job.result(usd(job.gap.total), usd(base.gap.total - job.gap.total)) : "";
@@ -26,6 +26,8 @@ function jobLine(base: CollegeCost, job: CollegeCost): string {
 
 /** GradBuddy's answer for one college. The campus-job button asks once more, then switches between the two. */
 export function CollegeCostView({ unitid, cost: base }: { unitid: string; cost: CollegeCost }) {
+  const messages = useMessages();
+  const t = messages.us;
   const [job, setJob] = useState<CollegeCost | null>(null);
   const [on, setOn] = useState(false);
   const [status, setStatus] = useState<"idle" | "loading" | "error">("idle");
@@ -60,10 +62,10 @@ export function CollegeCostView({ unitid, cost: base }: { unitid: string; cost: 
     <>
       <section aria-label={t.section} className="clock-card dark mt-6 rounded-panel px-5 py-6 text-foreground sm:px-8 sm:py-8">
         <div className="grid gap-x-12 gap-y-6 md:grid-cols-2">
-          <GapFigure cost={cost} scale={gapScale(base.gap)} />
+          <GapFigure cost={cost} t={t} scale={gapScale(base.gap)} />
           <div className="space-y-3 md:pt-1">
             <div>
-              <GapWords cost={cost} />
+              <GapWords cost={cost} t={t} />
             </div>
             {cost.aid === 0 && <p className="text-small text-muted-foreground">{t.aidNote}</p>}
           </div>
@@ -83,7 +85,7 @@ export function CollegeCostView({ unitid, cost: base }: { unitid: string; cost: 
           </button>
           <p className="mt-2 text-small text-muted-foreground">{t.job.text(usd(CAMPUS_JOB))}</p>
           <p role="status" className="mt-1 text-small font-medium empty:hidden">
-            {status === "loading" ? t.job.loading : status === "error" ? t.job.error : on && job ? jobLine(base, job) : ""}
+            {status === "loading" ? t.job.loading : status === "error" ? t.job.error : on && job ? jobLine(base, job, t) : ""}
           </p>
         </div>
       </section>

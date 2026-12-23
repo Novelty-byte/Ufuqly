@@ -3,6 +3,7 @@
 // with its reason instead of being clipped by the model.
 import { z } from "zod";
 import { norm } from "../requirements";
+import type { Lang } from "../../messages/lang";
 import type { IsoDate } from "../types";
 import { FIELD_KEYS, OTHER_BOARD, type RawFacts } from "./facts";
 import type { ReplyContext } from "./reply";
@@ -120,7 +121,13 @@ export function geminiSchema(schema: z.ZodType): Record<string, unknown> {
   return json;
 }
 
+/** How every Roman Urdu text from Gemini is written; the word list is in docs/design-notes.md. */
+export const ROMAN_URDU =
+  "Roman Urdu means Urdu in English letters, never Urdu script: short simple sentences with capitals and full stops, friendly and respectful (\"aap\", never \"tum\"), no SMS shorthand. Keep the English words students use (scholarship, deadline, result, board, marks, plan, university, apply, official). Spell these one way: hai, hain, nahi, mein (in), main (I), aap ka, liye, kya, phir, bhi, pehle, baad, chahiye, takreeban.";
+
 export const CALL1_SYSTEM = `You read one chat message from a Pakistani student who is using Ufuqly, an app that plans funded study abroad. Return JSON only.
+
+The message may be in English, in Roman Urdu (Urdu in English letters, with any spelling: hai/he, nahi/nai, mein/me) or a mix of both. Read them all the same way: "pata nahi" means they don't know, "dusra saal" or "second year" is class_12, "pehla saal" is class_11, "kahin bhi" means any country, "paise nahi hain" or "poori funding chahiye" is budget none, "nahi diya" after a test question means it wasn't taken.
 
 kind:
 - answer: the message gives facts about the student (in reply to the question or not).
@@ -176,6 +183,11 @@ export function call1Prompt(input: Call1Input, today: IsoDate): string {
     message: input.message,
   });
 }
+
+export const call2System = (lang: Lang) =>
+  lang === "ur"
+    ? `${CALL2_SYSTEM.replace("Plain, warm English.", "Write in Roman Urdu, whatever language the student typed in.")}\n- ${ROMAN_URDU}\n- Speak of yourself as "main", in the masculine ("main samajh gaya").`
+    : `${CALL2_SYSTEM}\n- Reply in English, even when the student writes in Roman Urdu.`;
 
 export function call2Prompt(ctx: ReplyContext): string {
   return JSON.stringify(ctx);

@@ -4,17 +4,17 @@ import { ArrowUp, LoaderCircle, Maximize2, RotateCcw, X } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useId, useRef, useState, useSyncExternalStore, type KeyboardEvent, type RefObject } from "react";
+import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent, type RefObject } from "react";
 import { cn } from "cn";
 import { MESSAGE_MAX } from "@/core/chat/limits";
 import type { TurnInput } from "@/core/chat/turn";
 import { chatStore } from "@/lib/chat/browser";
-import { NEW_SESSION } from "@/lib/chat/session";
-import { messages } from "@/messages/en";
+import { newSession } from "@/lib/chat/session";
+import { useLang, useMessages } from "@/messages/client/context";
+import { LanguageChoice } from "@/components/site/language-choice";
 import { Chips, SummaryCard } from "./chips";
 import { RecordCard } from "./record-card";
 
-const t = messages.chat.window;
 
 /** The night horizon between the conversation and the chips. Its stars are in globals.css (.star-arc). */
 function StarArc() {
@@ -47,9 +47,15 @@ function StarArc() {
 
 /** The inside of the chat: the log, the chips and the text box. The full chat page has no `onClose`. */
 export function ChatPanel({ inputRef, onClose }: { inputRef: RefObject<HTMLTextAreaElement | null>; onClose?: () => void }) {
+  const messages = useMessages();
+  const t = messages.chat.window;
   const router = useRouter();
   const pathname = usePathname();
-  const session = useSyncExternalStore(chatStore.subscribe, chatStore.get, () => NEW_SESSION);
+  const lang = useLang();
+  // the server has no saved conversation: it renders the greeting
+  const fresh = useMemo(() => newSession(lang, messages), [lang, messages]);
+  const session = useSyncExternalStore(chatStore.subscribe, chatStore.get, () => fresh);
+  useEffect(() => void chatStore.translate(), []);
   const [text, setText] = useState("");
   const logRef = useRef<HTMLDivElement>(null);
   const { log, question, status } = session;
@@ -141,6 +147,12 @@ export function ChatPanel({ inputRef, onClose }: { inputRef: RefObject<HTMLTextA
               {question.id === "summary" && i === log.length - 1 && <SummaryCard question={question} disabled={busy} onAnswer={answer} />}
             </div>
           ),
+        )}
+        {/* offered when the chat opens, until the student has answered something */}
+        {!session.state && log.length === 1 && (
+          <div data-item className="chat-item">
+            <LanguageChoice reopenChat={Boolean(onClose)} />
+          </div>
         )}
         {busy && (
           <div data-item className="chat-item flex items-center gap-3 text-small text-muted-foreground">

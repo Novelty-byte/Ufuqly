@@ -3,10 +3,10 @@ import type { messages } from "@/messages/en";
 type CardId = (typeof messages.landing.services.cards)[number]["id"];
 
 /** A small moving picture of what each service does. Decoration: the card's own words say the same. */
-export function CardPicture({ id }: { id: CardId }) {
+export function CardPicture({ id }: { /** One of the cards' ids in the messages file. */ id: string }) {
   return (
     <svg aria-hidden viewBox="0 0 260 150" className="service-picture">
-      {PICTURES[id]}
+      {PICTURES[id as CardId]}
     </svg>
   );
 }

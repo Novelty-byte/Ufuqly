@@ -7,13 +7,13 @@ import Image from "next/image";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import type { Facts } from "@/core/chat/facts";
+import { takeReopen } from "@/components/site/language";
 import { chatStore } from "@/lib/chat/browser";
-import { messages } from "@/messages/en";
+import { useMessages } from "@/messages/client/context";
 import { ChatPanel } from "./chat-panel";
 
 gsap.registerPlugin(useGSAP);
 
-const t = messages.chat.window;
 
 // The launcher's box, as in globals.css (.chat-launcher).
 const LAUNCHER = { width: 208, height: 56, radius: 18 };
@@ -70,6 +70,8 @@ function buildMorph(shell: HTMLElement, launcher: HTMLElement | null, width: num
  * (globals.css). Only a click, a tap or the keyboard opens the chat, and only the close button or Esc closes it.
  */
 export function ChatWindow({ planFacts }: { /** On the plan page: the saved profile, so the chat can change it. */ planFacts?: Facts }) {
+  const messages = useMessages();
+  const t = messages.chat.window;
   const [phase, setPhase] = useState<Phase>("closed");
   const isOpen = phase === "opening" || phase === "open";
   const panelId = useId();
@@ -86,6 +88,11 @@ export function ChatWindow({ planFacts }: { /** On the plan page: the saved prof
     setPhase(reducedMotion() ? "open" : "opening");
   }, []);
   const close = useCallback(() => setPhase(reducedMotion() ? "closed" : "closing"), []);
+
+  // Back open after the language was changed from inside it.
+  useEffect(() => {
+    if (takeReopen()) queueMicrotask(() => setPhase("open"));
+  }, []);
 
   useGSAP(
     () => {

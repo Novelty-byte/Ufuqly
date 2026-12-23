@@ -84,6 +84,7 @@ const stateSchema = z.object({
 });
 
 const inputSchema = z.discriminatedUnion("type", [
+  z.object({ type: z.literal("show") }),
   z.object({ type: z.literal("text"), text: z.string().trim().min(1).max(MESSAGE_MAX) }),
   z.object({
     type: z.literal("chip"),

@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
-import { messages } from "@/messages/en";
+import { useMessages } from "@/messages/client/context";
 import still from "./book.webp";
 
 const FIRST_SIGNS = ["pointermove", "pointerdown", "touchstart", "scroll", "keydown"] as const;
@@ -12,6 +12,7 @@ const FIRST_SIGNS = ["pointermove", "pointerdown", "touchstart", "scroll", "keyd
  * book takes its place, so it never holds up the page's loading. Without WebGL the picture stays.
  */
 export function Book() {
+  const messages = useMessages();
   const handle = useRef<HTMLButtonElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const [live, setLive] = useState(false);

@@ -1,3 +1,4 @@
+import { messages } from "@/messages/en";
 // Replays the recorded live call 1 outputs (scripts/chat/record-call1.mts) through the turn engine.
 import { describe, expect, it } from "vitest";
 import { runTurn, type Call1Result } from "../turn";
@@ -11,6 +12,7 @@ const boards = ["FBISE", "BIEK Karachi", "BISE Lahore", "AKU-EB (Aga Khan)", "CA
 describe("chat cases (recorded call 1)", () => {
   it("has at least 40 cases, each recorded", () => {
     expect(CHAT_CASES.length).toBeGreaterThanOrEqual(40);
+    expect(CHAT_CASES.filter((c) => c.id.startsWith("ur-")).length).toBeGreaterThanOrEqual(25);
     expect(CHAT_CASES.filter((c) => !(c.id in recorded)).map((c) => c.id)).toEqual([]);
   });
 
@@ -25,7 +27,7 @@ describe("chat cases (recorded call 1)", () => {
       getHistory: async () => {
         throw new Error("no history in the cases");
       },
-    }, { boards, today: RECORDED_TODAY });
+    }, { boards, today: RECORDED_TODAY, messages });
     expect(checkCase(c, r)).toEqual([]);
   });
 });

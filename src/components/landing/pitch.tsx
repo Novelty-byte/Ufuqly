@@ -1,11 +1,12 @@
-import { messages } from "@/messages/en";
+import { getMessages } from "@/messages/server";
 
-const t = messages.landing.pitch;
-const { lanes } = messages.plan;
 const LANES = ["now", "after", "next"] as const;
 
 /** The horizon opens: a line of light widens into the morning (landing-motion.tsx moves the clip-path). */
-export function Pitch() {
+export async function Pitch() {
+  const messages = await getMessages();
+  const t = messages.landing.pitch;
+  const { lanes } = messages.plan;
   return (
     <section aria-labelledby="pitch-title" className="pitch">
       <div className="pitch-stage">

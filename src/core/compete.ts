@@ -1,6 +1,6 @@
 // /compete: contests for the student's class first, with tier filters, a page at a time
 // (UFUQLY_BUILD_NOTES.md section 1), and the NSTC route to the olympiads.
-import { messages } from "@/messages/en";
+import type { Messages } from "@/messages/en";
 import { formatDate } from "./chat/format";
 import type { CompetitionRecord } from "./chat/records";
 import type { IsoDate, Stage } from "./types";
@@ -18,7 +18,7 @@ export const classOf = (stage: Stage | null | undefined): SchoolClass | null => 
 export const dateText = (dates: string | null): string => (dates && /^\d{4}-\d{2}-\d{2}$/.test(dates) ? formatDate(dates) : (dates ?? ""));
 
 /** "Class 9-11, up to age 19", without an age the text already gives ("Ages 13-18"). */
-export const whoText = ({ classes, maxAge }: Pick<CompetitionRecord, "classes" | "maxAge">): string =>
+export const whoText = ({ classes, maxAge }: Pick<CompetitionRecord, "classes" | "maxAge">, messages: Messages): string =>
   [classes, maxAge && !classes?.includes(String(maxAge)) && messages.compete.card.maxAge(maxAge)].filter(Boolean).join(", ");
 
 /** `other`: for other classes. The other two are for the student's class, still open or closed for this round. */

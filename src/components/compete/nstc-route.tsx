@@ -2,12 +2,13 @@ import { OfficialLink } from "@/components/plan/plan-card";
 import { formatDate } from "@/core/chat/format";
 import { dateText, whoText, type NstcRoute } from "@/core/compete";
 import type { IsoDate } from "@/core/types";
-import { messages } from "@/messages/en";
+import { getMessages } from "@/messages/server";
 
-const t = messages.compete.nstc;
 
 /** One test, one team, four olympiads: the steps stand on the horizon line. */
-export function NstcRouteCard({ route, today }: { route: NstcRoute; today: IsoDate }) {
+export async function NstcRouteCard({ route, today }: { route: NstcRoute; today: IsoDate }) {
+  const messages = await getMessages();
+  const t = messages.compete.nstc;
   const { test, olympiads } = route;
   const when = test.deadline >= today ? t.open(formatDate(test.deadline)) : t.last(formatDate(test.deadline), dateText(test.contestDates));
   return (
@@ -18,7 +19,7 @@ export function NstcRouteCard({ route, today }: { route: NstcRoute; today: IsoDa
       <p className="mt-1 text-muted-foreground">{t.text}</p>
       <ol className="mt-5 grid gap-x-6 sm:grid-cols-[1fr_1fr_1.6fr]">
         <Step title={t.test}>
-          <p>{whoText(test)}</p>
+          <p>{whoText(test, messages)}</p>
           {test.entryFee && <p>{`${messages.compete.card.fee}: ${test.entryFee}`}</p>}
         </Step>
         <Step title={t.team} />

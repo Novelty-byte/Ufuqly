@@ -6,19 +6,19 @@ import { daysBetween } from "@/core/dates";
 import type { LaneResult } from "@/core/lanes";
 import type { PlanCompetition, PlanRecord, Readiness, SavedItem } from "@/core/plan";
 import { COVERAGE_ITEMS, type CoverageValue, type IsoDate } from "@/core/types";
-import { messages } from "@/messages/en";
+import { useMessages } from "@/messages/client/context";
+import type { Messages } from "@/messages/en";
 
-const t = messages.plan.card;
 
 export type PlanItem = SavedItem & { record: PlanRecord; readiness: Readiness[]; free: boolean };
 
 /** "tuition, living stipend and flights": what a record covers fully, or partly. */
-export function coveredList(record: Pick<PlanRecord, "coverage">, value: CoverageValue): string {
+export function coveredList(record: Pick<PlanRecord, "coverage">, value: CoverageValue, messages: Messages): string {
   return messages.chat.list(COVERAGE_ITEMS.filter((item) => record.coverage[item] === value).map((item) => messages.chat.coverage[item]));
 }
 
 /** A link to an official page, always in a new tab. */
-export function OfficialLink({ href, name, note, children = t.official }: { href: string; name?: string; /** A second line inside the link. */ note?: string; children?: string }) {
+export function OfficialLink({ href, label, note, children }: { href: string; /** The spoken name, where the words alone don't say which page. */ label?: string; /** A second line inside the link. */ note?: string; children: string }) {
   const lastWord = children.lastIndexOf(" ") + 1;
   const line = "underline decoration-link/40 group-hover/link:decoration-link";
   return (
@@ -26,7 +26,7 @@ export function OfficialLink({ href, name, note, children = t.official }: { href
       href={href}
       target="_blank"
       rel="noopener noreferrer"
-      aria-label={name && t.officialFor(name)}
+      aria-label={label}
       className="group/link inline-block min-h-11 content-center font-medium text-link"
     >
       <span className={line}>{children.slice(0, lastWord)}</span>
@@ -41,6 +41,8 @@ export function OfficialLink({ href, name, note, children = t.official }: { href
 }
 
 function DeadlineLine({ record, lane, today }: { record: PlanRecord; lane: LaneResult; today: IsoDate }) {
+  const messages = useMessages();
+  const t = messages.plan.card;
   if (!record.deadline) return null;
   const date = formatDate(record.deadline);
   if (lane.placement === "next_cycle") {
@@ -79,10 +81,12 @@ export function PlanCard({
   /** On the Master's path the student waits for a degree, not a board result, and GradBuddy's costs are for a bachelor's. */
   degree?: boolean;
 }) {
+  const messages = useMessages();
+  const t = messages.plan.card;
   const { record } = item;
   const varies = lane.placement === "deadline_varies";
-  const full = coveredList(record, "yes");
-  const partly = coveredList(record, "partly");
+  const full = coveredList(record, "yes", messages);
+  const partly = coveredList(record, "partly", messages);
   const gaps = item.readiness.flatMap((r) => (r.status === "met" ? [] : [t.gap[r.status](r.requirement.text)]));
   const limits = record.groups_allowed && !/^any$/i.test(record.groups_allowed.trim()) ? record.groups_allowed : null;
 
@@ -102,7 +106,7 @@ export function PlanCard({
       <div className="mt-2.5 space-y-1">
         {full && <p>{t.covers(full)}</p>}
         {partly && <p>{t.partly(partly)}</p>}
-        {(varies || lane.placement === "apply_now_send_later" || lane.placement === "apply_now_upload_by") && <p>{ruleText(record.result_rule, degree)}</p>}
+        {(varies || lane.placement === "apply_now_send_later" || lane.placement === "apply_now_upload_by") && <p>{ruleText(record.result_rule, messages, degree)}</p>}
         {varies && <p>{t.varies}</p>}
         {varies && resultDate && <p>{(degree ? messages.plan.degree.card : t.result)(formatDate(resultDate))}</p>}
         {limits && <p>{t.openTo(limits)}</p>}
@@ -124,7 +128,9 @@ export function PlanCard({
         </ul>
       )}
       <div className="relative z-1 mt-1 flex w-fit flex-wrap gap-x-5">
-        <OfficialLink href={record.official_url} name={record.name} />
+        <OfficialLink href={record.official_url} label={t.officialFor(record.name)}>
+          {t.official}
+        </OfficialLink>
         {record.college_unitid && !degree && (
           <Link href={`/us/${record.college_unitid}`} aria-label={messages.us.planLinkFor(record.name)} className="inline-flex min-h-11 items-center font-medium text-link underline decoration-link/40 hover:decoration-link">
             {messages.us.planLink}

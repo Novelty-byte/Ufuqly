@@ -1,3 +1,4 @@
+import { messages } from "@/messages/en";
 import { describe, expect, it } from "vitest";
 import type { CompetitionRecord } from "./chat/records";
 import { classOf, competitionPage, forClass, nstcRoute, PAGE_SIZE, whoText } from "./compete";
@@ -20,8 +21,8 @@ describe("who a contest is for", () => {
   });
 
   it("says who can enter without repeating the age", () => {
-    expect(whoText({ classes: "Class 9-11", maxAge: 19 })).toBe("Class 9-11, up to age 19");
-    expect(whoText({ classes: "Ages 13-18", maxAge: 18 })).toBe("Ages 13-18");
+    expect(whoText({ classes: "Class 9-11", maxAge: 19 }, messages)).toBe("Class 9-11, up to age 19");
+    expect(whoText({ classes: "Ages 13-18", maxAge: 18 }, messages)).toBe("Ages 13-18");
   });
 
   it("knows the class from the chat's answer", () => {

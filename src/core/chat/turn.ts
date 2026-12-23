@@ -2,7 +2,7 @@
 // message, code checks the facts and picks the next question, call 2 writes the reply from what code
 // gives it, code checks the reply and adds the question as the last line. Every Gemini step has a time
 // limit and a fallback: call 1 → chips only; call 2 → the template reply.
-import { messages } from "@/messages/en";
+import type { Messages } from "@/messages/en";
 import { allowedLevels } from "../matcher";
 import { resultClock, type ResultClock } from "../result-clock";
 import type { BoardResultRow, IsoDate } from "../types";
@@ -12,8 +12,6 @@ import { MESSAGE_MAX } from "./limits";
 import { keepRecordIds, lookupQuery, type ChatRecord } from "./records";
 import { checkReply, type ReplyFailure } from "./reply-check";
 import { clockLines, formatRecord, templateReply, type ReplyContext, type Turn, type TurnKind } from "./reply";
-
-const t = messages.chat;
 
 // Raised from the notes' 4 s on 22 Dec 2026. Gemini usually answers in about 1 s, but in busy spells a
 // request waits 5 s or more before it starts. A late or failed call is asked again beside the first one,
@@ -27,7 +25,8 @@ export const TURN_TEXT_MAX = 700;
 /** Side questions in a row before code tells Gemini to steer back (so the 3rd one steers back). */
 export const SIDE_RUN_LIMIT = 2;
 /** Typed at the summary card, these mean the same as tapping Looks right. */
-const CONFIRMS = /^(yes|yeah|yep|ok|okay|correct|right|all good|(yes,? )?((it|that|this|all) )?looks (right|good|fine|correct))[\s.!]*$/i;
+const CONFIRMS =
+  /^(yes|yeah|yep|ok|okay|correct|right|all good|(yes,? )?((it|that|this|all) )?looks (right|good|fine|correct)|(ji|jee)( ha+n)?|ha+n( ji)?|bilkul|((ji|jee|ha+n|sab),? )?(th?ee?k|sahi)( (hai|he|h|hy))?)[\s.!]*$/i;
 
 export type ChatState = {
   v: 1;
@@ -41,7 +40,11 @@ export type ChatState = {
 };
 export const newChatState = (): ChatState => ({ v: 1, facts: {}, turns: 0, sideRun: 0, focus: null, history: [] });
 
-export type TurnInput = { type: "text"; text: string } | { type: "chip"; question: QuestionId; value: string | string[] };
+export type TurnInput =
+  | { type: "text"; text: string }
+  | { type: "chip"; question: QuestionId; value: string | string[] }
+  /** After a change of language: the open question again, in the new one. Nothing else changes. */
+  | { type: "show" };
 
 export const ASKS_ABOUT = ["result_date", "scholarships_or_competitions", "ufuqly", "other"] as const;
 export type AsksAbout = (typeof ASKS_ABOUT)[number];
@@ -62,7 +65,7 @@ export type TurnDeps = {
   getHistory(board: string): Promise<readonly BoardResultRow[]>;
 };
 
-export type TurnOptions = { boards: readonly BoardOption[]; today: IsoDate; call1Ms?: number; call2Ms?: number; backupMs?: number };
+export type TurnOptions = { boards: readonly BoardOption[]; today: IsoDate; messages: Messages; call1Ms?: number; call2Ms?: number; backupMs?: number };
 
 export type CallStatus = "skipped" | "ok" | "timeout" | "rate_limited" | "error" | "rejected";
 
@@ -177,11 +180,12 @@ export async function clockForFacts(facts: Facts, getHistory: TurnDeps["getHisto
 
 export async function runTurn(previous: ChatState | null, input: TurnInput, deps: TurnDeps, opts: TurnOptions): Promise<TurnResponse> {
   const state = previous ?? newChatState();
-  const { today, boards, backupMs = BACKUP_MS } = opts;
+  const { today, boards, backupMs = BACKUP_MS, messages } = opts;
+  const t = messages.chat;
   const boardNames = boards.map((b) => b.name);
 
   const clockFor = (facts: Facts) => clockForFacts(facts, deps.getHistory, today);
-  const viewCtx = (turns: number, clock: ResultClock | null): ViewContext => ({ turns, clockKind: clock?.kind ?? null, boards, today });
+  const viewCtx = (turns: number, clock: ResultClock | null): ViewContext => ({ turns, clockKind: clock?.kind ?? null, boards, today, messages });
 
   const prevClock = await clockFor(state.facts);
   const prevCtx = viewCtx(state.turns, prevClock);
@@ -210,6 +214,10 @@ export async function runTurn(previous: ChatState | null, input: TurnInput, deps
     return { ...applied, accepted, focus: nextFocus, clock, view, planned };
   }
 
+  if (input.type === "show") {
+    return { state, reply: "", question: pendingView, message: pendingView.text, records: [], complete: false, trace };
+  }
+
   // ---------- A tapped chip: no Gemini call ----------
   if (input.type === "chip") {
     const chip = applyChip(input.question, input.value, state.facts, prevCtx);
@@ -236,7 +244,7 @@ export async function runTurn(previous: ChatState | null, input: TurnInput, deps
     }
     if (input.question === "plan") return done("", questionView("summary", state.facts, viewCtx(turns, prevClock)), { planned: false });
     const s = await settle(chip, state.focus);
-    const reply = s.changed.length ? t.templates.correction(t.list(s.changed.map((id) => describeFact(id, s.facts) ?? ""))) : "";
+    const reply = s.changed.length ? t.templates.correction(t.list(s.changed.map((id) => describeFact(id, s.facts, messages) ?? ""))) : "";
     return done(reply, s.view, { facts: s.facts, focus: s.focus, planned: s.planned });
   }
 
@@ -288,7 +296,7 @@ export async function runTurn(previous: ChatState | null, input: TurnInput, deps
   // Sources for a side question: records, the Result Clock, or what Ufuqly is.
   const asks = call1.value.asks_about;
   let records: ChatRecord[] = [];
-  const clock = kind === "question" ? clockLines(s.clock) : [];
+  const clock = kind === "question" ? clockLines(s.clock, messages) : [];
   const appFacts = kind === "question" && asks === "ufuqly";
   if (kind === "question" && (asks === "scholarships_or_competitions" || asks === "other" || asks === null)) {
     const levels = allowedLevels(s.facts.stage ?? "class_12");
@@ -306,13 +314,13 @@ export async function runTurn(previous: ChatState | null, input: TurnInput, deps
   }
   const covered = records.length > 0 || appFacts || (asks === "result_date" && clock.length > 0);
 
-  const changed = s.changed.map((id) => ({ was: describeFact(id, state.facts) ?? "", now: describeFact(id, s.facts) ?? "" }));
-  const understood = s.accepted.filter((id) => !s.changed.includes(id)).map((id) => describeFact(id, s.facts)).filter((p): p is string => p !== null);
+  const changed = s.changed.map((id) => ({ was: describeFact(id, state.facts, messages) ?? "", now: describeFact(id, s.facts, messages) ?? "" }));
+  const understood = s.accepted.filter((id) => !s.changed.includes(id)).map((id) => describeFact(id, s.facts, messages)).filter((p): p is string => p !== null);
   const template = (): string => {
     if (kind === "question" && !covered && !steerBack && asks === "result_date") {
-      return [templateReply({ kind: "answer", understood, changed, records: [], clock: [], appFacts: false, steerBack: false }), t.clock.needsInfo].filter(Boolean).join(" ");
+      return [templateReply({ kind: "answer", understood, changed, records: [], clock: [], appFacts: false, steerBack: false }, messages), t.clock.needsInfo].filter(Boolean).join(" ");
     }
-    return templateReply({ kind, understood, changed, records, clock: asks === "result_date" ? clock : [], appFacts, steerBack });
+    return templateReply({ kind, understood, changed, records, clock: asks === "result_date" ? clock : [], appFacts, steerBack }, messages);
   };
 
   // Call 2 only when there is something to write from.
@@ -324,13 +332,13 @@ export async function runTurn(previous: ChatState | null, input: TurnInput, deps
       kind,
       student_message: text,
       recent_turns: recent,
-      known_facts: FACT_IDS.map((id) => describeFact(id, s.facts)).filter((p): p is string => p !== null),
+      known_facts: FACT_IDS.map((id) => describeFact(id, s.facts, messages)).filter((p): p is string => p !== null),
       understood_now: understood,
       changed,
-      refused: check.refused.map((r) => ({ value: r.value, reason: reasonText(r) })),
+      refused: check.refused.map((r) => ({ value: r.value, reason: reasonText(r, messages) })),
       next_question: s.view.text,
       steer_back: steerBack,
-      records: records.map((r) => formatRecord(r, today)),
+      records: records.map((r) => formatRecord(r, today, messages)),
       result_clock: clock,
       app_facts: appFacts ? [...t.appFacts] : [],
     };
@@ -339,7 +347,7 @@ export async function runTurn(previous: ChatState | null, input: TurnInput, deps
     if (!call2.ok) {
       trace.call2 = call2.status;
     } else {
-      const result = checkReply(call2.value.reply, ctx);
+      const result = checkReply(call2.value.reply, ctx, messages);
       trace.failures = result.failures;
       if (result.ok) {
         trace.call2 = "ok";

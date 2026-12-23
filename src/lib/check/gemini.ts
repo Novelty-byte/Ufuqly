@@ -6,8 +6,9 @@ import { BACKUP_MS, withBackup } from "@/core/chat/turn";
 import { aboutElsewhere } from "@/core/check/elsewhere";
 import { hostOf, isOfficial, URL_IN_TEXT } from "@/core/check/links";
 import type { CheckRecord } from "@/core/check/match";
-import { EXPLAIN_SYSTEM, explainPrompt, explainSchema, IMAGE_SYSTEM, imageSchema, NAMES_SYSTEM, namesPrompt, namesSchema, PAGES_SYSTEM, pagesPrompt, pagesSchema, type Page, type RawPages } from "@/core/check/prompts";
+import { explainPrompt, explainSystem, explainSchema, IMAGE_SYSTEM, imageSchema, NAMES_SYSTEM, namesPrompt, namesSchema, pagesPrompt, pagesSystem, pagesSchema, type Page, type RawPages } from "@/core/check/prompts";
 import { redact } from "@/core/check/text";
+import type { Lang } from "@/messages/lang";
 import type { SearchFinding } from "@/core/check/verdict";
 
 export type Model = { ai: GoogleGenAI; model: string };
@@ -55,7 +56,7 @@ export type Find = (query: string, signal: AbortSignal) => Promise<Page[]>;
  * Only the programme's and provider's names are searched for, never the post. `record` is the one the post
  * names: then we have the name and the official page, and only warnings are left to look for.
  */
-export async function searchWeb(models: Models, find: Find, post: string, record: CheckRecord | null, known: ReadonlySet<string>, signal: AbortSignal): Promise<SearchFinding> {
+export async function searchWeb(models: Models, find: Find, post: string, record: CheckRecord | null, known: ReadonlySet<string>, signal: AbortSignal, lang: Lang = "en"): Promise<SearchFinding> {
   const names = record
     ? { programme: record.name, provider: record.provider }
     : (await either(models, (model, s) => ask(model, namesSchema, namesPrompt(post), { systemInstruction: NAMES_SYSTEM, abortSignal: s }), signal)).out;
@@ -68,7 +69,7 @@ export async function searchWeb(models: Models, find: Find, post: string, record
   const elsewhere = (page: Page) => !abroad && aboutElsewhere(page, `${post} ${name}`);
   const pages = found.filter((p, i) => found.findIndex((o) => o.url === p.url) === i && !elsewhere(p));
   if (pages.length === 0) return { official: null, warnings: [], named: true };
-  const { out } = await either(models, (model, s) => ask(model, pagesSchema, pagesPrompt(name, pages), { systemInstruction: PAGES_SYSTEM, abortSignal: s }), signal);
+  const { out } = await either(models, (model, s) => ask(model, pagesSchema, pagesPrompt(name, pages), { systemInstruction: pagesSystem(lang), abortSignal: s }), signal);
   const backed = keepBacked(out, pages, known);
   const kept = { ...backed, warnings: backed.warnings.filter((w) => !elsewhere({ url: w.url, title: "", text: w.claim })) };
   return record ? { ...kept, official: null } : kept; // our record's own page is the official one
@@ -79,7 +80,7 @@ export async function readPicture(models: Models, picture: Picture, signal: Abor
   return out.text;
 }
 
-export async function explain(models: Models, evidence: readonly string[], signal: AbortSignal): Promise<string> {
-  const { out } = await either(models, (model, s) => ask(model, explainSchema, explainPrompt(evidence), { systemInstruction: EXPLAIN_SYSTEM, abortSignal: s }), signal);
+export async function explain(models: Models, evidence: readonly string[], signal: AbortSignal, lang: Lang = "en"): Promise<string> {
+  const { out } = await either(models, (model, s) => ask(model, explainSchema, explainPrompt(evidence), { systemInstruction: explainSystem(lang), abortSignal: s }), signal);
   return out.explanation.trim();
 }

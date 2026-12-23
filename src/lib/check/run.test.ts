@@ -20,6 +20,7 @@ beforeAll(() => void vi.spyOn(console, "error").mockImplementation(() => {}));
 async function check(post: string, over: Partial<CheckDeps> = {}) {
   const events: CheckEvent[] = [];
   const deps: CheckDeps = {
+    messages,
     records: async () => [SH],
     follow: async (url) => ({ url, status: "opened", finalUrl: url, hops: 0 }),
     search: async () => clean,
@@ -113,7 +114,7 @@ describe("the explanation", () => {
   const evidence = ["Likely scam. Don't pay, and don't send your documents.", "It asks for money: “Processing fee Rs 45,000”", "It names Stipendium Hungaricum Scholarship. Its official site in our records is stipendiumhungaricum.hu."];
 
   it("may repeat the evidence and tell the student not to pay", () => {
-    expect(explanationOk("The post asks you to pay a processing fee of Rs 45,000. Don't pay anyone. Look for Stipendium Hungaricum on its official site.", evidence)).toBe(true);
+    expect(explanationOk("The post asks you to pay a processing fee of Rs 45,000. Don't pay anyone. Look for Stipendium Hungaricum on its official site.", evidence, messages)).toBe(true);
   });
 
   it.each([
@@ -127,7 +128,7 @@ describe("the explanation", () => {
     ["sending documents", "Send your documents to the official site."],
     ["a question", "Did you pay already?"],
   ])("fails for %s", (_, text) => {
-    expect(explanationOk(text, evidence)).toBe(false);
+    expect(explanationOk(text, evidence, messages)).toBe(false);
   });
 
   it("asks the backup when the main model is slow or fails, and the first good answer wins", async () => {
@@ -154,10 +155,10 @@ describe("the explanation", () => {
   it("may call it a scam only when that is the verdict", () => {
     const careful = ["Be careful. There are warnings about this on the web.", "Fake agents use this name"];
     for (const text of ["Official sources confirm this scheme is a scam.", "This post is a fraud.", "The offer is probably fake."]) {
-      expect(explanationOk(text, careful), text).toBe(false);
-      expect(explanationOk(text.replace("Official sources", "The signs"), evidence), text).toBe(true);
+      expect(explanationOk(text, careful, messages), text).toBe(false);
+      expect(explanationOk(text.replace("Official sources", "The signs"), evidence, messages), text).toBe(true);
     }
-    expect(explanationOk("Other sites warn about scams that use this name. Look for the same news on the official site.", careful)).toBe(true);
+    expect(explanationOk("Other sites warn about scams that use this name. Look for the same news on the official site.", careful, messages)).toBe(true);
   });
 
   it("falls back to our own words when Gemini's fail", async () => {
@@ -166,7 +167,7 @@ describe("the explanation", () => {
   });
 
   it("our own words pass the same check", () => {
-    for (const [verdict, text] of Object.entries(t.explain)) expect(explanationOk(text, [Object.values(t.verdicts[verdict as keyof typeof t.verdicts]).join(". ")]), verdict).toBe(true);
+    for (const [verdict, text] of Object.entries(t.explain)) expect(explanationOk(text, [Object.values(t.verdicts[verdict as keyof typeof t.verdicts]).join(". ")], messages), verdict).toBe(true);
   });
 });
 

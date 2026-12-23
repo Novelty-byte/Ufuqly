@@ -7,6 +7,7 @@ import { createClient } from "@supabase/supabase-js";
 import { CHAT_CASES, caseState, checkCase } from "@/core/chat/cases/chat-cases";
 import { runTurn, type Call1Result } from "@/core/chat/turn";
 import { geminiCalls } from "@/lib/chat/gemini-calls";
+import { messages } from "@/messages/en";
 import { loadBoardData } from "@/lib/chat/data";
 import { RECORDED_TODAY } from "@/core/chat/cases/recorded";
 
@@ -21,6 +22,7 @@ const times: number[] = [];
 let failed = 0;
 for (const c of CHAT_CASES) {
   if (onlyMissing && recorded[c.id]) continue;
+  await new Promise((r) => setTimeout(r, 4500)); // Gemini allows 15 requests a minute
   let output: Call1Result | undefined;
   for (let attempt = 1; attempt <= 4 && !output; attempt++) {
     const t0 = performance.now();
@@ -37,7 +39,7 @@ for (const c of CHAT_CASES) {
         writeReply: async () => { throw new Error("not recorded"); },
         lookupRecords: async () => [],
         getHistory: async () => { throw new Error("no history in cases"); },
-      }, { boards, today: RECORDED_TODAY, call1Ms: 30000 });
+      }, { boards, today: RECORDED_TODAY, messages, call1Ms: 30000 });
       times.push(performance.now() - t0);
     } catch {
       output = undefined;
@@ -49,7 +51,7 @@ for (const c of CHAT_CASES) {
   const replay = await runTurn(caseState(c), { type: "text", text: c.message }, {
     readMessage: async () => output!, writeReply: async () => { throw new Error("template"); },
     lookupRecords: async () => [], getHistory: async () => { throw new Error("none"); },
-  }, { boards, today: RECORDED_TODAY });
+  }, { boards, today: RECORDED_TODAY, messages });
   const problems = checkCase(c, replay);
   if (problems.length) failed++;
   console.log(`${problems.length ? "FAIL" : "ok  "} ${c.id}${problems.length ? ": " + problems.join("; ") : ""}`);

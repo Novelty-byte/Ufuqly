@@ -9,12 +9,11 @@ import { lateContext, whatIfLate, type LaneContext, type Placement } from "@/cor
 import { groupByLane, LANE_GROUPS, WAIT_PER_CARD, type LaneGroup, type PlanCompetition, type Placed } from "@/core/plan";
 import type { ResultClock } from "@/core/result-clock";
 import type { IsoDate } from "@/core/types";
-import { messages } from "@/messages/en";
+import { useMessages } from "@/messages/client/context";
 import { PlanCard, type PlanItem } from "./plan-card";
 import { RemindersPanel } from "./reminders";
 import { ResultClockCard } from "./result-clock";
 
-const t = messages.plan;
 /** Cards shown in a lane before "Show all". */
 const FIRST = 4;
 
@@ -23,6 +22,8 @@ const actionClass =
 
 /** The plan as the student sees it. The what-if, the filter and the calendar all run here, in the browser. */
 export function PlanView({ today, clock, ctx, items, wait, shareUrl, reminderEmail }: { today: IsoDate; clock: ResultClock; ctx: LaneContext; items: PlanItem[]; wait: PlanCompetition[]; shareUrl: string; reminderEmail: string | null }) {
+  const messages = useMessages();
+  const t = messages.plan;
   const [late, setLate] = useState(false);
   const [freeOnly, setFreeOnly] = useState(false);
   const [open, setOpen] = useState<Partial<Record<LaneGroup, boolean>>>({});

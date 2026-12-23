@@ -1,7 +1,7 @@
 // Code checks every reply before it is shown (UFUQLY_BUILD_NOTES.md section 5, step 5). Every link, date,
 // amount, percentage and name must appear in what code gave Gemini; no question of its own; nothing
 // asking for a CNIC, phone, address or money; no promises; short. A failed check means the template reply.
-import { messages } from "@/messages/en";
+import type { Messages } from "@/messages/en";
 import { COUNTRY_ALIASES, norm } from "../requirements";
 import type { ReplyContext } from "./reply";
 
@@ -57,7 +57,7 @@ function datesIn(text: string): DateRef[] {
     const before = text.slice(0, m.index);
     const after = text.slice(m.index + m[0].length);
     const dayBefore = /(\d{1,2})(?:st|nd|rd|th)?\s+(?:of\s+)?$/i.exec(before);
-    const dayAfter = /^\s+(\d{1,2})(?:st|nd|rd|th)?(?!\d)/i.exec(after);
+    const dayAfter = /^\s+(?:(?:ki|ke|ko)\s+)?(\d{1,2})(?:st|nd|rd|th)?(?!\d)/i.exec(after);
     const year = /^\s*(?:\d{1,2}(?:st|nd|rd|th)?,?\s+)?(\d{4})\b/i.exec(after);
     const isAbbr = !MONTHS.includes(lower);
     if (isAbbr && !dayBefore && !dayAfter && !year) continue; // "Mar" alone isn't a date
@@ -73,15 +73,21 @@ function datesIn(text: string): DateRef[] {
 }
 
 const RELATIVE_RE =
-  /\b(tomorrow|yesterday|tonight|next week|next month|this week|this month|last week|last month|this weekend|next weekend|monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b/gi;
+  /\b(tomorrow|yesterday|tonight|next week|next month|this week|this month|last week|last month|this weekend|next weekend|monday|tuesday|wednesday|thursday|friday|saturday|sunday|kal|parson|(?:agl[aeiy]+|pichh?l[aeiy]+|is) (?:haft[aey]+|mahin[aey]+)|peer (?:ko|tak)|mangal|budh|jumeraat|jumerat|juma|itwar|sanichar)\b/gi;
+/** Months written the Urdu way. Records write them in English, so one of these is never from a record. */
+const URDU_MONTH_RE = /\b(?:janwari|farwari|aprail|julai|agast|sitambar|aktubar|navambar|disambar)\b/i;
 
-const MONEY_RE = /(\$|£|€|₹|\b(?:rs|pkr|usd|gbp|eur|aed|sar|dollars?|rupees?|lakhs?|crores?|euros?|pounds?|thousand|million|billion|hundred)\b|\b\d+(?:\.\d+)?\s?k\b)/gi;
+const MONEY_RE =
+  /(\$|£|€|₹|\b(?:rs|pkr|usd|gbp|eur|aed|sar|dollars?|rupees?|rupay[ae]?|rupiya|lakhs?|laakh|crores?|karor|hazaa?r|euros?|pounds?|thousand|million|billion|hundred)\b|\b\d+(?:\.\d+)?\s?k\b)/gi;
 function moneyKey(raw: string): string {
   const w = raw.toLowerCase().replace(/^[\d.\s]+k$/, "k");
   if (["$", "usd", "dollar", "dollars"].includes(w)) return "usd";
   if (["£", "gbp", "pound", "pounds"].includes(w)) return "gbp";
   if (["€", "eur", "euro", "euros"].includes(w)) return "eur";
-  if (["₹", "rs", "pkr", "rupee", "rupees"].includes(w)) return "pkr";
+  if (["₹", "rs", "pkr", "rupee", "rupees", "rupay", "rupaya", "rupaye", "rupiya"].includes(w)) return "pkr";
+  if (w === "laakh") return "lakh";
+  if (w === "karor") return "crore";
+  if (w === "hazar" || w === "hazaar") return "thousand";
   return w.replace(/s$/, "");
 }
 const moneyIn = (text: string) => [...text.matchAll(MONEY_RE)].map((m) => moneyKey(m[0]));
@@ -95,7 +101,8 @@ const ALLOW = new Set(
     "i ufuqly pakistan pakistani english urdu class part ii matric intermediate inter fsc fa ics hssc ssc o a as a2 level levels " +
     "igcse gcse ibcc hec board boards pre medical engineering commerce humanities general science computer arts bachelor bachelors " +
     "master masters degree mbbs bba bs bsc scholarship scholarships university universities college colleges school programme " +
-    "programmes program programs competition competitions olympiad olympiads award awards grant grants ielts toefl pte duolingo sat ok okay"
+    "programmes program programs competition competitions olympiad olympiads award awards grant grants ielts toefl pte duolingo sat ok okay " +
+    "aap aapka aapki aapke apka apki apke main mein roman inshallah shukriya zabardast result deadline plan marks year link official website test fee cycle"
   ).split(" "),
 );
 // Famous programmes Gemini might name from memory: checked even at the start of a sentence.
@@ -112,15 +119,24 @@ function atSentenceStart(text: string, index: number): boolean {
   return before === "" || /[.!?…\n]$/.test(before);
 }
 
+const NOT_COVERED_UR =
+  /\b(?:nahi|nahin|nai)\b[^.!?]*\b(?:record|maloomat|information|details?|mil[ai])\b|\b(?:record|maloomat|information|details?)\b[^.!?]*\b(?:nahi|nahin|nai)\b/i;
 const NOT_COVERED =
   /\b(?:don't|don’t|do not|doesn't|doesn’t|does not|didn't|did not) have\b|\bno (?:record|information|details)\b|\bnot in (?:my|our) records?\b|\b(?:couldn't|couldn’t|could not|can't|can’t|cannot) find\b|\bnot covered\b/i;
 const SENSITIVE =
-  /\b(?:cnic|nicop|b-?form|id card|passport number|phone number|mobile number|contact number|whats\s?app|(?:home|postal|your|email|e-mail) address|e-?mail|bank (?:account|details|transfer)|account number|iban|jazz\s?cash|easy\s?paisa|password|otp|pin code)\b/i;
+  /\b(?:cnic|nicop|b-?form|id card|passport number|phone number|mobile number|contact number|whats\s?app|(?:home|postal|your|email|e-mail) address|e-?mail|bank (?:account|details|transfer)|account number|iban|jazz\s?cash|easy\s?paisa|password|otp|pin code|shanakhti card|ghar ka (?:pata|address)|apn[aei] (?:email|number|address|pata))\b/i;
 const MONEY_REQUEST = /\b(?:pay|send|transfer|deposit)\b.*\b(?:money|fees?|amount|payment|rs|pkr|rupees?|dollars?|usd)\b/i;
-const NEGATION = /\b(?:never|not|don't|don’t|do not|won't|won’t|will not|no|without|avoid)\b/i;
+const MONEY_REQUEST_UR =
+  /\b(?:paise|paisay|raqam|fees?|rs|pkr|rupay[ae]?|amount|payment)\b.*\b(?:bhej\w*|jama (?:kar\w*|karw\w*)|ada kar\w*|transfer kar\w*|send kar\w*|pay kar\w*|de ?d?(?:ein|ijiye))\b/i;
+const NEGATION = /\b(?:never|not|don't|don’t|do not|won't|won’t|will not|no|without|avoid|nahi|nahin|nai|na|mat|bina|baghair)\b/i;
+/** A promise in Roman Urdu: a sure word beside getting it, or "aap ko scholarship mil jayegi". */
+const SURE_UR = /\b(?:pakk[aio]|zar(?:oo|u)r|yaqeenan|yaqeeni|100%|lazmi)\b/i;
+const GETS_UR = /\b(?:mil ?(?:ja\w*|eg[aei]\w*)|milen?g[aei]|select (?:ho|kar)\w*|jeet (?:ja|l)\w*|jeeten?g\w*|kamyab ho\w*|admission ho\w*)\b/i;
+const PRIZE_UR = /\b(?:scholarship|seat|admission|award|prize|yeh|ye)\b[^.!?]*\b(?:mil ?(?:ja(?:ye?|e)?g[aei]|eg[aei])|milen?g[aei])\b/i;
+const HEDGED_UR = /\b(?:agar|shayad|sakt[aei]|nahi|nahin|nai)\b/i;
 const PROMISE =
   /\bguarantee[ds]?\b|\byou(?:'ll|’ll| will) (?:definitely |surely |certainly )?(?:(?:get|win|receive) (?:it|this|that|the (?:scholarship|award|prize|seat)|a (?:scholarship|seat|place)|admission|selected|accepted|in)|be (?:selected|accepted|admitted|awarded|chosen))\b|\b100% (?:chance|sure|certain)\b|\b(?:sure|certain|bound) to (?:get|win|be selected)\b|\bdefinitely (?:get|win)\b/i;
-const DEADLINE_WORDS = /\b(?:deadline|apply by|due|closes?|last date)\b/i;
+const DEADLINE_WORDS = /\b(?:deadline|apply by|due|closes?|last date|aakhri (?:date|tareekh)|band ho\w*)\b/i;
 const GENERIC_NAME_WORDS = new Set(
   "scholarship scholarships programme programmes program programs award awards university universities international government national pakistan pakistani fund foundation college competition olympiad school students student financial grant grants merit need based undergraduate graduate".split(
     " ",
@@ -151,7 +167,7 @@ function distinctiveWords(names: readonly string[]): string[][] {
   return words.map((own, i) => [...own].filter((w) => !words.some((other, j) => j !== i && other.has(w))));
 }
 
-export function checkReply(reply: string, ctx: ReplyContext): ReplyCheck {
+export function checkReply(reply: string, ctx: ReplyContext, m: Messages): ReplyCheck {
   const failures = new Set<ReplyFailure>();
   const text = reply.trim();
   if (!text) return { ok: false, failures: ["empty"] };
@@ -186,6 +202,8 @@ export function checkReply(reply: string, ctx: ReplyContext): ReplyCheck {
   }
   for (const m of plain.matchAll(RELATIVE_RE)) if (!hasPhrase(trustedNorm, norm(m[0]))) failures.add("relative_date");
 
+  if (URDU_MONTH_RE.test(plain)) failures.add("date");
+
   // Money.
   const trustedMoney = new Set(moneyIn(trusted));
   if (moneyIn(plain).some((k) => !trustedMoney.has(k))) failures.add("money");
@@ -209,17 +227,18 @@ export function checkReply(reply: string, ctx: ReplyContext): ReplyCheck {
     if (studentTokens.has(key)) uncovered = true;
     else failures.add("name");
   }
-  if (uncovered && !NOT_COVERED.test(plain)) failures.add("uncovered");
+  if (uncovered && !NOT_COVERED.test(plain) && !NOT_COVERED_UR.test(plain)) failures.add("uncovered");
 
   // Safety and promises, sentence by sentence.
   const sentences = plain.split(/(?<=[.!?])\s+|\n+/);
   for (const s of sentences) {
-    if ((SENSITIVE.test(s) || MONEY_REQUEST.test(s)) && !NEGATION.test(s)) failures.add("sensitive");
+    if ((SENSITIVE.test(s) || MONEY_REQUEST.test(s) || MONEY_REQUEST_UR.test(s)) && !NEGATION.test(s)) failures.add("sensitive");
+    if (((SURE_UR.test(s) && GETS_UR.test(s)) || PRIZE_UR.test(s)) && !HEDGED_UR.test(s)) failures.add("promise");
   }
   if (PROMISE.test(plain)) failures.add("promise");
 
   // A record whose deadline varies by university has no date to give as its deadline.
-  const varies = (r: Record<string, string>) => r.deadline === messages.chat.record.deadlineVaries;
+  const varies = (r: Record<string, string>) => r.deadline === m.chat.record.deadlineVaries;
   if (ctx.records.some(varies)) {
     const words = distinctiveWords(ctx.records.map((r) => r.name));
     for (const s of sentences) {

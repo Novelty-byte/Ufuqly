@@ -1,3 +1,4 @@
+import { messages } from "@/messages/en";
 import { describe, expect, it } from "vitest";
 import { parseChatRequest, sanitizeFacts } from "@/core/chat/request";
 import type { TurnDeps } from "@/core/chat/turn";
@@ -11,7 +12,7 @@ const deps: TurnDeps = {
   lookupRecords: async () => [],
   getHistory: async () => [],
 };
-const opts = { boards, today: "2026-12-22", withTrace: false };
+const opts = { boards, today: "2026-12-22", messages, withTrace: false };
 
 describe("request checks", () => {
   it("rejects malformed requests", () => {

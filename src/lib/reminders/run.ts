@@ -5,6 +5,8 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { dueDeadlines, planDeadlines, reminderChanges, reminderEmail, type Deadline, type ReminderRow, type SavedReminder } from "@/core/reminders";
 import type { IsoDate } from "@/core/types";
 import { loadPlan, loadProfile, planCompetitions, type PlanDb } from "@/lib/plan/data";
+import { messagesFor } from "@/messages/all";
+import { toLang, type Lang } from "@/messages/lang";
 
 function check<T>(what: string, result: { data: T; error: { code?: string; message: string } | null }): T {
   if (result.error) throw new Error(`${what}: ${result.error.code ?? ""} ${result.error.message}`);
@@ -34,14 +36,14 @@ export function readStopToken(token: string, key: string): string | null {
 // ---------- The reminder rows ----------
 
 /** The student's deadlines as they are today, with their `reminders` rows brought in step. */
-async function syncReminders(at: PlanDb, student: string, today: IsoDate, competitions: ReturnType<typeof planCompetitions>): Promise<Deadline[]> {
+async function syncReminders(at: PlanDb, student: string, today: IsoDate, competitions: ReturnType<typeof planCompetitions>, lang: Lang = "en"): Promise<Deadline[]> {
   const [profile, plan, all, saved] = await Promise.all([
     loadProfile(at.db, student),
     loadPlan(at, student),
     competitions,
     at.db.from("reminders").select("id, item_kind, item_id, send_on, sent").eq("profile_id", student),
   ]);
-  const deadlines = profile && plan ? planDeadlines(plan, all, profile, today) : [];
+  const deadlines = profile && plan ? planDeadlines(plan, all, profile, today, messagesFor(lang)) : [];
   const { add, remove } = reminderChanges(check("reminders", saved) as SavedReminder[], deadlines, today);
   if (remove.length) check("reminders", await at.db.from("reminders").delete().eq("profile_id", student).in("id", remove));
   if (add.length) {
@@ -59,7 +61,7 @@ export async function updateReminders(at: PlanDb, student: string, today: IsoDat
 
 // ---------- The daily run ----------
 
-export type Student = { id: string; email: string };
+export type Student = { id: string; email: string; lang?: string };
 export type RunDeps = {
   today: IsoDate;
   siteUrl: string;
@@ -74,7 +76,7 @@ const AT_ONCE = 5;
 /** Every student with reminders on, a page at a time. */
 export async function* optedIn(db: SupabaseClient): AsyncGenerator<Student[]> {
   for (let after = "00000000-0000-0000-0000-000000000000"; ; ) {
-    const page = check("profiles", await db.from("profiles").select("id, email").eq("email_opt_in", true).not("email", "is", null).gt("id", after).order("id").limit(PAGE)) as Student[];
+    const page = check("profiles", await db.from("profiles").select("id, email, lang").eq("email_opt_in", true).not("email", "is", null).gt("id", after).order("id").limit(PAGE)) as Student[];
     if (page.length) yield page;
     if (page.length < PAGE) return;
     after = page[page.length - 1].id;
@@ -82,7 +84,8 @@ export async function* optedIn(db: SupabaseClient): AsyncGenerator<Student[]> {
 }
 
 async function remind(at: PlanDb, student: Student, competitions: ReturnType<typeof planCompetitions>, deps: RunDeps): Promise<boolean> {
-  const deadlines = await syncReminders(at, student.id, deps.today, competitions);
+  const lang = toLang(student.lang);
+  const deadlines = await syncReminders(at, student.id, deps.today, competitions, lang);
   // The rows are marked first and given back if the email fails, so two runs at once can't both send it.
   const claimed = check(
     "reminders",
@@ -92,7 +95,7 @@ async function remind(at: PlanDb, student: Student, competitions: ReturnType<typ
   if (!due.length) return false;
   try {
     const links = { plan: `${deps.siteUrl}/plan/${student.id}`, stop: `${deps.siteUrl}/settings?stop=${stopToken(student.id, deps.stopKey)}` };
-    await deps.send({ to: student.email, ...reminderEmail(due, deps.today, links) });
+    await deps.send({ to: student.email, ...reminderEmail(due, deps.today, links, messagesFor(lang), lang) });
     return true;
   } catch (e) {
     check("reminders", await at.db.from("reminders").update({ sent: false }).in("id", claimed.map((r) => r.id)));

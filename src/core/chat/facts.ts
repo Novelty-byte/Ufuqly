@@ -1,7 +1,7 @@
 // The facts the chat collects, their allowed values, and the checks code runs on every fact Gemini pulls
 // out of a message (UFUQLY_BUILD_NOTES.md section 5, step 3). Nothing Gemini returns is kept unless it
 // passes these checks; a refused value is asked again with its reason.
-import { messages } from "@/messages/en";
+import type { Messages } from "@/messages/en";
 import { aLevelPercent } from "../a-level";
 import { monthOf, yearOf } from "../dates";
 import { ENGLISH_TESTS, FIELDS, type FieldKey } from "../requirements";
@@ -10,7 +10,8 @@ import { STUDENT_GROUPS, type IsoDate, type MarksBasis, type StudentGroup } from
 import { countryName, isCountryCode } from "./countries";
 import { formatMonth } from "./format";
 
-const t = messages.chat;
+/** The same in both languages. */
+const TEST_NAMES = { ielts: "IELTS", toefl: "TOEFL", pte: "PTE", duolingo: "Duolingo", sat: "SAT" } as const;
 
 export const OTHER_BOARD = "Other";
 
@@ -267,7 +268,7 @@ function cgpaOf(raw: RawFacts): number | undefined {
 }
 
 function checkScore(test: ScoreTest, score: number): Refusal | null {
-  return validScore(test, score) ? null : { fact: test === "sat" ? "sat" : "english", value: `${t.tests[test]} ${score}`, reason: "score_range", test };
+  return validScore(test, score) ? null : { fact: test === "sat" ? "sat" : "english", value: `${TEST_NAMES[test]} ${score}`, reason: "score_range", test };
 }
 
 export function checkFacts(raw: RawFacts, ctx: CheckContext): FactCheck {
@@ -355,7 +356,8 @@ export function applyFacts(previous: Facts, accepted: Partial<Facts>): { facts: 
 }
 
 /** A short phrase for one fact ("88% in Part I"), for replies and the summary card. */
-export function describeFact(id: FactId, facts: Facts): string | null {
+export function describeFact(id: FactId, facts: Facts, m: Messages): string | null {
+  const t = m.chat;
   const aLevel = isALevelBoard(facts.board ?? null);
   switch (id) {
     case "birthYear":

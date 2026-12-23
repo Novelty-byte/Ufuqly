@@ -1,10 +1,9 @@
 import Link from "next/link";
-import { messages } from "@/messages/en";
+import { getMessages } from "@/messages/server";
 import { Book } from "./book";
 import phone from "./hero-phone.webp";
 import wide from "./hero-wide.webp";
 
-const t = messages.landing.hero;
 
 /** The headline types itself in. The letters are real text; a screen reader gets the whole line at once. */
 function Typed({ text, mark }: { text: string; mark: string }) {
@@ -31,7 +30,9 @@ function Typed({ text, mark }: { text: string; mark: string }) {
 
 /** A plane over the clouds going over into a traveller with a bag, in one dusk blue, behind the horizon (ufuq).
  * Two real photos, blended into one small picture for laptops and one for phones (docs/design-notes.md section 7). */
-export function Hero() {
+export async function Hero() {
+  const messages = await getMessages();
+  const t = messages.landing.hero;
   return (
     <section aria-labelledby="hero-title" className="hero dark">
       <div className="hero-sky">

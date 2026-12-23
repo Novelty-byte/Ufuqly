@@ -10,21 +10,23 @@ import { addDays, daysBetween, monthOf, yearOf } from "@/core/dates";
 import { WHAT_IF_DAYS } from "@/core/lanes";
 import type { ResultClock } from "@/core/result-clock";
 import type { Confidence, IsoDate } from "@/core/types";
-import { messages } from "@/messages/en";
+import { useMessages } from "@/messages/client/context";
+import type { Messages } from "@/messages/en";
 
 gsap.registerPlugin(useGSAP);
 
-const t = messages.plan.clock;
-const degreeWords = messages.plan.degree;
 const STEPS: Record<Confidence, number> = { low: 1, medium: 2, high: 3 };
 
-function heading(clock: ResultClock): string {
+function heading(clock: ResultClock, messages: Messages): string {
+  const t = messages.plan.clock;
+  const degreeWords = messages.plan.degree;
   if (clock.kind === "student_estimate") return clock.hecReminder ? degreeWords.student : t.student;
   return clock.target?.method === "announced" ? t.announced : t.expected;
 }
 
 /** Where the date comes from, in the words of the confidence table. */
-function basis(clock: ResultClock): string {
+function basis(clock: ResultClock, messages: Messages): string {
+  const t = messages.plan.clock;
   const target = clock.target;
   if (!target) return t.basis.student;
   const { examEnd, gapDays, gapYear, movedFromYear } = target.basis;
@@ -33,10 +35,10 @@ function basis(clock: ResultClock): string {
 }
 
 /** The lines after the date itself: the Part I milestone, the paperwork range and the reminders. */
-function notes(clock: ResultClock): string[] {
+function notes(clock: ResultClock, messages: Messages): string[] {
   const chat = messages.chat.clock;
   const said = new Set<string>([chat.inHand, ...Object.values(chat.confidence)]);
-  const [, ...rest] = clockLines(clock);
+  const [, ...rest] = clockLines(clock, messages);
   return rest.filter((line) => !said.has(line));
 }
 
@@ -78,6 +80,8 @@ function CountingDate({ date, today }: { date: IsoDate; today: IsoDate }) {
  * same dates in words, so the drawing itself is hidden from screen readers.
  */
 function HorizonLine({ today, result, label, papers, deadlines }: { today: IsoDate; label: string; result: IsoDate | null; papers: { from: IsoDate; to: IsoDate } | null; deadlines: readonly IsoDate[] }) {
+  const messages = useMessages();
+  const t = messages.plan.clock;
   const last = [result, papers?.to, ...deadlines].filter((d): d is IsoDate => !!d).sort().at(-1) ?? addDays(today, 180);
   const span = Math.max(daysBetween(today, last) * 1.04, 60);
   const at = (date: IsoDate) => (daysBetween(today, date) / span) * 100;
@@ -137,6 +141,9 @@ function lateClock(clock: ResultClock): ResultClock {
 }
 
 export function ResultClockCard({ clock: saved, today, deadlines, whatIf }: { clock: ResultClock; today: IsoDate; deadlines: readonly IsoDate[]; whatIf: WhatIf }) {
+  const messages = useMessages();
+  const t = messages.plan.clock;
+  const degreeWords = messages.plan.degree;
   const clock = whatIf.on ? lateClock(saved) : saved;
   const { resultDate: date, papersReadyFrom, papersReadyTo } = clock;
   const papers = papersReadyFrom && papersReadyTo ? { from: papersReadyFrom, to: papersReadyTo } : null;
@@ -148,7 +155,7 @@ export function ResultClockCard({ clock: saved, today, deadlines, whatIf }: { cl
       <div className="grid gap-x-12 gap-y-6 @min-[60rem]:grid-cols-[auto_minmax(0,1fr)]">
         <div>
           <h2 id="result-clock" className="font-sans text-body text-muted-foreground">
-            {date ? heading(saved) : degree ? degreeWords.inHand : t.inHand}
+            {date ? heading(saved, messages) : degree ? degreeWords.inHand : t.inHand}
             {whatIf.on && <span className="ml-2 inline-block rounded-full bg-primary px-2.5 py-0.5 text-label text-primary-foreground">{t.whatIf.badge}</span>}
           </h2>
           {date ? (
@@ -173,8 +180,8 @@ export function ResultClockCard({ clock: saved, today, deadlines, whatIf }: { cl
               {t.confidence[clock.confidence]}
             </p>
           )}
-          {date && <p>{whatIf.on ? t.whatIf.basis : basis(clock)}</p>}
-          {notes(clock).map((line) => (
+          {date && <p>{whatIf.on ? t.whatIf.basis : basis(clock, messages)}</p>}
+          {notes(clock, messages).map((line) => (
             <p key={line}>{line}</p>
           ))}
         </div>

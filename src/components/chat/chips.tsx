@@ -2,9 +2,8 @@ import { Check, Pencil } from "lucide-react";
 import { useState } from "react";
 import { cn } from "cn";
 import type { Chip, QuestionView } from "@/core/chat/flow";
-import { messages } from "@/messages/en";
+import { useMessages } from "@/messages/client/context";
 
-const t = messages.chat;
 
 /** In a multi-select question these answer it on their own ("Anywhere", "Not sure yet"). */
 const ON_THEIR_OWN = new Set(["anywhere", "not_sure"]);
@@ -16,6 +15,8 @@ type Answer = (value: string | string[], label: string) => void;
 
 /** The question's tap chips. The summary's facts are in the log (SummaryCard); only Looks right is here. */
 export function Chips({ question, disabled, onAnswer }: { question: QuestionView; disabled: boolean; onAnswer: Answer }) {
+  const messages = useMessages();
+  const t = messages.chat;
   const [picked, setPicked] = useState<string[]>([]);
   const chips = question.id === "summary" ? question.chips.filter((c) => c.value === "looks_right") : question.chips;
   const full = question.multi && question.max !== undefined && picked.length >= question.max;
@@ -80,6 +81,8 @@ export function Chips({ question, disabled, onAnswer }: { question: QuestionView
 
 /** Every fact the chat has, each one a button that opens its question again. */
 export function SummaryCard({ question, disabled, onAnswer }: { question: QuestionView; disabled: boolean; onAnswer: Answer }) {
+  const messages = useMessages();
+  const t = messages.chat;
   const facts = question.chips.filter((c) => c.value.startsWith("fix:"));
   return (
     <ul className="divide-y overflow-hidden rounded-card border bg-card text-small">

@@ -4,13 +4,14 @@ import { formatDate } from "@/core/chat/format";
 import type { ChatRecord } from "@/core/chat/records";
 import { formatRecord } from "@/core/chat/reply";
 import { COVERAGE_ITEMS, type CoverageValue } from "@/core/types";
-import { messages } from "@/messages/en";
+import { useMessages } from "@/messages/client/context";
 
-const t = messages.chat;
 
 /** The app's own card for a verified record. Gemini only names the record; it never writes the card. */
 export function RecordCard({ record }: { record: ChatRecord }) {
-  const words = formatRecord(record, karachiToday());
+  const messages = useMessages();
+  const t = messages.chat;
+  const words = formatRecord(record, karachiToday(), messages);
   const covered = (value: CoverageValue) =>
     record.kind === "scholarship" ? COVERAGE_ITEMS.filter((item) => record.coverage[item] === value).map((item) => t.coverage[item]) : [];
   const rows: [string, string][] = [];

@@ -3,10 +3,11 @@
 // dropping the tab) loses nothing, and gone when the tab closes, because students share phones.
 import type { QuestionView } from "@/core/chat/flow";
 import type { Facts } from "@/core/chat/facts";
-import { INTRO_QUESTION, PLAN_QUESTION } from "@/core/chat/intro";
+import { introQuestion, planQuestion } from "@/core/chat/intro";
 import type { ChatRecord } from "@/core/chat/records";
 import type { ChatState, TurnInput, TurnResponse } from "@/core/chat/turn";
-import { messages } from "@/messages/en";
+import type { Messages } from "@/messages/en";
+import type { Lang } from "@/messages/lang";
 
 export type LogItem = { role: "student"; text: string } | { role: "ufuqly"; reply: string; question: string; records: ChatRecord[] };
 
@@ -18,6 +19,8 @@ export type ChatSession = {
   state: ChatState | null;
   log: LogItem[];
   question: QuestionView;
+  /** The language the open question is written in. */
+  lang: Lang;
   /** The turn being sent, kept so a failed one can be sent again. */
   pending: TurnInput | null;
 };
@@ -29,39 +32,42 @@ export type ChatDeps = {
   /** Saves the profile, builds the plan from it and returns the plan's id. */
   savePlan(facts: Facts): Promise<string>;
   storage(): Pick<Storage, "getItem" | "setItem"> | null;
+  /** The page's language; a change of language reloads the page. */
+  language(): { lang: Lang; messages: Messages };
 };
 
 const KEY = "ufuqly-chat-v1";
 
-export const NEW_SESSION: ChatSession = {
-  status: "idle",
-  state: null,
-  log: [{ role: "ufuqly", reply: messages.chat.greeting, question: INTRO_QUESTION.text, records: [] }],
-  question: INTRO_QUESTION,
-  pending: null,
-};
+export function newSession(lang: Lang, m: Messages): ChatSession {
+  const question = introQuestion(m);
+  return { status: "idle", state: null, log: [{ role: "ufuqly", reply: m.chat.greeting, question: question.text, records: [] }], question, lang, pending: null };
+}
 
-function restore(storage: ReturnType<ChatDeps["storage"]>): ChatSession {
+function restore(deps: ChatDeps): ChatSession {
+  const { lang, messages } = deps.language();
+  const fresh = () => newSession(lang, messages);
   try {
-    const saved = JSON.parse(storage?.getItem(KEY) ?? "null") as Omit<ChatSession, "status"> | null;
-    if (!saved || !Array.isArray(saved.log) || !Array.isArray(saved.question?.chips)) return NEW_SESSION;
+    const saved = JSON.parse(deps.storage()?.getItem(KEY) ?? "null") as Omit<ChatSession, "status"> | null;
+    if (!saved || !Array.isArray(saved.log) || !Array.isArray(saved.question?.chips)) return fresh();
+    // Nothing answered yet: the greeting starts again in the page's language.
+    if (!saved.state && !saved.pending && (saved.lang ?? "en") !== lang) return fresh();
     // A reload in the middle of a turn: offer to send it again.
-    return { ...saved, status: saved.pending ? "turn_failed" : "idle" };
+    return { ...saved, lang: saved.lang ?? "en", status: saved.pending ? "turn_failed" : "idle" };
   } catch {
-    return NEW_SESSION;
+    return fresh();
   }
 }
 
 export function createChatStore(deps: ChatDeps) {
   let session: ChatSession | null = null;
   const listeners = new Set<() => void>();
-  const get = () => (session ??= restore(deps.storage()));
+  const get = () => (session ??= restore(deps));
 
   function set(next: Partial<ChatSession>) {
     session = { ...get(), ...next };
-    const { state, log, question, pending } = session;
+    const { state, log, question, lang, pending } = session;
     try {
-      deps.storage()?.setItem(KEY, JSON.stringify({ state, log, question, pending }));
+      deps.storage()?.setItem(KEY, JSON.stringify({ state, log, question, lang, pending }));
     } catch {
       // Storage is full or blocked: the chat still works until the page is reloaded.
     }
@@ -92,7 +98,7 @@ export function createChatStore(deps: ChatDeps) {
     if (!complete) return null;
     try {
       const id = await deps.savePlan(state.facts);
-      set({ status: "idle", state: { ...state, planned: true }, question: PLAN_QUESTION });
+      set({ status: "idle", state: { ...state, planned: true }, question: planQuestion(deps.language().messages) });
       return id;
     } catch {
       set({ status: "save_failed" });
@@ -115,15 +121,35 @@ export function createChatStore(deps: ChatDeps) {
     /** On the plan page: a chat that hasn't started in this tab picks up from the saved profile. */
     openPlan(facts: Facts) {
       if (get().state) return;
+      const { lang, messages } = deps.language();
       set({
         state: { v: 1, facts, turns: 1, sideRun: 0, focus: null, history: [], planned: true },
         log: [{ role: "ufuqly", reply: messages.chat.planGreeting, question: "", records: [] }],
-        question: PLAN_QUESTION,
+        question: planQuestion(messages),
+        lang,
       });
+    },
+    /** After a change of language: the open question and its chips again, in the new one. */
+    async translate() {
+      const { lang } = deps.language();
+      const { state, status } = get();
+      if (!state || status !== "idle" || get().lang === lang) return;
+      set({ status: "sending" });
+      try {
+        const { question } = await deps.sendTurn({ state, input: { type: "show" } });
+        if (!question) return set({ status: "idle", lang });
+        const log = get().log;
+        const last = log.at(-1);
+        const asked = last?.role === "ufuqly" && last.question ? [...log.slice(0, -1), { ...last, question: question.text }] : log;
+        set({ status: "idle", question, lang, log: asked });
+      } catch {
+        set({ status: "idle" }); // the old words stay until the next turn brings new ones
+      }
     },
     /** After "Delete my data": the answers in this tab go too. */
     forget() {
-      set(NEW_SESSION);
+      const { lang, messages } = deps.language();
+      set(newSession(lang, messages));
     },
     async retry(): Promise<string | null> {
       const { pending } = get();

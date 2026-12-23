@@ -1,11 +1,12 @@
 import Link from "next/link";
 import { Wordmark } from "@/components/site/wordmark";
-import { messages } from "@/messages/en";
+import { getMessages } from "@/messages/server";
 
-const t = messages.landing.close;
-const nav = messages.nav;
 
-export function Close() {
+export async function Close() {
+  const messages = await getMessages();
+  const t = messages.landing.close;
+  const nav = messages.nav;
   return (
     <footer className="close dark">
       <div className="land-wrap">

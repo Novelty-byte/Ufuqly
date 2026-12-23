@@ -10,15 +10,18 @@ import { loadCheckRecords } from "@/lib/check/records";
 import { runCheck } from "@/lib/check/run";
 import { tavilySearch } from "@/lib/check/tavily";
 import { serverEnv } from "@/lib/env";
+import { messagesFor } from "@/messages/all";
+import { LANGS } from "@/messages/lang";
 import { geminiClients } from "@/lib/gemini";
 
 const PICTURE_MS = 12_000;
 /** Vercel takes at most 4.5 MB a request; the page makes a screenshot smaller before it sends it. */
 const PICTURE_MAX = 4_000_000;
 
+const lang = z.enum(LANGS).default("en");
 const requestSchema = z.union([
-  z.object({ text: z.string().trim().min(1).max(POST_MAX * 2) }),
-  z.object({ image: z.object({ mimeType: z.enum(["image/jpeg", "image/png", "image/webp"]), data: z.string().min(1).max(PICTURE_MAX).regex(/^[A-Za-z0-9+/]+=*$/) }) }),
+  z.object({ lang, text: z.string().trim().min(1).max(POST_MAX * 2) }),
+  z.object({ lang, image: z.object({ mimeType: z.enum(["image/jpeg", "image/png", "image/webp"]), data: z.string().min(1).max(PICTURE_MAX).regex(/^[A-Za-z0-9+/]+=*$/) }) }),
 ]);
 
 export async function POST(request: Request) {
@@ -53,10 +56,11 @@ export async function POST(request: Request) {
         await runCheck(
           post,
           {
+            messages: messagesFor(body.data.lang),
             records: loadCheckRecords,
             follow: followLink,
-            search: (text, record, known, signal) => searchWeb(models, (query, s) => tavilySearch(env.TAVILY_API_KEY, query, s), text, record, known, signal),
-            explain: (evidence, signal) => explain(models, evidence, signal),
+            search: (text, record, known, signal) => searchWeb(models, (query, s) => tavilySearch(env.TAVILY_API_KEY, query, s), text, record, known, signal, body.data.lang),
+            explain: (evidence, signal) => explain(models, evidence, signal, body.data.lang),
           },
           emit,
         );

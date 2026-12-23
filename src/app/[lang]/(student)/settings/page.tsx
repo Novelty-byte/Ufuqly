@@ -1,0 +1,96 @@
+import { ArrowLeft } from "lucide-react";
+import type { Metadata } from "next";
+import Link from "next/link";
+import { Suspense, type ReactNode } from "react";
+import { HoldingPage } from "@/components/holding-page";
+import { DeleteForm, ForgetChat, StopForm, TurnOffForm } from "@/components/settings/forms";
+import { serverEnv } from "@/lib/env";
+import { loadReminderEmail } from "@/lib/plan/data";
+import { readStopToken } from "@/lib/reminders/run";
+import { currentUserId, supabaseServer } from "@/lib/supabase/server";
+import { Scene } from "@/components/site/scene";
+import { getMessages } from "@/messages/server";
+
+
+// The stop link's token is in this page's address, so it is never sent on to another site.
+export async function generateMetadata(): Promise<Metadata> {
+  const messages = await getMessages();
+  const t = messages.settings;
+  return { title: `${t.title} | ${messages.site.name}`, robots: { index: false }, referrer: "no-referrer" };
+}
+
+const linkClass = "inline-flex min-h-11 items-center gap-1.5 font-medium text-link underline decoration-link/40 hover:decoration-link";
+
+export default async function SettingsPage({ searchParams }: PageProps<"/[lang]/settings">) {
+  const messages = await getMessages();
+  const t = messages.settings;
+  return (
+    <>
+      <Scene of="settings" />
+      <Suspense fallback={<HoldingPage busy title={t.title} text={t.loading} />}>
+        <Settings searchParams={searchParams} />
+      </Suspense>
+    </>
+  );
+}
+
+async function Settings({ searchParams }: Pick<PageProps<"/[lang]/settings">, "searchParams">) {
+  const messages = await getMessages();
+  const t = messages.settings;
+  const { stop, done } = await searchParams;
+  if (done === "stopped") return <HoldingPage title={t.stop.done} text={t.stop.doneText} />;
+  if (typeof stop === "string") {
+    const valid = readStopToken(stop, serverEnv().SERVER_RECORDS_KEY) !== null;
+    return (
+      <HoldingPage title={valid ? t.stop.title : t.stop.invalid} text={valid ? t.stop.text : t.stop.invalidText}>
+        {valid && <StopForm token={stop} />}
+      </HoldingPage>
+    );
+  }
+
+  const db = await supabaseServer();
+  const student = await currentUserId(db);
+  const saved = student ? await loadReminderEmail(db, student) : null;
+  if (!saved) {
+    const deleted = done === "deleted";
+    return (
+      <HoldingPage title={deleted ? t.data.done : t.nothing} text={deleted ? t.data.doneText : t.nothingText}>
+        {deleted && <ForgetChat />}
+        <Link href="/start" className={linkClass}>
+          {messages.plan.start}
+        </Link>
+      </HoldingPage>
+    );
+  }
+  return (
+    <main className="mx-auto max-w-3xl px-5 pt-6 pb-16 sm:px-6 sm:pt-10">
+      <Link href={`/plan/${student}`} className={linkClass}>
+        <ArrowLeft aria-hidden className="size-4" />
+        {t.back}
+      </Link>
+      <h1 className="mt-3 text-h2">{t.title}</h1>
+      <Block title={messages.reminders.title}>
+        <p>{saved.email ? messages.reminders.on(saved.email) : t.reminders.off}</p>
+        {saved.email && (
+          <>
+            <p className="mt-1 mb-4 text-small text-muted-foreground">{t.reminders.note}</p>
+            <TurnOffForm />
+          </>
+        )}
+      </Block>
+      <Block title={t.data.title}>
+        <p className="mb-4">{t.data.text}</p>
+        <DeleteForm />
+      </Block>
+    </main>
+  );
+}
+
+function Block({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="mt-8 rounded-card border bg-card p-5 sm:p-6">
+      <h2 className="mb-2 text-h3">{title}</h2>
+      {children}
+    </section>
+  );
+}

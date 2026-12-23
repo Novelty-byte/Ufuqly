@@ -1,5 +1,6 @@
 // The browser's side of the scam check: makes a screenshot small enough to send, and reads the streamed steps.
 import type { CheckEvent } from "@/core/check/report";
+import { browserLanguage } from "@/messages/client/context";
 
 export type CheckInput = { text: string } | { image: { mimeType: string; data: string } };
 
@@ -29,7 +30,7 @@ export async function toPicture(file: File): Promise<{ mimeType: string; data: s
 
 /** Sends the post and hands over each event as it arrives. Throws when the server can't be reached or stops early. */
 export async function streamCheck(input: CheckInput, onEvent: (event: CheckEvent) => void, signal: AbortSignal): Promise<void> {
-  const response = await fetch("/api/check", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(input), signal });
+  const response = await fetch("/api/check", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...input, lang: browserLanguage().lang }), signal });
   if (!response.ok || !response.body) throw new Error(String(response.status));
   const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
   let rest = "";

@@ -1,21 +1,23 @@
+import { messages } from "@/messages/en";
 import { describe, expect, it, vi } from "vitest";
 import { newChatState } from "@/core/chat/turn";
-import { createChatStore, NEW_SESSION, type ChatDeps, type TurnResult } from "./session";
+import { createChatStore, newSession, type ChatDeps, type TurnResult } from "./session";
 
+const NEW_SESSION = newSession("en", messages);
 const question = { id: "birthYear" as const, text: "What year were you born?", chips: [{ value: "2008", label: "2008" }], multi: false };
 const turn: TurnResult = { state: { ...newChatState(), turns: 1 }, reply: "Got it.", question, records: [], complete: false };
 
 function setup(over: Partial<ChatDeps> = {}) {
   const data = new Map<string, string>();
   const storage = { getItem: (k: string) => data.get(k) ?? null, setItem: (k: string, v: string) => void data.set(k, v) };
-  const deps: ChatDeps = { sendTurn: vi.fn(async () => turn), savePlan: vi.fn(async () => "user-1"), storage: () => storage, ...over };
+  const deps: ChatDeps = { sendTurn: vi.fn(async () => turn), savePlan: vi.fn(async () => "user-1"), storage: () => storage, language: () => ({ lang: "en", messages }), ...over };
   return { deps, data, store: createChatStore(deps) };
 }
 
 describe("chat session", () => {
   it("starts with the greeting and the open first question", () => {
     const { store } = setup();
-    expect(store.get()).toBe(NEW_SESSION);
+    expect(store.get()).toEqual(NEW_SESSION);
     expect(store.get().question.chips).toHaveLength(1);
   });
 
@@ -59,7 +61,7 @@ describe("chat session", () => {
   it("starts over when the saved chat can't be read, and works without storage", async () => {
     const { data, deps } = setup();
     data.set("ufuqly-chat-v1", "{broken");
-    expect(createChatStore(deps).get()).toBe(NEW_SESSION);
+    expect(createChatStore(deps).get()).toEqual(NEW_SESSION);
     const blocked = setup({ storage: () => null });
     await blocked.store.send({ type: "text", text: "hi" }, "hi");
     expect(blocked.store.get().status).toBe("idle");

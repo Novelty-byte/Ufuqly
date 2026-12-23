@@ -10,6 +10,8 @@ import { serverEnv } from "@/lib/env";
 import { geminiClients } from "@/lib/gemini";
 import { loadPlan, toChatRecord } from "@/lib/plan/data";
 import { currentUserId, supabaseServer } from "@/lib/supabase/server";
+import { messagesFor } from "@/messages/all";
+import { toLang } from "@/messages/lang";
 
 export async function POST(request: Request) {
   let body: unknown;
@@ -32,10 +34,11 @@ export async function POST(request: Request) {
     return Response.json({ error: "unavailable", code: (e as { code?: string }).code ?? "network" }, { status: 503 });
   }
   const boards = `boards;dur=${Math.round(performance.now() - start)}`;
+  const lang = toLang((body as { lang?: unknown } | null)?.lang);
   const reply = await handleTurn(
     body,
     {
-      ...geminiCalls(gemini.main, { main: env.GEMINI_MODEL, backup: env.GEMINI_BACKUP_MODEL }, today, gemini.backup),
+      ...geminiCalls(gemini.main, { main: env.GEMINI_MODEL, backup: env.GEMINI_BACKUP_MODEL }, today, gemini.backup, lang),
       lookupRecords: async (query, levels, message) => {
         // The student's own shortlist, once they have one; the session's own rows only (RLS).
         const own = await supabaseServer();
@@ -46,7 +49,7 @@ export async function POST(request: Request) {
       },
       getHistory: async (board) => boardData.history.get(board) ?? [],
     },
-    { boards: boardData.boards, today, withTrace: process.env.NODE_ENV !== "production" },
+    { boards: boardData.boards, today, messages: messagesFor(lang), withTrace: process.env.NODE_ENV !== "production" },
   );
   const headers = { "Cache-Control": "no-store", "Server-Timing": "timing" in reply ? `${boards}, ${reply.timing}` : boards };
   return Response.json(reply.body, { status: reply.status, headers });

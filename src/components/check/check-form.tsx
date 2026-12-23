@@ -6,10 +6,9 @@ import { cn } from "cn";
 import { POST_MAX } from "@/core/check/limits";
 import type { Report, Step } from "@/core/check/report";
 import { streamCheck, toPicture, type CheckInput } from "@/lib/check/browser";
-import { messages } from "@/messages/en";
+import { useMessages } from "@/messages/client/context";
 import { CheckResult } from "./check-result";
 
-const t = messages.check;
 /** Shorter than this can't be a post. */
 const SHORTEST = 12;
 
@@ -20,6 +19,8 @@ export type Progress = { reading: boolean; read: string | null; steps: Step[]; r
 const START: Progress = { reading: false, read: null, steps: [], report: null, explanation: null };
 
 export function CheckForm() {
+  const messages = useMessages();
+  const t = messages.check;
   const [text, setText] = useState("");
   const [progress, setProgress] = useState<Progress | null>(null);
   const [busy, setBusy] = useState(false);

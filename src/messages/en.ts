@@ -1,5 +1,5 @@
-// All English UI text lives here (UFUQLY_BUILD_NOTES.md section 1). Roman Urdu is added as a second
-// file in phase 9, so components never hold text of their own.
+// All English UI text lives here (UFUQLY_BUILD_NOTES.md section 1). ur-roman.ts is the same text in Roman
+// Urdu, so components never hold text of their own.
 export const messages = {
   site: {
     name: "Ufuqly",
@@ -917,4 +917,13 @@ export const messages = {
   },
 } as const;
 
-export type Messages = typeof messages;
+/** The shape every language file has: the same keys and arguments as English, with any words. */
+type Words<T> = T extends string
+  ? string
+  : T extends number | boolean
+    ? T
+    : T extends (...args: infer A) => infer R
+      ? (...args: A) => Words<R>
+      : { [K in keyof T]: Words<T[K]> };
+
+export type Messages = Words<typeof messages>;

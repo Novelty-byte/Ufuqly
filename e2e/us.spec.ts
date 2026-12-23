@@ -1,3 +1,4 @@
+import { messages } from "../src/messages/en";
 // The US path, reminders and settings, at 390px. One student chats with the real chat route by chips only
 // (no Gemini) and gets a real plan. GradBuddy's recorded answers are put in that student's own cache, so
 // nothing here calls GradBuddy, and the daily run gets a fake sender, so nothing is emailed.
@@ -43,7 +44,7 @@ async function reminderState() {
   const [profile, plan, competitions, saved] = await Promise.all([loadProfile(db, student), loadPlan(at, student), planCompetitions(at), rows("reminders")]);
   if (!profile || !plan) throw new Error("no plan");
   const today = karachiToday();
-  return { plan, today, saved, changes: reminderChanges(saved as unknown as SavedReminder[], planDeadlines(plan, competitions, profile, today), today) };
+  return { plan, today, saved, changes: reminderChanges(saved as unknown as SavedReminder[], planDeadlines(plan, competitions, profile, today, messages), today) };
 }
 
 /** The rows are written after the reply, so the student never waits for them. */

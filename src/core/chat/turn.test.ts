@@ -1,3 +1,4 @@
+import { messages } from "@/messages/en";
 // The turn engine with fake Gemini calls: the fallbacks of UFUQLY_BUILD_NOTES.md section 5 (call 1 slow
 // or failing → chips only; call 2 slow, failing or refused by the reply check → template reply).
 import { describe, expect, it } from "vitest";
@@ -8,7 +9,7 @@ const boards = [
   { name: "Test Board", region: "Federal" },
   { name: "CAIE (Cambridge)", region: "International" },
 ];
-const opts = { boards, today: "2026-12-22", call1Ms: 40, call2Ms: 40 };
+const opts = { boards, today: "2026-12-22", messages, call1Ms: 40, call2Ms: 40 };
 const record: ScholarshipRecord = {
   kind: "scholarship",
   id: "fixture-1",

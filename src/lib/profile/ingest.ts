@@ -5,14 +5,15 @@ import { toProfile, type ProfileColumns } from "@/core/chat/profile";
 import { sanitizeFacts } from "@/core/chat/request";
 import { clockForFacts, type TurnDeps } from "@/core/chat/turn";
 import type { IsoDate } from "@/core/types";
+import { LANGS, type Lang } from "@/messages/lang";
 
-const requestSchema = z.object({ facts: z.record(z.string(), z.unknown()) });
+const requestSchema = z.object({ facts: z.record(z.string(), z.unknown()), lang: z.enum(LANGS).default("en") });
 
 export type IngestDeps = {
   /** The signed-in student, or null. */
   userId: string | null;
   getHistory: TurnDeps["getHistory"];
-  save(profile: ProfileColumns & { id: string }): Promise<void>;
+  save(profile: ProfileColumns & { id: string; lang: Lang }): Promise<void>;
 };
 
 export type IngestReply =
@@ -32,6 +33,6 @@ export async function ingestProfile(body: unknown, deps: IngestDeps, opts: { boa
   const profile = toProfile(facts, clock?.kind ?? null);
   // A fact that didn't pass the checks is missing now, so the chat has to ask it again.
   if (!profile) return { status: 409, body: { error: "incomplete" } };
-  await deps.save({ id: deps.userId, ...profile });
+  await deps.save({ id: deps.userId, lang: request.data.lang, ...profile });
   return { status: 200, body: { id: deps.userId } };
 }

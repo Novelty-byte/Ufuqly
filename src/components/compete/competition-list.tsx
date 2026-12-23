@@ -8,9 +8,8 @@ import { formatDate } from "@/core/chat/format";
 import { CLASSES, dateText, TIERS, whoText, type CompetitionGroup, type CompetitionItem, type CompetitionPage, type SchoolClass, type Tier } from "@/core/compete";
 import { daysBetween } from "@/core/dates";
 import type { IsoDate } from "@/core/types";
-import { messages } from "@/messages/en";
+import { useMessages } from "@/messages/client/context";
 
-const t = messages.compete;
 const GROUPS: CompetitionGroup[] = ["open", "closed", "other"];
 
 const chipClass =
@@ -21,6 +20,8 @@ const chipOff = "bg-card hover:border-link";
 type Filter = { tier: Tier | null; schoolClass: SchoolClass | null };
 
 export function CompetitionList({ first, schoolClass, today }: { first: CompetitionPage; schoolClass: SchoolClass | null; today: IsoDate }) {
+  const messages = useMessages();
+  const t = messages.compete;
   const [filter, setFilter] = useState<Filter>({ tier: null, schoolClass });
   const [list, setList] = useState({ ...first, page: 0 });
   const [state, setState] = useState<"idle" | "loading" | "failed">("idle");
@@ -119,9 +120,11 @@ function Chips({ label, children }: { label: string; children: React.ReactNode }
 }
 
 function CompetitionCard({ c, today }: { c: CompetitionItem; today: IsoDate }) {
+  const messages = useMessages();
+  const t = messages.compete;
   const open = c.deadline >= today;
   const rows: [string, string | null][] = [
-    [t.card.who, whoText(c)],
+    [t.card.who, whoText(c, messages)],
     [t.card.subject, c.subject],
     [t.card.dates, dateText(c.contestDates)],
     [t.card.fee, c.entryFee],
@@ -153,7 +156,7 @@ function CompetitionCard({ c, today }: { c: CompetitionItem; today: IsoDate }) {
         )}
       </dl>
       <div className="mt-1 flex flex-wrap items-center justify-between gap-x-3">
-        <OfficialLink href={c.officialUrl} name={c.name}>
+        <OfficialLink href={c.officialUrl} label={messages.plan.card.officialFor(c.name)}>
           {t.card.official}
         </OfficialLink>
         <p className="text-label font-normal text-muted-foreground">{t.card.checked(formatDate(c.lastChecked))}</p>

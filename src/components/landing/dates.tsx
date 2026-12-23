@@ -1,16 +1,17 @@
 import { cn } from "cn";
 import { daysBetween } from "@/core/dates";
 import type { IsoDate } from "@/core/types";
-import { messages } from "@/messages/en";
+import { getMessages } from "@/messages/server";
 
-const t = messages.landing.dates;
 const FROM: IsoDate = "2026-07-01";
-const LAST = Math.max(...t.boards.map((b) => daysBetween(FROM, b.date as IsoDate)));
 const month = new Intl.DateTimeFormat("en-US", { month: "short", timeZone: "UTC" }); // en-GB writes "Sept"
 const short = (date: string) => `${Number(date.slice(8))} ${month.format(new Date(`${date}T00:00:00Z`))}`;
 
 /** One column per board: the later its result, the higher it stands. All of them start on 1 July. */
-export function Dates() {
+export async function Dates() {
+  const messages = await getMessages();
+  const t = messages.landing.dates;
+  const LAST = Math.max(...t.boards.map((b) => daysBetween(FROM, b.date as IsoDate)));
   return (
     <section id="dates" aria-labelledby="dates-title" className="dates dark">
       <div className="land-wrap">

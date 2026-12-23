@@ -1,6 +1,19 @@
 import type { NextConfig } from "next";
 
+// The student pages are built once per language, under app/[lang]. The `lang` cookie picks one; the address
+// stays the same. These are routing rules, so a visit runs no code of ours.
+const STUDENT_PAGES = ["/", "/start", "/plan/:path*", "/s/:path*", "/us/:path*", "/share/:path*", "/settings", "/compete", "/check"];
+const to = (lang: string, source: string) => `/${lang}${source === "/" ? "" : source}`;
+
 const nextConfig: NextConfig = {
+  rewrites: async () => ({
+    beforeFiles: [
+      ...STUDENT_PAGES.map((source) => ({ source, has: [{ type: "cookie" as const, key: "lang", value: "ur" }], destination: to("ur", source) })),
+      ...STUDENT_PAGES.map((source) => ({ source, destination: to("en", source) })),
+    ],
+    afterFiles: [],
+    fallback: [],
+  }),
   /* config options here */
   cacheComponents: true,
   partialPrefetching: true,

@@ -4,13 +4,14 @@ import { BellRing, LoaderCircle, Mail } from "lucide-react";
 import Link from "next/link";
 import { useActionState, useState } from "react";
 import { cn } from "cn";
-import { turnOnReminders } from "@/app/(student)/settings/actions";
-import { messages } from "@/messages/en";
+import { turnOnReminders } from "@/app/[lang]/(student)/settings/actions";
+import { useMessages } from "@/messages/client/context";
 
-const t = messages.reminders;
 
 /** Email reminders on the plan page: a button that opens the form, or the address they go to. */
 export function RemindersPanel({ email, className }: { /** Partly hidden; null when reminders are off. */ email: string | null; /** The plan's action buttons. */ className: string }) {
+  const messages = useMessages();
+  const t = messages.reminders;
   const [open, setOpen] = useState(false);
   const [error, action, pending] = useActionState(turnOnReminders, null);
 

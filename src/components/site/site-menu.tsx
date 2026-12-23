@@ -2,21 +2,22 @@
 
 import Link from "next/link";
 import { useRef, useState } from "react";
-import { messages } from "@/messages/en";
+import { useMessages } from "@/messages/client/context";
 import { Glitch } from "./glitch";
-
-const t = messages.nav;
-const LINKS = [
-  ["/start", t.start],
-  ["/plan", t.plan],
-  ["/compete", t.compete],
-  ["/check", t.check],
-  ["/us", t.us],
-  ["/settings", t.settings],
-] as const;
+import { LanguageChoice } from "./language-choice";
 
 /** Every student screen, as large links over the dimmed page. A native dialog keeps the focus and closes on Esc. */
 export function SiteMenu() {
+  const messages = useMessages();
+  const t = messages.nav;
+  const LINKS = [
+    ["/start", t.start],
+    ["/plan", t.plan],
+    ["/compete", t.compete],
+    ["/check", t.check],
+    ["/us", t.us],
+    ["/settings", t.settings],
+  ] as const;
   const dialog = useRef<HTMLDialogElement>(null);
   const [open, setOpen] = useState(false);
   const close = () => dialog.current?.close();
@@ -53,6 +54,7 @@ export function SiteMenu() {
             ))}
           </ul>
         </nav>
+        <LanguageChoice className="justify-center px-4 pt-4 pb-6" />
       </dialog>
     </>
   );

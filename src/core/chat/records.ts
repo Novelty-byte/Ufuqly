@@ -54,7 +54,8 @@ const QUERY_ALIASES: Readonly<Record<string, string>> = { turkey: "turkiye" };
 
 // Words that never name a programme ("the" would match "The University of ...").
 const STOPWORDS = new Set(
-  "the and for are any can how what when where which who why about does did with from this that there have has get its you your me my tell know give need want apply last date much many also other more info information please will would should could okay thanks plz pls kya hai".split(
+  ("the and for are any can how what when where which who why about does did with from this that there have has get its you your me my tell know give need want apply last date much many also other more info information please will would should could okay thanks plz pls kya hai " +
+    "hain mujhe mujhay batao batayein batain baare bare mein kab kaise aur liye lye wala wali koi kaun kon konsa konsi kaunsi kitna kitni kar karna karni tak kis nahi aap apni apna chahiye sakta sakti hoti hota").split(
     " ",
   ),
 );

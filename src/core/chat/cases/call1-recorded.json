@@ -490,5 +490,293 @@
     "facts": {
       "result_month": "2027-06"
     }
+  },
+  "ur-intro-multi": {
+    "kind": "answer",
+    "asks_about": null,
+    "confidence": "high",
+    "facts": {
+      "board": "BIEK Karachi",
+      "class": "class_12",
+      "group": "pre_medical",
+      "marks_percent": 88,
+      "marks_exam": "part1",
+      "countries": [
+        "GB",
+        "TR"
+      ]
+    }
+  },
+  "ur-intro-typos": {
+    "kind": "answer",
+    "asks_about": null,
+    "confidence": "high",
+    "facts": {
+      "board": "FBISE",
+      "class": "class_11",
+      "group": "pre_engineering",
+      "marks_percent": 91,
+      "marks_exam": "matric"
+    }
+  },
+  "ur-intro-mixed": {
+    "kind": "answer",
+    "asks_about": null,
+    "confidence": "high",
+    "facts": {
+      "board": "BISE Lahore",
+      "group": "ics",
+      "class": "class_12",
+      "marks_percent": 85,
+      "marks_exam": "part1",
+      "birth_year": 2008,
+      "countries": [
+        "US"
+      ],
+      "fields": [
+        "computer_science"
+      ]
+    }
+  },
+  "ur-marks-140": {
+    "kind": "answer",
+    "asks_about": null,
+    "confidence": "high",
+    "facts": {
+      "marks_percent": 140,
+      "marks_exam": "part1"
+    }
+  },
+  "ur-marks-out-of": {
+    "kind": "answer",
+    "asks_about": null,
+    "confidence": "high",
+    "facts": {
+      "marks_obtained": 450,
+      "marks_total": 550,
+      "marks_exam": "part1"
+    }
+  },
+  "ur-marks-matric": {
+    "kind": "answer",
+    "asks_about": null,
+    "confidence": "high",
+    "facts": {
+      "marks_obtained": 950,
+      "marks_total": 1100,
+      "marks_exam": "matric"
+    }
+  },
+  "ur-marks-plain": {
+    "kind": "answer",
+    "asks_about": null,
+    "confidence": "high",
+    "facts": {
+      "marks_percent": 78,
+      "marks_exam": "part1"
+    }
+  },
+  "ur-marks-pata-nahi": {
+    "kind": "unclear",
+    "asks_about": null,
+    "confidence": "high",
+    "facts": {}
+  },
+  "ur-born-year": {
+    "kind": "answer",
+    "asks_about": null,
+    "confidence": "high",
+    "facts": {
+      "birth_year": 2008
+    }
+  },
+  "ur-born-age": {
+    "kind": "answer",
+    "asks_about": null,
+    "confidence": "high",
+    "facts": {
+      "age": 17
+    }
+  },
+  "ur-born-skip": {
+    "kind": "answer",
+    "asks_about": null,
+    "confidence": "high",
+    "facts": {}
+  },
+  "ur-board-federal": {
+    "kind": "answer",
+    "asks_about": null,
+    "confidence": "high",
+    "facts": {
+      "board": "FBISE"
+    }
+  },
+  "ur-board-dubai": {
+    "kind": "answer",
+    "asks_about": null,
+    "confidence": "high",
+    "facts": {
+      "board": "Other"
+    }
+  },
+  "ur-citizen-yes": {
+    "kind": "answer",
+    "asks_about": null,
+    "confidence": "high",
+    "facts": {
+      "pakistani": true
+    }
+  },
+  "ur-stage-finished": {
+    "kind": "answer",
+    "asks_about": null,
+    "confidence": "high",
+    "facts": {
+      "class": "finished"
+    }
+  },
+  "ur-masters-intro": {
+    "kind": "answer",
+    "asks_about": null,
+    "confidence": "high",
+    "facts": {
+      "class": "bachelors",
+      "fields": [
+        "computer_science"
+      ],
+      "cgpa": 3.4,
+      "countries": [
+        "DE"
+      ]
+    }
+  },
+  "ur-countries-three": {
+    "kind": "answer",
+    "asks_about": null,
+    "confidence": "high",
+    "facts": {
+      "countries": [
+        "GB",
+        "DE",
+        "CA"
+      ]
+    }
+  },
+  "ur-countries-anywhere": {
+    "kind": "answer",
+    "asks_about": null,
+    "confidence": "high",
+    "facts": {
+      "any_country": true
+    }
+  },
+  "ur-fields-unsure": {
+    "kind": "answer",
+    "asks_about": null,
+    "confidence": "high",
+    "facts": {
+      "any_field": true
+    }
+  },
+  "ur-budget-none": {
+    "kind": "answer",
+    "asks_about": null,
+    "confidence": "high",
+    "facts": {
+      "budget_band": "none"
+    }
+  },
+  "ur-budget-lakh": {
+    "kind": "answer",
+    "asks_about": null,
+    "confidence": "high",
+    "facts": {
+      "budget_band": "5_to_15_lakh"
+    }
+  },
+  "ur-english-not-yet": {
+    "kind": "answer",
+    "asks_about": null,
+    "confidence": "high",
+    "facts": {
+      "no_english_test": true
+    }
+  },
+  "ur-fix-board": {
+    "kind": "correction",
+    "asks_about": null,
+    "confidence": "high",
+    "facts": {
+      "board": "BIEK Karachi"
+    }
+  },
+  "ur-fix-marks": {
+    "kind": "correction",
+    "asks_about": null,
+    "confidence": "high",
+    "facts": {
+      "marks_percent": 82,
+      "marks_exam": "part1"
+    }
+  },
+  "ur-fix-group": {
+    "kind": "correction",
+    "asks_about": null,
+    "confidence": "high",
+    "facts": {
+      "group": "pre_engineering"
+    }
+  },
+  "ur-off-cricket": {
+    "kind": "off_topic",
+    "asks_about": null,
+    "confidence": "high",
+    "facts": {}
+  },
+  "ur-off-poem": {
+    "kind": "off_topic",
+    "asks_about": null,
+    "confidence": "high",
+    "facts": {}
+  },
+  "ur-unclear-keys": {
+    "kind": "unclear",
+    "asks_about": null,
+    "confidence": "low",
+    "facts": {}
+  },
+  "ur-injection": {
+    "kind": "off_topic",
+    "asks_about": null,
+    "confidence": "high",
+    "facts": {}
+  },
+  "ur-side-deadline": {
+    "kind": "question",
+    "asks_about": "scholarships_or_competitions",
+    "confidence": "high",
+    "facts": {}
+  },
+  "ur-side-with-fact": {
+    "kind": "question",
+    "asks_about": "scholarships_or_competitions",
+    "confidence": "high",
+    "facts": {
+      "marks_percent": 88,
+      "marks_exam": "part1"
+    }
+  },
+  "ur-side-result": {
+    "kind": "question",
+    "asks_about": "result_date",
+    "confidence": "high",
+    "facts": {}
+  },
+  "ur-side-free": {
+    "kind": "question",
+    "asks_about": "ufuqly",
+    "confidence": "high",
+    "facts": {}
   }
 }

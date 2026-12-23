@@ -1,20 +1,21 @@
 import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
-import { messages } from "@/messages/en";
+import { getMessages } from "@/messages/server";
 import { Glitch } from "./glitch";
 import { CurrentNavLinks, NavLinks } from "./nav-links";
 import { SiteMenu } from "./site-menu";
 import { Wordmark } from "./wordmark";
 
-const t = messages.nav;
 
 /**
  * The bar at the top of every page: warm off-white, so it stands apart from the landing page's blue and the app's
  * pale sky. Split around the logo on a laptop. Its height is --site-header in globals.css, which the chat window
  * starts under.
  */
-export function SiteHeader({ landing = false }: { landing?: boolean }) {
+export async function SiteHeader({ landing = false }: { landing?: boolean }) {
+  const messages = await getMessages();
+  const t = messages.nav;
   return (
     <header className="site-header">
       {/* not the same id on both: the page left behind stays in the document */}

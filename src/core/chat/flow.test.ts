@@ -1,3 +1,4 @@
+import { messages } from "@/messages/en";
 import { describe, expect, it } from "vitest";
 import type { Facts } from "./facts";
 import { applyChip, nextQuestion, questionView, reAskView, summaryItems, type FlowContext, type ViewContext } from "./flow";
@@ -7,7 +8,7 @@ const boards = [
   { name: "BIEK Karachi", region: "Sindh" },
   { name: "CAIE (Cambridge)", region: "International" },
 ];
-const after = (turns = 1, clockKind: FlowContext["clockKind"] = "estimate"): ViewContext => ({ turns, clockKind, boards, today: "2026-12-22" });
+const after = (turns = 1, clockKind: FlowContext["clockKind"] = "estimate"): ViewContext => ({ turns, clockKind, boards, today: "2026-12-22", messages });
 
 const done: Facts = {
   birthYear: 2008,
@@ -96,7 +97,7 @@ describe("question views", () => {
   });
 
   it("lists only the facts that apply on the summary card", () => {
-    const items = summaryItems({ ...done, isPakistani: false }, after());
+    const items = summaryItems({ ...done, isPakistani: false }, after(), messages);
     expect(items.map((i) => i.fact)).not.toContain("isPakistani");
     expect(items.find((i) => i.fact === "marks")).toEqual({ fact: "marks", label: "Marks", value: "88% in Part I" });
   });
@@ -135,7 +136,7 @@ describe("the Master's path", () => {
     expect(next({ ...start, resultMonth: null })).toBe("cgpa");
     expect(applyChip("cgpa", "dont_know", start, after()).accepted).toEqual({ cgpa: null });
     expect(next({ ...start, resultMonth: null, cgpa: 3.4 })).toBe("countries");
-    expect(summaryItems({ ...start, board: "FBISE", resultMonth: null, cgpa: 3.4 }, after()).map((i) => `${i.label}: ${i.value}`)).toEqual([
+    expect(summaryItems({ ...start, board: "FBISE", resultMonth: null, cgpa: 3.4 }, after(), messages).map((i) => `${i.label}: ${i.value}`)).toEqual([
       "Born: born in 2004",
       "Year: Finishing or finished my bachelor's",
       "Degree finishes: degree finished",

@@ -5,13 +5,10 @@ import { ArrowLeft, ArrowRight, ArrowUpRight } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Wordmark } from "@/components/site/wordmark";
-import { messages } from "@/messages/en";
+import { useMessages } from "@/messages/client/context";
 import { CardPicture } from "./card-picture";
 import { away, front as frontOf, pose } from "./wheel";
 
-const t = messages.landing.services;
-const CARDS = t.cards;
-const COUNT = CARDS.length;
 /** Moving further than this is a drag, not a click. */
 const SLOP = 6;
 
@@ -23,6 +20,10 @@ const reduced = () => window.matchMedia("(prefers-reduced-motion: reduce)").matc
  * the cards stay in place and fade from one to the next.
  */
 export function Services() {
+  const messages = useMessages();
+  const t = messages.landing.services;
+  const CARDS = t.cards;
+  const COUNT = CARDS.length;
   const stage = useRef<HTMLDivElement>(null);
   const label = useRef<HTMLSpanElement>(null);
   const cards = useRef<(HTMLLIElement | null)[]>([]);
@@ -43,7 +44,7 @@ export function Services() {
       card.style.visibility = (still ? far < 1 : p.shown) ? "visible" : "hidden";
     });
     setFront(frontOf(wheel.current.at, COUNT));
-  }, []);
+  }, [COUNT]);
 
   const turnTo = useCallback(
     (to: number) => {

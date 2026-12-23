@@ -1,3 +1,4 @@
+import { messages } from "@/messages/en";
 import { describe, expect, it } from "vitest";
 import { applyFacts, asksCitizenship, checkFacts, describeFact, normalizeGrade, requiredBasis, validResultMonth, type Facts, type RawFacts } from "./facts";
 
@@ -107,12 +108,12 @@ describe("storing facts", () => {
       budget: "none",
       english: null,
     };
-    expect(describeFact("stage", facts)).toBe("A2 year");
-    expect(describeFact("marks", facts)).toBe("grades A* A B (about 83.33%)");
-    expect(describeFact("countries", facts)).toBe("United Kingdom and Türkiye");
-    expect(describeFact("budget", facts)).toBe("Nothing, I need full funding");
-    expect(describeFact("english", facts)).toBe("no English test yet");
-    expect(describeFact("sat", facts)).toBeNull();
-    expect(describeFact("marks", { marks: { basis: "part1", pct: 88, grades: null, unknown: false } })).toBe("88% in Part I");
+    expect(describeFact("stage", facts, messages)).toBe("A2 year");
+    expect(describeFact("marks", facts, messages)).toBe("grades A* A B (about 83.33%)");
+    expect(describeFact("countries", facts, messages)).toBe("United Kingdom and Türkiye");
+    expect(describeFact("budget", facts, messages)).toBe("Nothing, I need full funding");
+    expect(describeFact("english", facts, messages)).toBe("no English test yet");
+    expect(describeFact("sat", facts, messages)).toBeNull();
+    expect(describeFact("marks", { marks: { basis: "part1", pct: 88, grades: null, unknown: false } }, messages)).toBe("88% in Part I");
   });
 });

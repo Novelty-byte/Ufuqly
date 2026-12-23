@@ -1,4 +1,5 @@
 // The one chat store of this browser tab, wired to the server routes.
+import { browserLanguage } from "@/messages/client/context";
 import { createChatStore, type TurnResult } from "./session";
 
 /** Longer than the server's own limits (8 s and 6 s), so it only ends a turn that is truly stuck. */
@@ -16,12 +17,13 @@ async function post<T>(url: string, body: unknown): Promise<T> {
 }
 
 export const chatStore = createChatStore({
-  sendTurn: (body) => post<TurnResult>("/api/chat/turn", body),
+  language: browserLanguage,
+  sendTurn: (body) => post<TurnResult>("/api/chat/turn", { ...body, lang: browserLanguage().lang }),
   savePlan: async (facts) => {
     // Loaded only now, so opening the page doesn't wait for the Supabase client.
     const { ensureSession } = await import("@/lib/supabase/browser");
     await ensureSession();
-    await post("/api/ingest-profile", { facts });
+    await post("/api/ingest-profile", { facts, lang: browserLanguage().lang });
     return (await post<{ id: string }>("/api/build-plan", {})).id;
   },
   storage: () => {

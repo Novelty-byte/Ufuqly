@@ -7,10 +7,9 @@ import { OfficialLink } from "@/components/plan/plan-card";
 import { STEPS } from "@/core/check/limits";
 import type { Report, Step, StepId } from "@/core/check/report";
 import type { Verdict } from "@/core/check/verdict";
-import { messages } from "@/messages/en";
+import { useMessages } from "@/messages/client/context";
 import type { Progress } from "./check-form";
 
-const t = messages.check;
 
 const LOOK: Record<Verdict, { icon: LucideIcon; colour: string }> = {
   scam: { icon: OctagonAlert, colour: "text-destructive" },
@@ -21,6 +20,8 @@ const LOOK: Record<Verdict, { icon: LucideIcon; colour: string }> = {
 };
 
 export function CheckResult({ progress }: { progress: Progress }) {
+  const messages = useMessages();
+  const t = messages.check;
   const { reading, read, steps, report, explanation } = progress;
   return (
     <div className="mt-8">
@@ -44,6 +45,8 @@ export function CheckResult({ progress }: { progress: Progress }) {
 }
 
 function VerdictCard({ report, explanation, reading }: { report: Report | null; explanation: string | null; reading: boolean }) {
+  const messages = useMessages();
+  const t = messages.check;
   if (!report) {
     return (
       <div role="status" className="flex items-center gap-3 rounded-card border bg-card p-5">
@@ -77,6 +80,8 @@ function VerdictCard({ report, explanation, reading }: { report: Report | null; 
 
 /** Extra 5. The button's icon changes for a moment, and the words are shown when the browser won't copy. */
 function CopyWarning({ text }: { text: string }) {
+  const messages = useMessages();
+  const t = messages.check;
   const [state, setState] = useState<"idle" | "copied" | "failed">("idle");
   async function copy() {
     try {
@@ -118,6 +123,8 @@ const STEP_LOOK: Record<Step["state"], { icon: LucideIcon; colour: string }> = {
 };
 
 function StepRow({ id, step }: { id: StepId; step: Step | undefined }) {
+  const messages = useMessages();
+  const t = messages.check;
   const { icon: Icon, colour } = step ? STEP_LOOK[step.state] : { icon: LoaderCircle, colour: "animate-spin text-link" };
   return (
     <li data-step={id} data-state={step?.state ?? "waiting"} className="flex gap-3">

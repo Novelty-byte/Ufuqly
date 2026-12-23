@@ -2,7 +2,7 @@
 // plan doc's module table). The modules are code's checklist of facts still needed, not screens: the
 // student can answer anything at any time, and code always picks the next question, so the flow can't
 // break or wander.
-import { messages } from "@/messages/en";
+import type { Messages } from "@/messages/en";
 import { yearOf } from "../dates";
 import { isALevelBoard, type ResultClockKind } from "../result-clock";
 import { STUDENT_GROUPS, type IsoDate } from "../types";
@@ -28,9 +28,7 @@ import {
   type Refusal,
 } from "./facts";
 import { formatShortMonth } from "./format";
-import { INTRO_QUESTION, PLAN_QUESTION } from "./intro";
-
-const t = messages.chat;
+import { introQuestion, planQuestion } from "./intro";
 
 export const MODULES = [
   { id: "about_you", questions: ["intro", "birthYear", "citizenship"] },
@@ -141,7 +139,7 @@ const AT_UNIVERSITY = "at_university";
 export type Chip = { value: string; label: string; group?: string };
 export type QuestionView = { id: QuestionId; text: string; chips: Chip[]; multi: boolean; max?: number };
 export type BoardOption = { name: string; region: string };
-export type ViewContext = FlowContext & { boards: readonly BoardOption[]; today: IsoDate };
+export type ViewContext = FlowContext & { boards: readonly BoardOption[]; today: IsoDate; messages: Messages };
 
 function months(today: IsoDate): string[] {
   const start = yearOf(today) * 12 + Number(today.slice(5, 7)) - 1;
@@ -151,7 +149,7 @@ function months(today: IsoDate): string[] {
   });
 }
 
-function marksText(facts: Facts): string {
+function marksText(facts: Facts, t: Messages["chat"]): string {
   const basis = requiredBasis(facts);
   if (basis === "grades") {
     return facts.stage === "class_11" ? t.questions.marks.gradesClass11 : facts.stage === "class_12" ? t.questions.marks.gradesClass12 : t.questions.marks.gradesFinished;
@@ -164,12 +162,13 @@ function marksText(facts: Facts): string {
 export function questionView(q: QuestionId, facts: Facts, ctx: ViewContext): QuestionView {
   const aLevel = isALevelBoard(facts.board ?? null);
   const masters = facts.stage === "bachelors";
+  const t = ctx.messages.chat;
   const view = (text: string, chips: Chip[], extra: Partial<QuestionView> = {}): QuestionView => ({ id: q, text, chips, multi: false, ...extra });
   switch (q) {
     case "intro":
-      return INTRO_QUESTION;
+      return introQuestion(ctx.messages);
     case "plan":
-      return PLAN_QUESTION;
+      return planQuestion(ctx.messages);
     case "birthYear": {
       const y = yearOf(ctx.today);
       const years = [19, 18, 17, 16, 15].map((age) => String(y - age));
@@ -198,7 +197,7 @@ export function questionView(q: QuestionId, facts: Facts, ctx: ViewContext): Que
     case "cgpa":
       return view(t.questions.cgpa, [{ value: "dont_know", label: t.chips.dontKnow }]);
     case "marks":
-      return view(marksText(facts), [{ value: "dont_know", label: t.chips.dontKnow }]);
+      return view(marksText(facts, t), [{ value: "dont_know", label: t.chips.dontKnow }]);
     case "countries":
       return view(
         t.questions.countries,
@@ -221,12 +220,13 @@ export function questionView(q: QuestionId, facts: Facts, ctx: ViewContext): Que
     case "summary":
       return view(t.questions.summary, [
         { value: "looks_right", label: t.chips.looksRight },
-        ...summaryItems(facts, ctx).map((item) => ({ value: `fix:${item.fact}`, label: `${item.label}: ${item.value}` })),
+        ...summaryItems(facts, ctx, ctx.messages).map((item) => ({ value: `fix:${item.fact}`, label: `${item.label}: ${item.value}` })),
       ]);
   }
 }
 
-export function reasonText(r: Refusal): string {
+export function reasonText(r: Refusal, m: Messages): string {
+  const t = m.chat;
   switch (r.reason) {
     case "marks_over_100":
       return t.reasons.marksOver100;
@@ -254,7 +254,8 @@ export function reasonText(r: Refusal): string {
 /** A refused value is asked again with its reason: "Marks are out of 100. Did you mean 74%?" */
 export function reAskView(refusal: Refusal, facts: Facts, ctx: ViewContext): QuestionView {
   const base = questionView(QUESTION_FOR[refusal.fact], facts, ctx);
-  const reason = reasonText(refusal);
+  const reason = reasonText(refusal, ctx.messages);
+  const t = ctx.messages.chat;
   if (refusal.reason === "marks_over_100" && refusal.suggestion !== undefined) {
     const s = refusal.suggestion;
     return { ...base, text: `${reason} ${t.questions.suggestMarks(s)}`, chips: [{ value: `pct:${s}`, label: `${s}%` }, ...base.chips] };
@@ -266,10 +267,11 @@ export function reAskView(refusal: Refusal, facts: Facts, ctx: ViewContext): Que
 export type SummaryItem = { fact: FactId; label: string; value: string };
 
 /** The summary card: every known fact that applies, each one a chip the student can tap to fix. */
-export function summaryItems(facts: Facts, ctx: FlowContext): SummaryItem[] {
+export function summaryItems(facts: Facts, ctx: FlowContext, m: Messages): SummaryItem[] {
+  const t = m.chat;
   return FACT_IDS.flatMap((fact) => {
     if (!needed(QUESTION_FOR[fact], facts, ctx)) return [];
-    const value = describeFact(fact, facts);
+    const value = describeFact(fact, facts, m);
     return value === null ? [] : [{ fact, label: fact === "resultMonth" && facts.stage === "bachelors" ? t.summaryLabels.degreeMonth : t.summaryLabels[fact], value }];
   });
 }

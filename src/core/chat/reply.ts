@@ -1,14 +1,12 @@
 // What call 2 is given (UFUQLY_BUILD_NOTES.md section 5, step 4), and the template replies used when
 // call 2 is slow, fails, or its reply fails the check.
-import { messages } from "@/messages/en";
+import type { Messages } from "@/messages/en";
 import { daysBetween } from "../dates";
 import { uploadDate } from "../lanes";
 import type { ResultClock } from "../result-clock";
 import { COVERAGE_ITEMS, type IsoDate } from "../types";
 import { formatDate, formatMonth } from "./format";
 import type { ChatRecord } from "./records";
-
-const t = messages.chat;
 
 export const TURN_KINDS = ["answer", "correction", "question", "off_topic", "unclear"] as const;
 export type TurnKind = (typeof TURN_KINDS)[number];
@@ -34,24 +32,25 @@ export type ReplyContext = {
 };
 
 /** `degree`: in a Master's applicant's words. */
-export function ruleText(rule: string, degree = false): string {
-  const words = degree ? messages.plan.degree.rules : t.rules;
+export function ruleText(rule: string, m: Messages, degree = false): string {
+  const t = m.chat;
+  const words = degree ? m.plan.degree.rules : t.rules;
   const upload = uploadDate(rule);
   if (upload) return words.uploadBy(formatDate(upload));
   return rule === "part1_ok" || rule === "provisional_ok" || rule === "final_required" ? words[rule] : t.record.notStated;
 }
 
-function deadlineText(deadline: IsoDate | null, today: IsoDate): string {
+function deadlineText(deadline: IsoDate | null, today: IsoDate, t: Messages["chat"]): string {
   if (!deadline) return t.record.notPublished;
   const days = daysBetween(today, deadline);
   const status = days < 0 ? t.record.closed : days === 0 ? t.record.closesToday : t.record.daysLeft(days);
   return `${formatDate(deadline)} (${status})`;
 }
 
-const stated = (v: string | number | null) => (v === null || v === "" ? t.record.notStated : String(v));
-
 /** A record as call 2 sees it: dates written out, rules in words, no internal codes. */
-export function formatRecord(r: ChatRecord, today: IsoDate): FormattedRecord {
+export function formatRecord(r: ChatRecord, today: IsoDate, m: Messages): FormattedRecord {
+  const t = m.chat;
+  const stated = (v: string | number | null) => (v === null || v === "" ? t.record.notStated : String(v));
   if (r.kind === "scholarship") {
     const coverage = COVERAGE_ITEMS.flatMap((item) => {
       const v = r.coverage[item];
@@ -64,8 +63,8 @@ export function formatRecord(r: ChatRecord, today: IsoDate): FormattedRecord {
       provider: r.provider,
       country: r.country,
       level: t.record.level[r.level],
-      deadline: r.deadlineVaries ? t.record.deadlineVaries : deadlineText(r.deadline, today),
-      result_rule: ruleText(r.resultRule),
+      deadline: r.deadlineVaries ? t.record.deadlineVaries : deadlineText(r.deadline, today, t),
+      result_rule: ruleText(r.resultRule, m),
       coverage: coverage.length ? coverage.join("; ") : t.record.notStated,
       minimum_marks: r.minPct === null ? t.record.notStated : `${r.minPct}%`,
       maximum_age: stated(r.ageMax),
@@ -88,7 +87,7 @@ export function formatRecord(r: ChatRecord, today: IsoDate): FormattedRecord {
     classes: stated(r.classes),
     maximum_age: stated(r.maxAge),
     opens: r.openDate ? formatDate(r.openDate) : t.record.notStated,
-    deadline: deadlineText(r.deadline, today),
+    deadline: deadlineText(r.deadline, today, t),
     contest_dates: stated(r.contestDates),
     entry_fee: stated(r.entryFee),
     leads_to: stated(r.leadsTo),
@@ -97,8 +96,9 @@ export function formatRecord(r: ChatRecord, today: IsoDate): FormattedRecord {
 }
 
 /** The Result Clock in sentences, for call 2 and the template reply. Empty when there is no clock. */
-export function clockLines(clock: ResultClock | null): string[] {
+export function clockLines(clock: ResultClock | null, m: Messages): string[] {
   if (!clock) return [];
+  const t = m.chat;
   const lines: string[] = [];
   if (clock.kind === "estimate" && clock.target) {
     const date = formatDate(clock.target.resultDate);
@@ -133,7 +133,8 @@ export type TemplateInput = {
 };
 
 /** The reply code writes itself. The next question is added after it, as always. */
-export function templateReply(input: TemplateInput): string {
+export function templateReply(input: TemplateInput, m: Messages): string {
+  const t = m.chat;
   const parts: string[] = [];
   if (input.changed.length) parts.push(t.templates.correction(t.list(input.changed.map((c) => c.now))));
   if (input.understood.length) parts.push(t.templates.answer(t.list(input.understood)));

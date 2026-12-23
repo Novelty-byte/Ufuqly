@@ -1,13 +1,12 @@
 // Email reminders 30, 7 and 1 days before each deadline in the plan. The deadlines are the calendar's
 // (./ics.ts), so `deadline_varies` records, Next cycle records and passed deadlines never get one.
-import { messages } from "@/messages/en";
+import type { Messages } from "@/messages/en";
+import { HTML_LANG, type Lang } from "../messages/lang";
 import { formatDate } from "./chat/format";
 import { addDays, daysBetween } from "./dates";
 import { ALERT_DAYS, calendarEvents } from "./ics";
 import { groupByLane, whileYouWait, withRecords, type PlanCompetition, type PlanProfile, type PlanRecord, type SavedEstimate, type SavedItem } from "./plan";
 import type { IsoDate } from "./types";
-
-const t = messages.email;
 
 export type Deadline = { kind: "scholarship" | "competition"; id: string; date: IsoDate; title: string; url: string | null };
 /** A row of `reminders`. */
@@ -20,11 +19,12 @@ export function planDeadlines(
   competitions: readonly PlanCompetition[],
   profile: Pick<PlanProfile, "stage" | "birth_year" | "fields">,
   today: IsoDate,
+  messages: Messages,
 ): Deadline[] {
   const placed = Object.values(groupByLane(withRecords(plan.items, plan.records), { ...plan.estimate.lanes, today })).flat();
   const events = calendarEvents({
     today,
-    labels: { ...messages.calendar, ...t.titles },
+    labels: { ...messages.calendar, ...messages.email.titles },
     result: null,
     scholarships: placed.map(({ item, lane }) => ({ ...item.record, placement: lane.placement, uploadBy: lane.uploadBy })),
     competitions: whileYouWait(competitions, profile, today),
@@ -55,14 +55,15 @@ export const dueDeadlines = (deadlines: readonly Deadline[], rows: readonly Remi
 const escapeHtml = (text: string) => text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
 /** One email for everything due today. The days left are counted now, so a late reminder is still right. */
-export function reminderEmail(due: readonly Deadline[], today: IsoDate, links: { plan: string; stop: string }): { subject: string; html: string } {
+export function reminderEmail(due: readonly Deadline[], today: IsoDate, links: { plan: string; stop: string }, messages: Messages, lang: Lang = "en"): { subject: string; html: string } {
+  const t = messages.email;
   const left = (d: Deadline) => t.daysLeft(daysBetween(today, d.date));
   const subject = due.length === 1 ? t.subjectOne(left(due[0]), due[0].title) : t.subjectMany(due.length, left(due[0]).toLowerCase());
   const link = (href: string, text: string) => `<a href="${escapeHtml(href)}" style="color:#1d6f96">${escapeHtml(text)}</a>`;
   const items = due.map(
     (d) => `<li style="margin:0 0 16px"><strong>${escapeHtml(d.title)}</strong><br>${escapeHtml(t.when(formatDate(d.date), left(d)))}${d.url ? `<br>${link(d.url, t.official)}` : ""}</li>`,
   );
-  const html = `<!doctype html><html lang="en"><body style="margin:0;padding:24px;background:#f4f6fa;color:#121a33;font:16px/1.6 Arial,sans-serif">
+  const html = `<!doctype html><html lang="${HTML_LANG[lang]}"><body style="margin:0;padding:24px;background:#f4f6fa;color:#121a33;font:16px/1.6 Arial,sans-serif">
 <div style="max-width:560px;margin:0 auto;padding:24px;background:#ffffff;border-radius:20px">
 <p style="margin:0 0 8px;color:#1d6f96"><strong>${messages.site.name}</strong></p>
 <h1 style="margin:0 0 16px;font-size:22px;line-height:1.3">${escapeHtml(t.heading(due.length))}</h1>

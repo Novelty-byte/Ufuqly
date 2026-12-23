@@ -1,3 +1,4 @@
+import { messages } from "@/messages/en";
 import { describe, expect, it } from "vitest";
 import type { LaneContext } from "./lanes";
 import type { PlanCompetition, PlanRecord, SavedEstimate } from "./plan";
@@ -35,7 +36,7 @@ const plan = (records: PlanRecord[]) => ({
   estimate: { clock: {} as SavedEstimate["clock"], lanes },
   records,
 });
-const deadlinesOf = (records: PlanRecord[], competitions: PlanCompetition[] = [], today = TODAY) => planDeadlines(plan(records), competitions, profile, today);
+const deadlinesOf = (records: PlanRecord[], competitions: PlanCompetition[] = [], today = TODAY) => planDeadlines(plan(records), competitions, profile, today, messages);
 const daysFor = (deadlines: Deadline[], today = TODAY) => reminderChanges([], deadlines, today).add.map((r) => `${r.item_id} ${r.send_on}`);
 
 describe("which deadlines get reminders", () => {
@@ -101,25 +102,25 @@ describe("the email", () => {
     dueDeadlines(deadlinesOf(records, [], today), records.flatMap((r) => sendOn.map((send_on) => ({ item_kind: "scholarship" as const, item_id: r.id, send_on }))));
 
   it("names the deadline, its date, the days left and the official page", () => {
-    const { subject, html } = reminderEmail(due([rec("a")], "2027-02-22", ["2027-02-22"]), "2027-02-22", links);
+    const { subject, html } = reminderEmail(due([rec("a")], "2027-02-22", ["2027-02-22"]), "2027-02-22", links, messages);
     expect(subject).toBe("7 days left: Fixture a");
     for (const part of ["Fixture a", "1 March 2027. 7 days left.", "https://a.example.org/", links.plan, "Stop these emails", "stop=x.y&#38;z"]) expect(html).toContain(part);
   });
 
   it("puts everything due on one day in one email, soonest first", () => {
     const records = [rec("b", { deadline: "2027-03-01" }), rec("a", { deadline: "2027-02-23" })];
-    const { subject } = reminderEmail(due(records, "2027-02-22", ["2027-02-22"]), "2027-02-22", links);
+    const { subject } = reminderEmail(due(records, "2027-02-22", ["2027-02-22"]), "2027-02-22", links, messages);
     expect(subject).toBe("2 deadlines in your plan, the first with 1 day left");
   });
 
   it("a late reminder says the days really left, once for a deadline with two rows", () => {
     const late = due([rec("a")], "2027-03-01", ["2027-02-22", "2027-02-28"]);
     expect(late).toHaveLength(1);
-    expect(reminderEmail(late, "2027-03-01", links).subject).toBe("Closes today: Fixture a");
+    expect(reminderEmail(late, "2027-03-01", links, messages).subject).toBe("Closes today: Fixture a");
   });
 
   it("escapes names, so a record can't add markup", () => {
-    const { html } = reminderEmail(due([rec("a", { name: '<img src=x onerror="1">' })], "2027-02-22", ["2027-02-22"]), "2027-02-22", links);
+    const { html } = reminderEmail(due([rec("a", { name: '<img src=x onerror="1">' })], "2027-02-22", ["2027-02-22"]), "2027-02-22", links, messages);
     expect(html).not.toContain("<img");
   });
 });

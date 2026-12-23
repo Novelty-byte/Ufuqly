@@ -1,13 +1,11 @@
 import { usd, type CollegeCost, type Gap } from "@/core/gradbuddy";
-import { messages } from "@/messages/en";
-
-const t = messages.us;
+import type { Messages } from "@/messages/en";
 
 /** The largest bar's amount. The campus-job view keeps the first view's scale, so its bars get shorter. */
 export const gapScale = (gap: Gap | null): number => (!gap ? 1 : gap.kind === "years" ? Math.max(...gap.years.map((y) => y.amount), 1) : Math.max(gap.need, gap.budget, 1));
 
 /** The gap in one number, then as bars: a year each, or the budget against what the loans need. */
-export function GapFigure({ cost, scale = gapScale(cost.gap) }: { cost: CollegeCost; scale?: number }) {
+export function GapFigure({ cost, t, scale = gapScale(cost.gap) }: { cost: CollegeCost; t: Messages["us"]; scale?: number }) {
   const { gap } = cost;
   if (!gap) return null;
   const years = gap.kind === "years";
@@ -35,7 +33,7 @@ export function GapFigure({ cost, scale = gapScale(cost.gap) }: { cost: CollegeC
 }
 
 /** GradBuddy's own words about the plan, always shown with it. They can suggest a private loan, so ours follow. */
-export function GapWords({ cost }: { cost: CollegeCost }) {
+export function GapWords({ cost, t }: { cost: CollegeCost; t: Messages["us"] }) {
   return (
     <>
       <p className="font-medium">{cost.title}</p>
