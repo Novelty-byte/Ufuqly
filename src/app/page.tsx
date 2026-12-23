@@ -1,13 +1,38 @@
+import type { Metadata } from "next";
 import { ChatWindow } from "@/components/chat/chat-window";
-import { HoldingPage } from "@/components/holding-page";
+import { Close } from "@/components/landing/close";
+import { Dates } from "@/components/landing/dates";
+import { Hero } from "@/components/landing/hero";
+import { Intro } from "@/components/landing/intro";
+import { LandingMotion } from "@/components/landing/landing-motion";
+import { Pitch } from "@/components/landing/pitch";
+import { Services } from "@/components/landing/services";
+import { SiteHeader } from "@/components/site/site-header";
 import { messages } from "@/messages/en";
+import "@/components/landing/landing.css";
 
-// Holding page until the landing page is built in phase 8. It hosts the chat launcher.
+const t = messages.landing;
+
+export const metadata: Metadata = {
+  title: t.title,
+  description: t.description,
+  openGraph: { title: t.title, description: t.description, siteName: messages.site.name, type: "website" },
+};
+
 export default function Home() {
   return (
     <>
-      <HoldingPage title={messages.site.name} text={messages.site.description} />
+      <Intro />
+      <SiteHeader dark />
+      <main id="page">
+        <Hero />
+        <Dates />
+        <Pitch />
+        <Services />
+      </main>
+      <Close />
       <ChatWindow />
+      <LandingMotion />
     </>
   );
 }

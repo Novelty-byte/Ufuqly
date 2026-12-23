@@ -1,0 +1,66 @@
+"use client";
+
+import { useEffect } from "react";
+
+/**
+ * Smooth scrolling (Lenis, on this page only) and the two moments that follow the scroll: the columns rise, and the
+ * horizon opens over the pitch. Loaded after the page works, and never with reduced motion: then everything is
+ * already in its final place (landing.css).
+ */
+export function LandingMotion() {
+  useEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    let stop: (() => void) | undefined;
+    let gone = false;
+    (async () => {
+      const [{ default: Lenis }, { default: gsap }, { ScrollTrigger }] = await Promise.all([import("lenis"), import("gsap"), import("gsap/ScrollTrigger")]);
+      if (gone) return;
+      gsap.registerPlugin(ScrollTrigger);
+      const lenis = new Lenis({ autoRaf: false, anchors: true, stopInertiaOnNavigate: true });
+      lenis.on("scroll", ScrollTrigger.update);
+      const tick = (time: number) => lenis.raf(time * 1000);
+      gsap.ticker.add(tick);
+      gsap.ticker.lagSmoothing(0);
+
+      const scenes = gsap.context(() => {
+        gsap.from(".column-bar", {
+          scaleY: 0.04,
+          duration: 1.1,
+          ease: "expo.out",
+          stagger: 0.09,
+          scrollTrigger: { trigger: ".columns", start: "top 78%", once: true },
+        });
+        gsap.from(".column-date, .column-name", { opacity: 0, y: 10, duration: 0.5, ease: "power2.out", stagger: 0.045, delay: 0.35, scrollTrigger: { trigger: ".columns", start: "top 78%", once: true } });
+
+        const open = { by: 0 };
+        const day = document.querySelector<HTMLElement>(".pitch-day");
+        const draw = () => {
+          const side = 50 * (1 - open.by);
+          if (day) day.style.clipPath = open.by >= 1 ? "none" : `inset(calc(${side}% - 1px) ${Math.max(0, 14 * (1 - open.by * 3))}% round ${28 * (1 - open.by)}px)`;
+        };
+        draw();
+        gsap
+          .timeline({ scrollTrigger: { trigger: ".pitch", start: "top top", end: "bottom bottom", scrub: 0.4 } })
+          .to({}, { duration: 0.12 })
+          .to(open, { by: 1, duration: 0.6, ease: "power2.inOut", onUpdate: draw }, 0.12)
+          .to(".pitch-night > p", { yPercent: -60, opacity: 0, duration: 0.3, ease: "none" }, 0.14)
+          .from(".pitch-day .land-wrap", { y: 40, duration: 0.6, ease: "power2.out" }, 0.12)
+          .from(".pitch-sun", { yPercent: 70, duration: 0.35, ease: "power2.out" }, 0.42)
+          .to({}, { duration: 0.2 });
+      });
+
+      stop = () => {
+        scenes.revert();
+        document.querySelector<HTMLElement>(".pitch-day")?.style.removeProperty("clip-path");
+        gsap.ticker.remove(tick);
+        gsap.ticker.lagSmoothing(500, 33);
+        lenis.destroy();
+      };
+    })();
+    return () => {
+      gone = true;
+      stop?.();
+    };
+  }, []);
+  return null;
+}
