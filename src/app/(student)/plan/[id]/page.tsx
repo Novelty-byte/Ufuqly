@@ -48,7 +48,10 @@ async function Plan({ params }: Pick<PageProps<"/plan/[id]">, "params">) {
       return (
         <>
           <PlanView today={today} clock={plan.estimate.clock} ctx={{ ...plan.estimate.lanes, today }} items={items} wait={whileYouWait(competitions, profile, today)} shareUrl={shareUrl} reminderEmail={reminders?.email ?? null} />
-          <ChatWindow planFacts={toFacts(profile)} />
+          {/* its own boundary, so the plan and the chat start up one after the other */}
+          <Suspense>
+            <ChatWindow planFacts={toFacts(profile)} />
+          </Suspense>
         </>
       );
     }

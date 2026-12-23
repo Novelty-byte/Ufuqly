@@ -17,6 +17,11 @@ export function LandingMotion() {
     let gone = false;
     (async () => {
       const [{ default: Lenis }, { default: gsap }] = await Promise.all([import("lenis"), import("gsap")]);
+      // landing.css leaves the parts below the screen out at first: lay them out one by one, then measure them
+      for (const part of document.querySelectorAll<HTMLElement>(".dates, .pitch, .services, .close")) {
+        await quiet();
+        part.style.contentVisibility = "visible";
+      }
       await quiet();
       const { ScrollTrigger } = await import("gsap/ScrollTrigger");
       await quiet();
@@ -40,6 +45,8 @@ export function LandingMotion() {
       await quiet();
       if (gone) return;
       scenes.add(() => {
+        // already on the screen, because this started late: they stay as they are
+        if ((document.querySelector(".columns")?.getBoundingClientRect().top ?? 0) < window.innerHeight * 0.78) return;
         gsap.from(".column-bar", {
           scaleY: 0.04,
           duration: 1.1,
@@ -61,8 +68,7 @@ export function LandingMotion() {
           const short = Math.max(0, 1 - open.by * 3);
           if (day) day.style.clipPath = open.by >= 1 ? "none" : `inset(${side} calc(${14 * short}% + var(--chat-room) * ${short}) ${side} ${14 * short}% round ${28 * (1 - open.by)}px)`;
         };
-        draw();
-        gsap
+        const opening = gsap
           .timeline({ scrollTrigger: { trigger: ".pitch", start: "top top", end: "bottom bottom", scrub: 0.4 } })
           .to({}, { duration: 0.12 })
           .to(open, { by: 1, duration: 0.6, ease: "power2.inOut", onUpdate: draw }, 0.12)
@@ -70,6 +76,12 @@ export function LandingMotion() {
           .from(".pitch-day .land-wrap", { y: 40, duration: 0.6, ease: "power2.out" }, 0.12)
           .from(".pitch-sun", { yPercent: 70, duration: 0.35, ease: "power2.out" }, 0.42)
           .to({}, { duration: 0.2 });
+        // it starts from where the visitor already is, not from the closed line
+        const place = opening.scrollTrigger;
+        place?.refresh();
+        place?.getTween()?.progress(1);
+        opening.progress(place?.progress ?? 0);
+        draw();
       });
     })();
     return () => {

@@ -15,7 +15,8 @@ const linkClass = "inline-flex min-h-11 items-center rounded-full px-3.5 text-sm
 export function SiteHeader({ dark = false }: { dark?: boolean }) {
   return (
     <header className={cn("site-header", dark && "dark")}>
-      <a href="#page" className="skip-link">
+      {/* not the same id on both: the page left behind stays in the document */}
+      <a href={dark ? "#landing" : "#page"} className="skip-link">
         {t.skip}
       </a>
       <div className="site-bar">

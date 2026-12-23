@@ -26,7 +26,7 @@ export default function Home() {
     <>
       <Intro />
       <SiteHeader dark />
-      <main id="page">
+      <main id="landing">
         <Hero />
         <Dates />
         <Pitch />

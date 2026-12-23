@@ -5,7 +5,7 @@ import gsap from "gsap";
 import { useRef } from "react";
 import { cn } from "cn";
 import { clockLines } from "@/core/chat/reply";
-import { formatDate } from "@/core/chat/format";
+import { formatDate, formatShortMonth } from "@/core/chat/format";
 import { addDays, daysBetween, monthOf, yearOf } from "@/core/dates";
 import { WHAT_IF_DAYS } from "@/core/lanes";
 import type { ResultClock } from "@/core/result-clock";
@@ -89,7 +89,6 @@ function HorizonLine({ today, result, label, papers, deadlines }: { today: IsoDa
     const index = yearOf(today) * 12 + monthOf(today) - 1 + i;
     if (index % every === 0) quarters.push(`${Math.floor(index / 12)}-${String((index % 12) + 1).padStart(2, "0")}-01`);
   }
-  const month = new Intl.DateTimeFormat("en-GB", { month: "short", ...(every === 6 ? { year: "numeric" } : {}), timeZone: "UTC" });
 
   return (
     <div aria-hidden className="clock-line">
@@ -115,7 +114,7 @@ function HorizonLine({ today, result, label, papers, deadlines }: { today: IsoDa
         .filter((q) => at(q) > 16 && at(q) < 94)
         .map((q) => (
           <span key={q} className="clock-tick -translate-x-1/2" style={{ left: `${at(q)}%` }}>
-            {month.format(new Date(`${q}T00:00:00Z`))}
+            {every === 6 ? formatShortMonth(q) : formatShortMonth(q).split(" ")[0]}
           </span>
         ))}
     </div>

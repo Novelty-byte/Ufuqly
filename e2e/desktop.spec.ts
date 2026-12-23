@@ -1,5 +1,6 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { fakeTurns, launcher, phase, textBox } from "./chat";
+import { messages } from "../src/messages/en";
 
 /** Records every phase and clip the window goes through from now on. */
 async function recordMorph(page: Page) {
@@ -137,4 +138,24 @@ test("with reduced motion it opens and closes without the morph", async ({ page 
   const seen = await morph(page);
   expect(seen.map((s) => s.phase)).toEqual(["open", "closed"]);
   expect(seen.every((s) => s.clip === "")).toBe(true);
+});
+
+// Next keeps the last few pages in the document, hidden, so their styles must not reach the page on the screen.
+test("from the landing page, the start page makes room for its open chat; the page after it takes that room back", async ({ page }) => {
+  await page.goto("/");
+  const header = page.locator(".site-header:visible");
+  const room = () => page.evaluate(() => Math.round(parseFloat(getComputedStyle(document.body).paddingRight)));
+  await header.getByRole("link", { name: messages.nav.start }).click();
+  await expect(page).toHaveURL(/\/start$/);
+  await expect(page.locator(".chat-shell:visible")).toHaveAttribute("data-phase", "open");
+  await expect.poll(room).toBe(480);
+
+  await header.getByRole("link", { name: messages.nav.compete }).click();
+  await expect(page.getByRole("heading", { level: 1, name: messages.compete.title })).toBeVisible();
+  await expect.poll(room).toBe(0);
+
+  // the skip link leads to the page on the screen, not to the hidden landing page
+  await page.locator(".skip-link:visible").focus();
+  await page.keyboard.press("Enter");
+  expect(await page.evaluate(() => (document.querySelector(":target") as HTMLElement | null)?.checkVisibility())).toBe(true);
 });

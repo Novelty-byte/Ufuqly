@@ -26,6 +26,9 @@ export function addDays(date: IsoDate, days: number): IsoDate {
   return fromUtcMs(toUtcMs(date) + days * DAY_MS);
 }
 
+/** Sorts ISO dates, earliest first. (`localeCompare` loads the browser's sorting rules, which is slow on a phone.) */
+export const byDate = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
+
 /** Whole days from `from` to `to` (negative when `to` is earlier). */
 export function daysBetween(from: IsoDate, to: IsoDate): number {
   return Math.round((toUtcMs(to) - toUtcMs(from)) / DAY_MS);

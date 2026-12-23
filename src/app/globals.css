@@ -231,6 +231,16 @@
   a {
     text-underline-offset: 0.2em;
   }
+  /* what the browser draws itself, in our colours */
+  html {
+    scrollbar-color: #8fb4c8 var(--background);
+  }
+  ::selection {
+    background: rgb(56 163 209 / 32%);
+  }
+  :is(input, textarea) {
+    caret-color: var(--link);
+  }
 }
 
 /* ---------- Header and menu (src/components/site) ----------
@@ -650,7 +660,8 @@ html {
     padding-right: var(--chat-room);
     transition: --chat-room var(--motion-slow) var(--ease-out-soft);
   }
-  body:has(.chat-shell:is([data-phase="opening"], [data-phase="open"])) {
+  /* Next keeps the last few pages in the document with `display: none`: a chat left open on one takes no room */
+  body:has(.chat-shell:is([data-phase="opening"], [data-phase="open"]):not([style*="display: none"] *)) {
     --chat-room: max(100vw / 3, 22.5rem);
   }
 }
@@ -688,6 +699,7 @@ html {
   /* off-white must not show beside the launcher while it widens */
   .chat-shell[data-phase="closed"] > section {
     visibility: hidden;
+    content-visibility: hidden; /* nor is it laid out before it is needed */
   }
   .chat-shell[data-phase="open"] {
     box-shadow:

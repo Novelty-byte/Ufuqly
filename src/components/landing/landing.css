@@ -7,8 +7,9 @@
   --intro: 0s; /* how long the hero waits for the intro */
 }
 
-/* the open chat: the page's colours run on behind it, and only what stands on them moves aside */
-body:has(.hero) {
+/* the open chat: the page's colours run on behind it, and only what stands on them moves aside. Next keeps this page
+   in the document with `display: none` after the visitor has left it, and then the rule must not count. */
+body:has(> main:not([style*="display: none"]) > .hero) {
   padding-right: 0;
 }
 .hero,
@@ -17,6 +18,14 @@ body:has(.hero) {
 .services,
 .close {
   padding-right: var(--chat-room);
+}
+/* below the first screen nothing is laid out until it's near, or until LandingMotion gets to it */
+.dates,
+.pitch,
+.services,
+.close {
+  content-visibility: auto;
+  contain-intrinsic-height: auto 100svh;
 }
 
 .land-wrap {
@@ -185,7 +194,7 @@ html[data-intro] .wordmark-bottom {
     will-change: translate;
     transition: translate var(--motion-slow) var(--ease-out-soft);
   }
-  body:has(.chat-shell:is([data-phase="opening"], [data-phase="open"])) .hero-sky {
+  body:has(.chat-shell:is([data-phase="opening"], [data-phase="open"]):not([style*="display: none"] *)) .hero-sky {
     translate: calc(max(100vw / 3, 22.5rem) / -2);
   }
 }

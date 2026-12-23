@@ -5,7 +5,7 @@ import { laneContext, placeRecord, type LaneContext, type LaneResult, type Place
 import { matchScholarships, type MatchProfile, type MatchRecord, type ScoreParts } from "./matcher";
 import { fieldFit, parseTests, testStatus, type FieldKey, type StudentTests, type TestRequirement, type TestStatus } from "./requirements";
 import { isALevelBoard, resultClock, type ResultClock } from "./result-clock";
-import { yearOf } from "./dates";
+import { byDate, yearOf } from "./dates";
 import type { BoardResultRow, Confidence, IsoDate, MarksBasis, Stage, StudentGroup } from "./types";
 
 /** The `profiles` columns a plan is built from. */
@@ -100,7 +100,7 @@ export function groupByLane<T extends SavedItem & { record: PlanRecord }>(items:
   }
   const byScore = (a: Placed<T>, b: Placed<T>) => b.item.score - a.item.score || a.item.record.name.localeCompare(b.item.record.name);
   const elsewhere = (p: Placed<T>) => Number(p.item.parts.country.fit === "other");
-  const byDeadline = (a: Placed<T>, b: Placed<T>) => elsewhere(a) - elsewhere(b) || (a.item.record.deadline ?? "").localeCompare(b.item.record.deadline ?? "") || byScore(a, b);
+  const byDeadline = (a: Placed<T>, b: Placed<T>) => elsewhere(a) - elsewhere(b) || byDate(a.item.record.deadline ?? "", b.item.record.deadline ?? "") || byScore(a, b);
   groups.now.sort(byDeadline);
   groups.after.sort(byDeadline);
   groups.next.sort(byScore);
@@ -173,7 +173,7 @@ export function whileYouWait(all: readonly PlanCompetition[], profile: Pick<Plan
   const rank = (c: PlanCompetition) => [fieldFit(c.subject, profile.fields) === "match" ? 0 : 1, "SABC".indexOf(c.tier)];
   return all
     .filter((c) => c.deadline >= today && canEnter(c, profile))
-    .sort((a, b) => rank(a)[0] - rank(b)[0] || rank(a)[1] - rank(b)[1] || a.deadline.localeCompare(b.deadline))
+    .sort((a, b) => rank(a)[0] - rank(b)[0] || rank(a)[1] - rank(b)[1] || byDate(a.deadline, b.deadline))
     .slice(0, WAIT_PER_CARD * WAIT_CARDS);
 }
 

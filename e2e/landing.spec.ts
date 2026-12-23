@@ -130,3 +130,32 @@ test("without WebGL the still sun stays, and the page works", async ({ page }) =
   await expect(page.locator(".sun img")).toHaveCSS("opacity", "1");
   expect(errors).toEqual([]);
 });
+
+// On a slow phone the scroll scenes can be ready long after the page: what is already being read must stay put.
+for (const [part, look] of <[string, () => string | number][]>[
+  [".columns", () => Math.round(document.querySelector(".column-bar")!.getBoundingClientRect().height)],
+  [".pitch-day", () => (document.querySelector(".pitch-day") as HTMLElement).style.clipPath || "none"],
+]) {
+  test(`scenes that start late leave ${part} as it is on the screen`, async ({ page }) => {
+    await page.addInitScript(() => {
+      sessionStorage.setItem("ufuqly-intro", "1");
+      const waiting: IdleRequestCallback[] = [];
+      let late = false;
+      window.requestIdleCallback = (run) => (late ? setTimeout(run, 0) : waiting.push(run)) as unknown as number;
+      Object.assign(window, { startScenes: () => ((late = true), waiting.splice(0).forEach((run) => setTimeout(run, 0))) });
+    });
+    await page.goto("/");
+    // the columns in the middle of the screen; the pitch scrolled to its end, where the day is fully open
+    await page.locator(part).evaluate((el) => {
+      const pitch = el.closest(".pitch");
+      if (pitch) window.scrollTo({ top: pitch.getBoundingClientRect().bottom + scrollY - innerHeight - 4, behavior: "instant" });
+      else el.scrollIntoView({ block: "center", behavior: "instant" });
+    });
+    await page.waitForTimeout(300);
+    const before = await page.evaluate(look);
+    await page.evaluate(() => (window as unknown as { startScenes(): void }).startScenes());
+    const seen = new Set<string | number>();
+    for (const until = Date.now() + 2500; Date.now() < until; ) seen.add(await page.evaluate(look));
+    expect([...seen]).toEqual([before]);
+  });
+}
