@@ -105,30 +105,50 @@ test("dragging brings up the next card without opening its link; a click opens i
   await expect(page).toHaveURL(/\/check$/);
 });
 
-test("with reduced motion: no intro, the still sun, everything in place, and the cards crossfade", async ({ page }) => {
+test("with reduced motion: no intro, everything in place, and the cards crossfade", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
   expect(await page.evaluate(() => "intro" in document.documentElement.dataset)).toBe(false);
   await expect(page.getByRole("heading", { name: t.pitch.title })).toBeVisible();
   await expect(page.locator(".pitch-day")).toHaveCSS("clip-path", "none");
-  await page.waitForTimeout(1500);
-  await expect(page.locator(".sun[data-live]")).toHaveCount(0);
   await page.getByRole("button", { name: t.services.next }).click();
   await isFront(page, "check");
   await expect(front(page)).toHaveCSS("transform", "none");
 });
 
-test("without WebGL the still sun stays, and the page works", async ({ page }) => {
-  const errors: string[] = [];
-  page.on("pageerror", (e) => errors.push(e.message));
-  await page.addInitScript(() => {
-    HTMLCanvasElement.prototype.getContext = () => null;
-  });
+test("the hero has its photo, the right one for the screen", async ({ page, isMobile }) => {
   await page.goto("/");
-  await page.waitForTimeout(2500);
-  await expect(page.locator(".sun[data-live]")).toHaveCount(0);
-  await expect(page.locator(".sun img")).toHaveCSS("opacity", "1");
-  expect(errors).toEqual([]);
+  const photo = page.locator(".hero-photo");
+  await expect.poll(() => photo.evaluate((el: HTMLImageElement) => el.naturalWidth)).toBeGreaterThan(0);
+  expect(await photo.evaluate((el: HTMLImageElement) => el.currentSrc)).toContain(isMobile ? "hero-phone" : "hero-wide");
+  expect((await photo.boundingBox())?.width).toBeGreaterThanOrEqual(page.viewportSize()?.width ?? 0);
+});
+
+test("the glass objects move, answer the mouse or a tap, and rest with reduced motion", async ({ page, isMobile }) => {
+  const glass = page.locator('[data-move="sweep"] img');
+  const running = () => glass.evaluate((el) => el.getAnimations().map((a) => a.id || (a as CSSAnimation).animationName));
+  const touch = async () => {
+    const box = await page.locator('[data-move="sweep"]').boundingBox();
+    if (!box) throw new Error("no object");
+    const [x, y] = [Math.min(box.x + box.width / 2, 384), box.y + box.height / 2];
+    if (isMobile) await page.touchscreen.tap(x, y);
+    else {
+      await page.mouse.move(720, 850);
+      await page.mouse.move(box.x + box.width / 2, y, { steps: 4 });
+    }
+  };
+  await page.goto("/check");
+  await expect.poll(running).toEqual(["move-sweep"]);
+  await page.waitForTimeout(1200); // it has arrived
+  await expect(async () => {
+    await touch();
+    expect(await running()).toContain("play");
+  }).toPass();
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.reload();
+  await page.waitForTimeout(1200);
+  await touch();
+  expect(await running()).toEqual([]);
 });
 
 // On a slow phone the scroll scenes can be ready long after the page: what is already being read must stay put.

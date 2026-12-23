@@ -36,7 +36,7 @@ export function Close() {
             </ul>
           </nav>
           <p>
-            {t.promise} {t.sources}
+            {t.promise} {t.sources} {t.photos}
           </p>
         </div>
       </div>

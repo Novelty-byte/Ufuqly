@@ -1,7 +1,8 @@
 "use client";
 
-import { ArrowUp, LoaderCircle, RotateCcw, X } from "lucide-react";
+import { ArrowUp, LoaderCircle, Maximize2, RotateCcw, X } from "lucide-react";
 import Image from "next/image";
+import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState, useSyncExternalStore, type KeyboardEvent, type RefObject } from "react";
 import { cn } from "cn";
@@ -44,8 +45,8 @@ function StarArc() {
   );
 }
 
-/** The inside of the chat window: the log, the chips and the text box. */
-export function ChatPanel({ inputRef, onClose }: { inputRef: RefObject<HTMLTextAreaElement | null>; onClose: () => void }) {
+/** The inside of the chat: the log, the chips and the text box. The full chat page has no `onClose`. */
+export function ChatPanel({ inputRef, onClose }: { inputRef: RefObject<HTMLTextAreaElement | null>; onClose?: () => void }) {
   const router = useRouter();
   const pathname = usePathname();
   const session = useSyncExternalStore(chatStore.subscribe, chatStore.get, () => NEW_SESSION);
@@ -80,7 +81,7 @@ export function ChatPanel({ inputRef, onClose }: { inputRef: RefObject<HTMLTextA
     if (pathname !== `/plan/${id}`) return router.push(`/plan/${id}`);
     // The plan on this page was built again: show it.
     router.refresh();
-    onClose();
+    onClose?.();
   }
   function send(input: TurnInput, shown: string) {
     if (busy) return;
@@ -103,12 +104,22 @@ export function ChatPanel({ inputRef, onClose }: { inputRef: RefObject<HTMLTextA
 
   return (
     <>
-      <header data-rise className="flex shrink-0 items-center gap-3 py-2 pr-2 pl-5">
-        <Image src="/favicon.svg" alt="" width={28} height={28} unoptimized className="rounded-lg ring-1 ring-foreground/25" />
-        <h2 className="grow text-body">{messages.site.name}</h2>
-        <button type="button" onClick={onClose} aria-label={t.close} className="grid size-11 cursor-pointer place-items-center rounded-full transition-colors duration-(--motion-fast) hover:bg-foreground/10 active:scale-95">
-          <X aria-hidden className="size-5" />
-        </button>
+      <header data-rise className="chat-head">
+        <Image src="/favicon.svg" alt="" width={36} height={36} unoptimized className="rounded-[0.625rem]" />
+        <div className="grow leading-tight">
+          <h2 className="text-body">{messages.site.name}</h2>
+          <p className="text-label text-muted-foreground">{t.role}</p>
+        </div>
+        {onClose && (
+          <>
+            <Link href="/start" aria-label={t.full} title={t.full} className="chat-tool">
+              <Maximize2 aria-hidden className="size-4.5" />
+            </Link>
+            <button type="button" onClick={onClose} aria-label={t.close} className="chat-tool">
+              <X aria-hidden className="size-5" />
+            </button>
+          </>
+        )}
       </header>
 
       <div ref={logRef} data-rise data-lenis-prevent role="log" aria-label={t.launcher} className="chat-log relative flex min-h-0 grow flex-col gap-5 overflow-y-auto overscroll-contain px-5 pt-5 pb-5 *:shrink-0 *:first:mt-auto">
@@ -121,7 +132,7 @@ export function ChatPanel({ inputRef, onClose }: { inputRef: RefObject<HTMLTextA
               </p>
             </div>
           ) : (
-            <div key={i} data-item className="chat-item space-y-3">
+            <div key={i} data-item className="chat-item chat-reply space-y-3">
               {item.reply && <p className="wrap-anywhere text-foreground/90">{item.reply}</p>}
               {item.records.map((record) => (
                 <RecordCard key={record.id} record={record} />
@@ -159,7 +170,7 @@ export function ChatPanel({ inputRef, onClose }: { inputRef: RefObject<HTMLTextA
         <div data-lenis-prevent data-question={question.id} className="max-h-[32dvh] overflow-y-auto overscroll-contain px-4 pt-1">
           <Chips key={`${replies}-${question.id}`} question={question} disabled={busy} onAnswer={answer} />
         </div>
-        <div className="flex items-end gap-2 p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+        <div className="chat-compose flex items-end gap-2 p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
           <textarea
             ref={inputRef}
             value={text}

@@ -1,41 +1,38 @@
+import Image from "next/image";
 import Link from "next/link";
-import { cn } from "cn";
+import { Suspense } from "react";
 import { messages } from "@/messages/en";
 import { Glitch } from "./glitch";
+import { CurrentNavLinks, NavLinks } from "./nav-links";
 import { SiteMenu } from "./site-menu";
 import { Wordmark } from "./wordmark";
 
 const t = messages.nav;
-const linkClass = "inline-flex min-h-11 items-center rounded-full px-3.5 text-small font-medium transition-colors duration-(--motion-fast) hover:bg-foreground/8";
 
 /**
- * The bar at the top of every student page: a floating rounded nav, split around the logo on a laptop.
- * Its height is --site-header in globals.css, which the chat window starts under.
+ * The bar at the top of every page: warm off-white, so it stands apart from the landing page's blue and the app's
+ * pale sky. Split around the logo on a laptop. Its height is --site-header in globals.css, which the chat window
+ * starts under.
  */
-export function SiteHeader({ dark = false }: { dark?: boolean }) {
+export function SiteHeader({ landing = false }: { landing?: boolean }) {
   return (
-    <header className={cn("site-header", dark && "dark")}>
+    <header className="site-header">
       {/* not the same id on both: the page left behind stays in the document */}
-      <a href={dark ? "#landing" : "#page"} className="skip-link">
+      <a href={landing ? "#landing" : "#page"} className="skip-link">
         {t.skip}
       </a>
       <div className="site-bar">
         <nav aria-label={t.main} className="hidden items-center lg:flex">
-          <Link href="/plan" className={linkClass}>
-            <Glitch>{t.plan}</Glitch>
-          </Link>
-          <Link href="/compete" className={linkClass}>
-            <Glitch>{t.compete}</Glitch>
-          </Link>
-          <Link href="/check" className={linkClass}>
-            <Glitch>{t.check}</Glitch>
-          </Link>
+          <Suspense fallback={<NavLinks />}>
+            <CurrentNavLinks />
+          </Suspense>
         </nav>
         <Link href="/" aria-label={t.home} className="site-logo">
           <Wordmark className="h-7 w-auto" />
         </Link>
         <div className="flex items-center justify-end gap-1.5">
-          <Link href="/start" className="hidden min-h-10 items-center rounded-full bg-primary px-4 text-small font-medium text-primary-foreground transition-colors duration-(--motion-fast) hover:bg-primary/85 sm:inline-flex">
+          <Link href="/start" className="site-cta">
+            <Image src="/favicon.svg" alt="" width={24} height={24} unoptimized />
             <Glitch>{t.start}</Glitch>
           </Link>
           <SiteMenu />

@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { fakeTurns, launcher, phase, textBox } from "./chat";
+import { chatPage, fakeTurns, launcher, phase, textBox } from "./chat";
 import { messages } from "../src/messages/en";
 
 /** Records every phase and clip the window goes through from now on. */
@@ -95,7 +95,9 @@ test("Esc closes it, and the conversation is kept", async ({ page }) => {
 });
 
 test("the open chat starts under the page's header, and a narrower window opens it over the page as before", async ({ page }) => {
-  await page.goto("/start");
+  await page.goto("/");
+  await launcher(page).click();
+  await expect(shell(page)).toHaveAttribute("data-phase", "open");
   await page.addStyleTag({ content: ":root { --site-header: 72px }" });
   await expect.poll(async () => (await shell(page).boundingBox())?.y).toBe(92);
   expect((await shell(page).boundingBox())?.height).toBe(900 - 72 - 40);
@@ -141,14 +143,23 @@ test("with reduced motion it opens and closes without the morph", async ({ page 
 });
 
 // Next keeps the last few pages in the document, hidden, so their styles must not reach the page on the screen.
-test("from the landing page, the start page makes room for its open chat; the page after it takes that room back", async ({ page }) => {
+test("the full chat page has the whole width and carries the conversation on; the open chat left behind takes no room", async ({ page }) => {
+  await fakeTurns(page, {});
   await page.goto("/");
   const header = page.locator(".site-header:visible");
-  const room = () => page.evaluate(() => Math.round(parseFloat(getComputedStyle(document.body).paddingRight)));
-  await header.getByRole("link", { name: messages.nav.start }).click();
-  await expect(page).toHaveURL(/\/start$/);
-  await expect(page.locator(".chat-shell:visible")).toHaveAttribute("data-phase", "open");
+  const room = () => page.evaluate(() => Math.round(parseFloat(getComputedStyle(document.body).getPropertyValue("--chat-room"))));
+  await launcher(page).click();
+  await textBox(page).fill("I am in class 12");
+  await page.keyboard.press("Enter");
+  await expect(page.getByText("What year were you born?")).toBeVisible();
   await expect.poll(room).toBe(480);
+  await page.getByRole("link", { name: messages.chat.window.full }).click();
+  await expect(page).toHaveURL(/\/start$/);
+  await expect(chatPage(page).getByText("I am in class 12")).toBeVisible();
+  await expect(chatPage(page).getByRole("textbox")).toBeFocused();
+  await expect.poll(room).toBe(0);
+  expect(await place(chatPage(page))).toEqual([496, 76, 792, 804]);
+  await expect(header.getByRole("link", { name: messages.nav.start })).toBeHidden(); // it leads here
 
   await header.getByRole("link", { name: messages.nav.compete }).click();
   await expect(page.getByRole("heading", { level: 1, name: messages.compete.title })).toBeVisible();

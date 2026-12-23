@@ -1,6 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { expect, test } from "@playwright/test";
-import { chips, fakeTurns, launcher, panel, textBox } from "./chat";
+import { chatPage, chips, fakeTurns, launcher, panel, textBox } from "./chat";
 
 process.loadEnvFile(".env.local");
 
@@ -77,23 +77,33 @@ test("a plan address that isn't the student's own shows nothing", async ({ page 
   await expect(page.getByRole("heading", { name: "This plan isn't on this device" })).toBeVisible();
 });
 
-test("/start opens the chat already expanded", async ({ page }) => {
+test("/start is the chat on the whole screen under the header, and everything in it is big enough to tap", async ({ page }) => {
   await page.goto("/start");
-  await expect(page.locator("[data-phase]")).toHaveAttribute("data-phase", "open");
-  await expect(textBox(page)).toBeFocused();
+  expect(await chatPage(page).boundingBox()).toEqual({ x: 0, y: 64, width: 390, height: 844 - 64 });
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Plan with Ufuqly");
+  await expect(launcher(page)).toHaveCount(0);
+  await expect(textBox(page)).not.toBeFocused(); // the keyboard would cover the first question
+  expect(await page.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.scrollHeight])).toEqual([390, 844]);
+  for (const target of await chatPage(page).locator("button, textarea").all()) {
+    expect((await target.boundingBox())?.height, await target.innerText()).toBeGreaterThanOrEqual(44);
+  }
+  await expect(page.getByRole("log")).toHaveAttribute("data-lenis-prevent", "true");
 });
 
-test("the panel fits the phone, and everything in it is big enough to tap", async ({ page }) => {
-  await page.goto("/start");
+test("the panel fits the phone, everything in it is big enough to tap, and it leads to the full chat page", async ({ page }) => {
+  await page.goto("/");
+  await launcher(page).tap();
+  await expect(page.locator("[data-phase]")).toHaveAttribute("data-phase", "open");
   const box = await page.locator("[data-phase]").boundingBox();
   expect(box?.width).toBe(374); // 8px each side
   expect(box?.height).toBeGreaterThan(844 * 0.85);
   expect((box?.y ?? 0) + (box?.height ?? 0)).toBeLessThanOrEqual(844);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
-  for (const target of await panel(page).locator("button, textarea").all()) {
+  for (const target of await panel(page).locator("a, button, textarea").all()) {
     expect((await target.boundingBox())?.height, await target.innerText()).toBeGreaterThanOrEqual(44);
   }
-  await expect(page.getByRole("log")).toHaveAttribute("data-lenis-prevent", "true");
+  await panel(page).getByRole("link", { name: "Open the full chat page" }).tap();
+  await expect(chatPage(page)).toBeVisible();
 });
 
 test("shows the app's own card for a record, with its official link", async ({ page }) => {

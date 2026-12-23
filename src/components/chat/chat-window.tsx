@@ -2,7 +2,8 @@
 
 import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
-import { ArrowUp, MessageCircleMore } from "lucide-react";
+import { ArrowUp } from "lucide-react";
+import Image from "next/image";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import type { Facts } from "@/core/chat/facts";
@@ -68,8 +69,8 @@ function buildMorph(shell: HTMLElement, launcher: HTMLElement | null, width: num
  * rest. Under a mouse the launcher widens into a message bar, and narrows again when the mouse leaves
  * (globals.css). Only a click, a tap or the keyboard opens the chat, and only the close button or Esc closes it.
  */
-export function ChatWindow({ defaultOpen = false, planFacts }: { defaultOpen?: boolean; /** On the plan page: the saved profile, so the chat can change it. */ planFacts?: Facts }) {
-  const [phase, setPhase] = useState<Phase>(defaultOpen ? "open" : "closed");
+export function ChatWindow({ planFacts }: { /** On the plan page: the saved profile, so the chat can change it. */ planFacts?: Facts }) {
+  const [phase, setPhase] = useState<Phase>("closed");
   const isOpen = phase === "opening" || phase === "open";
   const panelId = useId();
   const shell = useRef<HTMLDivElement>(null);
@@ -146,8 +147,11 @@ export function ChatWindow({ defaultOpen = false, planFacts }: { defaultOpen?: b
           className="chat-launcher dark absolute inset-x-0 bottom-0 mx-auto cursor-pointer font-medium text-foreground"
         >
           <span className="chat-label flex items-center gap-2.5">
-            <MessageCircleMore aria-hidden className="chat-icon size-6 text-horizon" />
-            {t.launcher}
+            <Image src="/favicon.svg" alt="" width={36} height={36} unoptimized className="rounded-[0.625rem]" />
+            <span className="text-left leading-tight">
+              <span className="block">{t.launcher}</span>
+              <span className="block text-[0.75rem] font-normal text-foreground/80">{t.launcherHint}</span>
+            </span>
           </span>
           <span aria-hidden className="chat-bar flex items-center">
             <span className="grow text-left font-normal text-foreground/85">{t.placeholder}</span>

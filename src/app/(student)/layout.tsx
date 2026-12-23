@@ -1,6 +1,6 @@
 import { SiteHeader } from "@/components/site/site-header";
 
-/** Every student page but the landing page, which has the header in its dark version. */
+/** Every student page but the landing page. */
 export default function StudentLayout({ children }: LayoutProps<"/">) {
   return (
     <>

@@ -130,7 +130,7 @@ consumer app). Reference sites are for ideas only: no code, copy, pictures or si
   "ufuq = horizon" picture.
 - Part 2, section 8 (clip-path reveal) → the preloader exit opens along the horizon
   (`clip-path: inset(50% 0 50% 0)` → `inset(0)`), and one scroll moment on the landing page.
-- Part 3 checklist → mobile first, real DOM text, reduced motion, no WebGL outside the landing hero (section 7).
+- Part 3 checklist → mobile first, real DOM text, reduced motion, no WebGL (section 7).
 - Part 2, section 9 (cylinder carousel) on `/compete`: **not used.** The design skill forbids
   carousels, and a list filtered by class and tier is faster to scan on a phone (Hick's law).
 
@@ -162,15 +162,24 @@ holds content: the page is in the DOM underneath and the loader is `aria-hidden`
 - **Design skill checks:** Ufuqly needs server routes, so it can't be a static export. The skill's
   checks and gate run against the production server instead: `npm run build && npx next start`,
   then `gate.mjs --start http://localhost:3000/` (the user chose this on 22 Dec).
-- **The landing page's glass sun (settled 22 Dec, built 23 Dec):** WebGL in the landing hero only, in a glass
-  look. The user allowed Three.js for it, but it is plain WebGL (`sun-scene.ts`), because one glass
-  object doesn't need a whole 3D library. The hero's text and the chat never wait for it, and a phone without WebGL,
-  or with reduced motion, keeps the still picture (`sun.webp`).
+- **The hero's photos (the user's choice, 23 Dec):** real photos only: a plane over the clouds on about 60% of the hero,
+  going over into a traveller with a bag on the other 40%. Both are from Unsplash, which allows use and changes without a
+  credit; the footer names them anyway: the plane by Jacek Dylag (`aowQU0JdHBg`), the traveller by Nathaniel Sison
+  (`tUC51WMD7Dk`). They have one grade: less colour, one dusk blue, shadows lifted to navy. They are blended into one
+  small picture for laptops (`hero-wide.webp`, 28 KB) and one for phones (`hero-phone.webp`, 14 KB), so nothing
+  is blended in the browser. The horizon stands in front of them, and the words have a dark shade behind them.
+- **Less gloss (the user's choice, 23 Dec):** the WebGL glass sun is gone; the sun is a flat pale disc. The horizon,
+  the columns and the result marker have no glow, and the landing page's light blue is softer (`#A9D7E8`).
 - **Chat window (the user's choice, 23 Dec):** off-white (`#FBFAF6`) with white cards and chips, in
   `.chat-shell`. The student's bubbles are horizon blue with navy text (6.0:1); horizon blue used as text is the
   darker `#1D6F96`. Above the chips an arc of night sky separates them from the conversation: navy to horizon
   blue, with a blue glow and stars that twinkle for about 5 s after each reply (`.star-arc`). Ufuqly's replies
-  are plain text with the question in full ink. The launcher stays blue, to stand out on the page.
+  are plain text with the question in full ink. The launcher stays blue, to stand out on the page. It
+  has Ufuqly's mark, "Chat with Ufuqly" and what it is for; the panel's header has the mark and a button
+  that opens the full chat page.
+- **Full chat page (the user's choice, 23 Dec):** `/start` is the chat as a page (`chat-full.tsx`), the same conversation as
+  in the window. On a phone it is the whole screen under the header; on a laptop the page's title and three steps
+  stand beside it. "Your plan" leads here until the student has a plan.
 - **Chat on a laptop or larger (the user's choice, 23 Dec):** the launcher stays in the bottom middle
   on every screen. From 64rem a click makes it glide into the right third of the screen as it grows, and the page
   moves into the other two thirds, so the chat covers nothing.
@@ -190,19 +199,22 @@ holds content: the page is in the DOM underneath and the loader is `aria-hidden`
   and side by side from 64rem. Each card says its own rule in words. In the first two lanes the countries
   the student chose come first, then the soonest deadline. A lane shows 4 cards, then "Show all"; cards
   that the what-if moved come first in their new lane.
-- **Landing page (23 Dec):** intro once per session, horizon hero with the typed headline and the glass sun, result
+- **Landing page (23 Dec):** intro once per session, horizon hero with the typed headline over the photos, result
   dates as rising columns, the clip-path opening from night to day with the plan's three lanes, the five service
   cards, and a last horizon. Lenis runs on this page only. The sea's edge is one radial gradient shared by the hero
   and the last section, so the line never crosses the wordmark. When the chat opens on a laptop, each section
   makes room for it by padding itself, so its colour carries on behind the chat.
-- **Loading (23 Dec):** Lenis, GSAP, the sun and the scroll scenes start one at a time when the browser is idle.
+- **Loading (23 Dec):** Lenis, GSAP and the scroll scenes start one at a time when the browser is idle.
   Landing sections below the screen and the closed chat use `content-visibility`, so they aren't laid out before
   they're needed. Dates are written in plain code and sorted with `byDate`, because `Intl` and
   `localeCompare` are slow the first time on a phone.
 - **Student pages (the user's choice, 23 Dec):** a pale blue off-white ground, never plain white, with glass objects
   that fit the page's service (`src/components/site/scene.tsx`). The objects are decoration: hidden from screen
-  readers, behind the text, and still after one fade-in.
-- **Header (the user's choice, 23 Dec):** links to every student page, never to `/admin`. Under a mouse or keyboard
+  readers and behind the text. Each has a slow movement of its own (the atom turns, the plane glides, the magnifier
+  searches, the bell rings), leans a little after the mouse, and plays a quick one under the mouse or a tap
+  (`scene-motion.tsx`). With reduced motion they are still.
+- **Header (the user's choice, 23 Dec):** the same warm off-white bar (`#FBFAF6`) on every page, so it stands apart from
+  the landing page's blue. The page you are on has the horizon under its link. Links to every student page, never to `/admin`. Under a mouse or keyboard
   focus a link's text glitches for a moment, then reads normally again (`glitch.tsx`). The copies are hidden from
   screen readers, and reduced motion turns it off.
 - **Pages kept in the document (23 Dec):** Next keeps the last few pages in the document with `display: none`. A rule

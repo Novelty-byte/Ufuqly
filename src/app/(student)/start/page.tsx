@@ -1,18 +1,29 @@
 import type { Metadata } from "next";
-import { ChatWindow } from "@/components/chat/chat-window";
-import { HoldingPage } from "@/components/holding-page";
+import { ChatFull } from "@/components/chat/chat-full";
 import { Scene } from "@/components/site/scene";
 import { messages } from "@/messages/en";
 
-export const metadata: Metadata = { title: `${messages.start.title} | ${messages.site.name}` };
+const t = messages.start;
 
-/** The same page as the landing page, with the chat already open. */
+export const metadata: Metadata = { title: `${t.title} | ${messages.site.name}` };
+
+/** The full chat page: every "Start planning" button comes here, and so does "Your plan" until there is one. */
 export default function Start() {
   return (
     <>
       <Scene of="start" />
-      <HoldingPage title={messages.site.name} text={messages.site.description} />
-      <ChatWindow defaultOpen />
+      <main className="chat-page">
+        <div className="chat-aside">
+          <h1 className="text-h1">{t.heading}</h1>
+          <p className="text-lead text-muted-foreground">{t.lead}</p>
+          <ol>
+            {t.steps.map((step) => (
+              <li key={step}>{step}</li>
+            ))}
+          </ol>
+        </div>
+        <ChatFull />
+      </main>
     </>
   );
 }

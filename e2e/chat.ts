@@ -3,6 +3,8 @@ import type { Page, Route } from "@playwright/test";
 
 export const launcher = (page: Page) => page.getByRole("button", { name: "Chat with Ufuqly" });
 export const panel = (page: Page) => page.getByRole("dialog", { name: "Chat with Ufuqly" });
+/** The full chat page (/start). */
+export const chatPage = (page: Page) => page.getByRole("region", { name: "Chat with Ufuqly" });
 export const textBox = (page: Page) => page.getByRole("textbox", { name: "Type your message" });
 export const phase = (page: Page) => page.locator("[data-phase]").getAttribute("data-phase");
 export const chips = (page: Page) => page.locator("[data-question]");

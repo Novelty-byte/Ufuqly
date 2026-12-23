@@ -61,11 +61,15 @@ body:has(> main:not([style*="display: none"]) > .hero) {
   scale: 0.97;
 }
 .land-button-quiet {
-  background: rgb(244 246 250 / 12%);
+  background: rgb(14 21 48 / 55%);
   color: var(--foreground);
 }
 .land-button-quiet:hover {
-  background: rgb(244 246 250 / 20%);
+  background: rgb(14 21 48 / 75%);
+}
+/* softer than the app's dark blue-white, for eyes that stay a while */
+:is(.hero, .dates, .close) {
+  --primary: #a9d7e8;
 }
 
 /* ---------- Intro ---------- */
@@ -101,6 +105,8 @@ html[data-intro] .site-header {
 html[data-intro] .site-bar {
   background: none;
   box-shadow: none;
+  color: #f4f6fa;
+  --horizon: #7fd3f0;
 }
 html[data-intro] .site-bar > :not(.site-logo) {
   animation: land-in 0.3s 1.1s backwards;
@@ -173,24 +179,26 @@ html[data-intro] .wordmark-bottom {
 /* ---------- Hero ---------- */
 .hero {
   --line: 72%; /* where the horizon stands */
-  --sun: clamp(10.5rem, 24vh, 13rem);
+  --sun: 5.5rem;
+  --sun-at: 24%;
   position: relative;
   height: 100svh;
   min-height: 42rem;
   overflow: clip;
-  background: linear-gradient(#0a1027, var(--sky) 34%, #12315a var(--line));
+  background: #46678f; /* the photo's sky, until it is there */
   color: var(--foreground);
 }
 .hero-sky,
 .hero-sky > * {
   position: absolute;
 }
-/* wider than the page by the open chat's width, and moved as one piece, so nothing in it is painted again */
 .hero-sky {
-  inset: 0 calc(max(100vw / 3, 22.5rem) / -2);
+  inset: 0;
 }
+/* on a laptop, wider than the page by the open chat's width, and moved as one piece, so nothing in it is painted again */
 @media (width >= 64rem) {
   .hero-sky {
+    inset: 0 calc(max(100vw / 3, 22.5rem) / -2);
     will-change: translate;
     transition: translate var(--motion-slow) var(--ease-out-soft);
   }
@@ -198,52 +206,49 @@ html[data-intro] .wordmark-bottom {
     translate: calc(max(100vw / 3, 22.5rem) / -2);
   }
 }
-.hero-stars {
-  inset: 0 0 30%;
-  background:
-    radial-gradient(circle at 12% 22%, #fff 0.8px, transparent 1.5px),
-    radial-gradient(circle at 81% 14%, #fff 1px, transparent 1.8px),
-    radial-gradient(circle at 91% 47%, #cfeefb 0.9px, transparent 1.6px),
-    radial-gradient(circle at 6% 61%, #cfeefb 1.1px, transparent 2px),
-    radial-gradient(circle at 23% 78%, #fff 0.8px, transparent 1.5px),
-    radial-gradient(circle at 72% 71%, #fff 0.9px, transparent 1.6px),
-    radial-gradient(circle at 34% 12%, #cfeefb 0.8px, transparent 1.5px),
-    radial-gradient(circle at 62% 88%, #fff 0.7px, transparent 1.4px),
-    radial-gradient(circle at 96% 82%, #fff 0.8px, transparent 1.5px),
-    radial-gradient(circle at 47% 5%, #fff 0.8px, transparent 1.5px);
+.hero-sky > picture {
+  display: contents;
 }
-/* the arc's glow: it brightens once as the sun comes up, then rests */
-.hero-glow {
-  top: var(--line);
-  left: 50%;
-  width: max(130vw, 60rem);
-  height: 34rem;
-  translate: -50% -58%;
-  background: radial-gradient(closest-side, rgb(90 190 235 / 62%), rgb(56 163 209 / 26%) 42%, transparent);
-  animation: hero-glow 3.4s var(--intro) var(--ease-out-soft) backwards;
-}
-.sun {
-  top: var(--line);
-  left: 50%;
-  width: calc(var(--sun) * 1.19); /* the ball fills 84% of its picture */
-  aspect-ratio: 1;
-  margin: calc(var(--sun) * -0.76) 0 0 calc(var(--sun) * -0.595);
-  animation: hero-sun 1.8s var(--intro) var(--ease-out-soft) backwards;
-}
-.sun > * {
+/* the photos: on a phone their horizon stands on the page's, on a laptop they fill the screen */
+.hero-photo {
   position: absolute;
   inset: 0;
   width: 100%;
-  height: 100%;
+  height: calc(var(--line) + 13.4vw);
+  object-fit: cover;
+  object-position: bottom;
+  animation: hero-photo 2.4s var(--intro) var(--ease-out-soft) backwards;
 }
-.sun > canvas {
-  opacity: 0;
+@media (width >= 64rem) {
+  .hero-photo {
+    height: 100%;
+    object-position: 50% 60%;
+  }
 }
-.sun[data-live] > canvas {
-  opacity: 1;
+@media (width >= 64rem) {
+  .hero {
+    --sun-at: 50%;
+  }
+  .hero-photo {
+    height: 100%;
+    object-position: 50% 60%;
+  }
 }
-.sun[data-live] > img {
-  opacity: 0;
+/* the words' ground: dusk from above */
+.hero-shade {
+  inset: 0;
+  background: linear-gradient(rgb(12 19 46 / 58%), rgb(12 19 46 / 40%) 42%, transparent 66%);
+}
+/* a flat, pale sun behind the horizon */
+.hero-sun {
+  top: var(--line);
+  left: var(--sun-at, 50%);
+  width: var(--sun);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: linear-gradient(#f1e3c6, #dcc199);
+  translate: -50% -46%;
+  animation: hero-sun 1.8s var(--intro) var(--ease-out-soft) backwards;
 }
 /* the sea and its lit edge: one gradient in a box the size of the screen (a blurred shadow on a circle this wide is
    slow to paint). --r is the circle's radius, --over the room above it for the glow */
@@ -254,27 +259,15 @@ html[data-intro] .wordmark-bottom {
   background: radial-gradient(
     circle at 50% calc(var(--over) + var(--r)),
     var(--deep) calc(var(--r) * 0.86),
-    #124063 calc(var(--r) - 1px),
-    #cdf0fd var(--r) calc(var(--r) + 1px),
-    rgb(127 211 240 / 62%) calc(var(--r) + 2.5px),
-    rgb(80 180 224 / 38%) calc(var(--r) + 14px),
-    rgb(56 163 209 / 18%) calc(var(--r) + 38px),
-    transparent calc(var(--r) + 5.5rem)
+    #11395a calc(var(--r) - 1px),
+    #a9cfe0 var(--r) calc(var(--r) + 1px),
+    rgb(140 190 214 / 26%) calc(var(--r) + 2.5px),
+    rgb(120 175 205 / 10%) calc(var(--r) + 16px),
+    transparent calc(var(--r) + 2.5rem)
   );
 }
 .hero-sea {
   inset: calc(var(--line) - var(--over)) 0 0;
-}
-/* the sun's light on the water */
-.hero-sea::before {
-  content: "";
-  position: absolute;
-  top: var(--over);
-  left: 50%;
-  width: calc(var(--sun) * 1.7);
-  height: 11rem;
-  translate: -50%;
-  background: radial-gradient(50% 100% at 50% 0, rgb(150 222 247 / 42%), transparent);
 }
 .hero-text {
   position: relative;
@@ -295,7 +288,7 @@ html[data-intro] .wordmark-bottom {
   margin-top: 1.25rem;
   font-size: var(--text-lead);
   line-height: 1.5;
-  color: #c3cbdb;
+  color: #e3e9f2;
   text-wrap: pretty;
 }
 .hero-actions {
@@ -311,14 +304,14 @@ html[data-intro] .wordmark-bottom {
 @media (width >= 40rem) {
   .hero {
     --line: 74%;
-    --sun: clamp(11rem, 30vh, 19rem);
+    --sun: clamp(8rem, 21vh, 12rem);
   }
 }
 /* a short laptop window: smaller words and a lower sun, so it never touches the buttons */
 @media (width >= 40rem) and (height < 46rem) {
   .hero {
     --line: 82%;
-    --sun: clamp(7rem, 24vh, 11rem);
+    --sun: clamp(6rem, 18vh, 9rem);
     min-height: 34rem;
   }
   .hero-title {
@@ -367,7 +360,7 @@ html[data-intro] .wordmark-bottom {
   inset: 62% -0.08em 4%;
   z-index: -1;
   border-radius: 0.08em;
-  background: rgb(56 163 209 / 62%);
+  background: rgb(56 140 180 / 58%);
   transform-origin: left;
   animation: mark-draw 0.5s calc(var(--intro) + 1.6s) var(--ease-out-soft) backwards;
 }
@@ -394,9 +387,9 @@ html[data-intro] .wordmark-bottom {
     transform: scaleX(0);
   }
 }
-@keyframes hero-glow {
+@keyframes hero-photo {
   from {
-    opacity: 0.35;
+    transform: scale(1.05);
   }
 }
 @keyframes hero-sun {
@@ -440,14 +433,12 @@ html[data-intro] .wordmark-bottom {
   inset: 0;
   transform-origin: bottom;
   border-radius: 0.25rem 0.25rem 0 0;
-  background: linear-gradient(rgb(127 211 240 / 26%), rgb(127 211 240 / 5%));
-  box-shadow: 0 -2px 0 #7fd3f0;
+  background: linear-gradient(rgb(140 190 214 / 24%), rgb(140 190 214 / 6%));
+  box-shadow: 0 -2px 0 #8dbfd4;
 }
 .column-key .column-bar {
-  background: linear-gradient(#7fd3f0, rgb(56 163 209 / 38%));
-  box-shadow:
-    0 -2px 0 #e2f7ff,
-    0 -8px 34px rgb(127 211 240 / 60%);
+  background: linear-gradient(#9ccadd, #2f6d8d);
+  box-shadow: 0 -2px 0 #cfe4ee;
 }
 .column-date {
   position: absolute;
@@ -596,9 +587,7 @@ html[data-intro] .wordmark-bottom {
   height: 1.5rem;
   border-radius: 50%;
   background: var(--horizon);
-  box-shadow:
-    0 0 0 4px var(--background),
-    0 0 28px 8px rgb(56 163 209 / 55%);
+  box-shadow: 0 0 0 4px var(--background);
 }
 .pitch-sun > span {
   position: absolute;
@@ -640,7 +629,7 @@ html[data-intro] .wordmark-bottom {
     width: 3rem;
     height: 1.5rem;
     border-radius: 3rem 3rem 0 0;
-    box-shadow: 0 -6px 34px 8px rgb(56 163 209 / 50%);
+    box-shadow: none;
   }
   .pitch-sun > span {
     top: -1.25rem;

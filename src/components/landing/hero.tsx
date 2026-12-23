@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { messages } from "@/messages/en";
-import { GlassSun } from "./glass-sun";
+import phone from "./hero-phone.webp";
+import wide from "./hero-wide.webp";
 
 const t = messages.landing.hero;
 
@@ -27,14 +28,18 @@ function Typed({ text, mark }: { text: string; mark: string }) {
   );
 }
 
-/** Night sky over the horizon (ufuq), with the result as a glass sun coming up. */
+/** A plane over the clouds going over into a traveller with a bag, in one dusk blue, behind the horizon (ufuq).
+ * Two real photos, blended into one small picture for laptops and one for phones (docs/design-notes.md section 7). */
 export function Hero() {
   return (
     <section aria-labelledby="hero-title" className="hero dark">
       <div aria-hidden className="hero-sky">
-        <span className="hero-stars" />
-        <span className="hero-glow" />
-        <GlassSun />
+        <picture>
+          <source media="(width >= 64rem)" srcSet={wide.src} width={wide.width} height={wide.height} />
+          <img src={phone.src} width={phone.width} height={phone.height} alt="" fetchPriority="high" className="hero-photo" />
+        </picture>
+        <span className="hero-shade" />
+        <span className="hero-sun" />
         <span className="hero-sea" />
       </div>
       <div className="hero-text">

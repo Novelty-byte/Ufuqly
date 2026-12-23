@@ -5,7 +5,13 @@ export const messages = {
     name: "Ufuqly",
     description: "Plan funded study around the day your board result comes out.",
   },
-  start: { title: "Start planning" },
+  // The full chat page.
+  start: {
+    title: "Start planning",
+    heading: "Plan with Ufuqly",
+    lead: "Type or tap your answers. Ufuqly builds your plan around the day your board result comes out.",
+    steps: ["Your board, group, class and marks", "Where and what you'd like to study", "What to apply for now, after your result and next cycle"],
+  },
   // The header and its menu, on every student page.
   nav: {
     skip: "Skip to the page",
@@ -73,6 +79,7 @@ export const messages = {
       lead: "Tell Ufuqly your board, group, class and marks. It builds the plan from there.",
       start: "Start planning",
       promise: "Every link goes to the official site. Ufuqly never charges fees or asks for payment.",
+      photos: "Photos by Jacek Dylag and Nathaniel Sison on Unsplash.",
       sources: "US costs come from GradBuddy.",
       footer: "Footer",
     },
@@ -678,6 +685,9 @@ export const messages = {
   chat: {
     window: {
       launcher: "Chat with Ufuqly",
+      launcherHint: "Build your study plan",
+      role: "Your scholarship planner",
+      full: "Open the full chat page",
       close: "Close chat",
       placeholder: "Type your message",
       send: "Send",
