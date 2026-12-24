@@ -87,5 +87,5 @@ npx tsx --env-file=.env.local scripts/pipeline/run.mts --dry-run
 ## AI disclosure
 
 - **Me:** the full ideation, planning, design ideas and collection, the initial setup, the Supabase and Vercel connections and the environment variables were all done by me.
-- **Claude Code:** the full code build of the web app has 10 phases. 3 were done using Claude Opus 5.5 and all the others using Claude Opus 5.6.
+- **Claude Code:** the full code build of the web app has 10 phases. 3 were done using Claude Opus 5.5, 6 using Claude Opus 5.6 and 1 using Claude Sonnet 5.6.
 - The web app uses a Gemini API key.
