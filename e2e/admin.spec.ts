@@ -58,7 +58,8 @@ async function removeRows() {
   await db.from("review_queue").delete().like("match_key", "e2e admin%");
   await db.from("scholarships").delete().like("name", "E2E Admin%");
   await db.from("competitions").delete().like("name", "E2E Admin%");
-  await db.from("board_result_history").delete().eq("board", "E2E Admin Board");
+  await db.from("board_date_finds").delete().eq("label", "E2E Admin Boards");
+  await db.from("board_result_history").delete().in("board", ["E2E Admin Board", "E2E Admin Board 2"]);
   await db.from("admin_log").delete().eq("admin", TEST_ADMIN);
 }
 
@@ -115,21 +116,23 @@ test("every admin action refuses anyone who isn't an admin, even past the proxy"
   test.skip(deployed, "the actions' ids come from the local build");
   const manifest = JSON.parse(readFileSync(".next/server/server-reference-manifest.json", "utf8")) as { node: Record<string, { exportedName?: string; filename?: string }> };
   const ids = Object.entries(manifest.node).filter(([, a]) => a.filename?.replaceAll("\\", "/").endsWith("app/admin/actions.ts") && !["sendLink", "signOut"].includes(a.exportedName ?? ""));
-  expect(ids.map(([, a]) => a.exportedName).sort()).toEqual(["approveItem", "markRecheck", "rejectItem", "saveBoard", "saveRecord", "skipItem", "spotCheck"]);
+  expect(ids.map(([, a]) => a.exportedName).sort()).toEqual(["approveItem", "markRecheck", "rejectItem", "reviewFind", "saveBoard", "saveRecord", "skipItem", "spotCheck"]);
   const target = await insert("scholarships", live("E2E Admin Refused"));
+  const find = await insert("board_date_finds", { label: "E2E Admin Boards", boards: ["E2E Admin Board"], exam: "hssc_part2", year: 2027, result_date: "2027-09-01", quote: "x", source_url: "https://e2e-admin.example.com/news" });
   // The sign-in page is open to all and carries the same actions, so the proxy lets these through.
-  const call = async (id: string, cookies: Cookies) => {
+  const call = async (id: string, cookies: Cookies, row = target) => {
     // As React sends it: the form's fields, then the arguments that point to them.
     const form = new FormData();
-    for (const [k, v] of Object.entries({ kind: "scholarship", id: target, queue: target, result: "mismatch", note: "x", board: "none" })) form.append(`_1_${k}`, v);
+    for (const [k, v] of Object.entries({ kind: "scholarship", id: row, queue: row, result: "mismatch", note: "x", board: "none", approve: "yes" })) form.append(`_1_${k}`, v);
     form.append("0", '[null,"$K1"]');
     const got = await request.post("/admin/login", { multipart: form, headers: { "Next-Action": id, Accept: "text/x-component", Origin: "http://localhost:3100", Cookie: cookies.map((c) => `${c.name}=${c.value}`).join("; ") } });
     return `${got.status()} ${await got.text()}`;
   };
   for (const [id, { exportedName }] of ids) {
-    for (const cookies of [[], student, unlisted]) expect(await call(id, cookies), exportedName).toMatch(/^200 [^]*"error":"refused"/);
+    for (const cookies of [[], student, unlisted]) expect(await call(id, cookies, exportedName === "reviewFind" ? find : target), exportedName).toMatch(/^200 [^]*"error":"refused"/);
   }
   expect((await one("scholarships", target)).needs_recheck).toBe(false);
+  expect((await one("board_date_finds", find)).status).toBe("pending");
   // The same call as an admin gets through, so the refusals above are real ones.
   const recheck = ids.find(([, a]) => a.exportedName === "markRecheck")?.[0] as string;
   await call(recheck, admin);
@@ -283,4 +286,33 @@ test("a board's announced date is saved with its source", async ({ page, context
   await expect(page.getByText("8 September 2027")).toBeVisible();
   expect(await one("board_result_history", id)).toMatchObject({ status: "date_announced", result_date: "2027-09-08", region: "Testland" });
   expect(await logged(id)).toMatchObject([{ action: "edit" }]);
+});
+
+test("a date the weekly search found goes live for every board of its group, and a rejected one doesn't", async ({ page, context }) => {
+  test.skip(deployed);
+  await context.addCookies(admin);
+  const boards = ["E2E Admin Board", "E2E Admin Board 2"];
+  await db.from("board_result_history").delete().in("board", boards);
+  const row = await insert("board_result_history", { board: boards[0], region: "Testland", exam: "hssc_part2", year: 2027, status: "not_announced", exam_end: "2027-06-10" });
+  await insert("board_result_history", { board: boards[1], region: "Testland", exam: "hssc_part2", year: 2026, status: "result_out", result_date: "2026-09-23" });
+  const find = { label: "E2E Admin Boards", boards, exam: "hssc_part2", year: 2027, source_url: "https://e2e-admin.example.com/news" };
+  const right = await insert("board_date_finds", { ...find, result_date: "2027-09-08", quote: "announced on September 8" });
+  const wrong = await insert("board_date_finds", { ...find, result_date: "2027-07-01", quote: "expected on July 1" });
+  const card = (date: string) => page.getByRole("listitem").filter({ hasText: "E2E Admin Boards" }).filter({ hasText: date });
+  await open(page, "/admin/boards");
+  await expect(card("8 September 2027").getByText("announced on September 8")).toBeVisible();
+  await fitsPhone(page);
+  await page.screenshot({ path: "test-results/admin-finds.png" });
+  await card("1 July 2027").getByRole("button", { name: t.boards.rejectFind }).tap();
+  await expect(page.getByRole("status")).toHaveText(t.done.rejected);
+  await expect(card("1 July 2027")).toHaveCount(0);
+  await card("8 September 2027").getByRole("button", { name: t.boards.approveFind(2) }).tap();
+  await expect(page.getByRole("status")).toHaveText(t.done.approved);
+  await expect(card("8 September 2027")).toHaveCount(0);
+  const { data } = await db.from("board_result_history").select("board, region, status, result_date, exam_end").in("board", boards).eq("year", 2027).order("board");
+  const date = { region: "Testland", status: "date_announced", result_date: "2027-09-08" };
+  expect(data).toEqual([{ board: boards[0], ...date, exam_end: "2027-06-10" }, { board: boards[1], ...date, exam_end: null }]);
+  expect(await logged(row)).toMatchObject([{ action: "approve" }]);
+  expect(await one("board_date_finds", right)).toMatchObject({ status: "approved" });
+  expect(await one("board_date_finds", wrong)).toMatchObject({ status: "rejected" });
 });

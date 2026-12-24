@@ -58,6 +58,13 @@ export async function loadBoards(db: SupabaseClient): Promise<BoardRow[]> {
   return rows("board_result_history", await db.from("board_result_history").select("*").order("board").order("year", { ascending: false }).order("exam").order("student_group"));
 }
 
+export type BoardFind = { id: string; label: string; boards: string[]; exam: string; year: number; result_date: string; quote: string; source_url: string };
+
+/** Result dates the weekly search found, waiting for an admin. */
+export async function loadBoardFinds(db: SupabaseClient): Promise<BoardFind[]> {
+  return rows("board_date_finds", await db.from("board_date_finds").select("id, label, boards, exam, year, result_date, quote, source_url").eq("status", "pending").order("label").order("exam", { ascending: false }).order("result_date"));
+}
+
 /** Board pages the pipeline saw change in the last 8 days: it runs weekly, and board dates are entered by hand. */
 export async function loadChangedBoardPages(db: SupabaseClient): Promise<{ id: number; name: string; url: string; last_changed: string }[]> {
   const since = new Date(Date.now() - 8 * 86_400_000).toISOString();

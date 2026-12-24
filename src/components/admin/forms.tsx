@@ -3,7 +3,7 @@
 import { LoaderCircle } from "lucide-react";
 import { startTransition, useActionState, useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { cn } from "cn";
-import { approveItem, markRecheck, rejectItem, saveBoard, saveRecord, sendLink, skipItem, spotCheck, type AdminState } from "@/app/admin/actions";
+import { approveItem, markRecheck, rejectItem, reviewFind, saveBoard, saveRecord, sendLink, skipItem, spotCheck, type AdminState } from "@/app/admin/actions";
 import type { Field, FieldErrors, Kind } from "@/core/admin/record";
 import { formatDate } from "@/core/chat/format";
 import { messages } from "@/messages/en";
@@ -270,6 +270,30 @@ export function BoardForm({ board, id, fields, values }: { board: string; id: nu
 }
 
 // ---------- Spot-check ----------
+
+/** The two answers to a date the weekly search found, each with its own form. */
+export function FindForms({ id, boards }: { id: string; boards: number }) {
+  return (
+    <div className="mt-3 flex flex-wrap items-start gap-2">
+      <FindForm id={id} approve="yes" className={primary}>{t.boards.approveFind(boards)}</FindForm>
+      <FindForm id={id} approve="no" className={quiet}>{t.boards.rejectFind}</FindForm>
+    </div>
+  );
+}
+
+function FindForm({ id, approve, className, children }: { id: string; approve: "yes" | "no"; className: string; children: ReactNode }) {
+  const { state, pending, props } = useAdminForm(reviewFind);
+  return (
+    <form {...props} className="grid gap-1">
+      <input type="hidden" name="id" value={id} />
+      <input type="hidden" name="approve" value={approve} />
+      <Submit pending={pending} className={className}>
+        {children}
+      </Submit>
+      <Problem state={state} />
+    </form>
+  );
+}
 
 export function SpotForm({ kind, id }: { kind: Kind; id: string }) {
   const { state, pending, props } = useAdminForm(spotCheck);
