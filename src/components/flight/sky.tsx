@@ -45,12 +45,13 @@ const wait = (ms: number) => new Promise<void>((done) => setTimeout(done, ms));
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 const steps = <T,>(n: number, make: (t: number) => T) => Array.from({ length: n + 1 }, (_, i) => make(i / n));
 
-/** The way of the plane's tail over a screen of this size: level through the middle, where the name is, and climbing at both ends. */
-function course(w: number, h: number, plane: number) {
+/** The way of the plane's tail over a screen of this size: level under the whole name, so the sky covers no part of it, and climbing at both ends. */
+function course(w: number, h: number, plane: number, name: number) {
   const climb = Math.min(h, w * 1.9); // from corner to corner, unless the screen is so tall that the plane would stand on its tail
+  const level = name / w;
   const height = (x: number) => {
     const side = (2 * x) / w - 1;
-    return h / 2 - Math.sign(side) * (climb / 2) * (Math.max(0, Math.abs(side) - 0.2) / 0.8) ** 1.45;
+    return h / 2 - Math.sign(side) * (climb / 2) * (Math.max(0, Math.abs(side) - level) / (1 - level)) ** 1.45;
   };
   // how far each point is along the way: the plane flies at one speed, also where it climbs
   const points = steps(300, (t) => mix(-1, 1.6, t) * w);
@@ -116,7 +117,8 @@ export function Sky() {
       box.hidden = false;
       const [w, h] = [box.clientWidth, box.clientHeight];
       const craft = box.querySelector(".flight-plane") as HTMLElement;
-      const { height, at } = course(w, h, craft.offsetWidth);
+      const name = box.querySelector(".flight-name") as HTMLElement;
+      const { height, at } = course(w, h, craft.offsetWidth, name.offsetWidth);
       const line = steps(70, (t) => [mix(-SPARE, 1 + SPARE, t) * w, height(mix(-SPARE, 1 + SPARE, t) * w)]);
       const cut = (dx = 0, dy = 0) => line.map(([x, y]) => `${(x + dx).toFixed(1)} ${(y + dy).toFixed(1)}`).join("L");
       const play = (el: Element, frames: Keyframe[], options: KeyframeAnimationOptions) => {
@@ -128,7 +130,7 @@ export function Sky() {
       const [upper, lower] = ["sky", "sea"].map((part) => box.querySelector(`.flight-${part}`) as HTMLElement);
       // the lower half reaches a little under the upper one, so no hairline shows between them
       (upper.firstElementChild as HTMLElement).style.clipPath = `path("M${cut(SPARE * w)}V${-h}H0Z")`;
-      (lower.firstElementChild as HTMLElement).style.clipPath = `path("M${cut(SPARE * w, -2)}V${2 * h}H0Z")`;
+      (lower.firstElementChild as HTMLElement).style.clipPath = `path("M${cut(SPARE * w - 2, -2)}V${2 * h}H0Z")`;
       for (const puffs of all(".flight-puffs"))
         PUFFS.forEach(([x], i) => {
           (puffs.children[i] as HTMLElement).style.left = `${x * w}px`;
@@ -170,7 +172,6 @@ export function Sky() {
       play(trail.firstElementChild as Element, uncovered.map((x) => ({ transform: `translateX(${-x}px)` })), flyBy);
 
       // each letter unfolds from the line when the plane has gone by
-      const name = box.querySelector(".flight-name") as HTMLElement;
       const passes = (x: number) => PLANE * (steps(100, (t) => t).find((t) => at(t) > x) ?? 1);
       for (const [half, from] of [[upper, "translateY(102%)"], [lower, "translateY(-102%)"]] as const)
         half.querySelectorAll(".flight-name img").forEach((letter, i) => {
