@@ -186,8 +186,6 @@ export const groupNames = {
 
 export const testNames = { ielts: "IELTS", toefl: "TOEFL", pte: "PTE", duolingo: "Duolingo", sat: "SAT" } as const;
 
-export const chartFrom = "1 Jul" as const;
-
 export const exampleTexts = [
   "HEC fully funded scholarships in Germany! 100% selection guaranteed through our agent. Processing fee Rs 45,000, first half by EasyPaisa to 0300-0000000. Only 5 seats left, reply within 24 hours.",
   "Good news for FSc students! The government has opened fully funded scholarships abroad for this year. Fill the form here: https://bit.ly/examplecom",

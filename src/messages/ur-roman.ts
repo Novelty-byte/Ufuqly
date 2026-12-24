@@ -2,7 +2,7 @@
 // missing). Spellings follow the word list in docs/design-notes.md. Names, links and record data aren't
 // translated, and the admin pages stay in English.
 import type { Messages } from "./en";
-import { admin, boardDates, chartFrom, exampleTexts, groupNames, olympiads, testNames } from "./shared";
+import { admin, boardDates, exampleTexts, groupNames, olympiads, testNames } from "./shared";
 
 export const messages: Messages = {
   site: {
@@ -42,7 +42,6 @@ export const messages: Messages = {
     dates: {
       title: "2026 mein Class 12 ke results 54 din ke farq se aaye",
       lead: "Karachi ka pehla result 31 July ko aaya. Punjab ke nau boards ne 23 September tak intezar karaya. Beech ki deadline ek student ke liye khuli hoti hai aur doosre ke liye band.",
-      from: chartFrom,
       chart: "2026 mein har board ka pehla Class 12 result",
       boards: boardDates,
     },

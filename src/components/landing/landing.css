@@ -506,9 +506,8 @@ html[data-intro] .wordmark-bottom {
 .column-name {
   position: absolute;
   top: 0.75rem;
-  left: 50%;
+  left: calc(50% - 0.75rem); /* half its line; GSAP would freeze a translate when the screen changes width */
   z-index: 1;
-  translate: -50%;
   writing-mode: vertical-rl;
   line-height: 1.5rem;
   white-space: nowrap;
@@ -519,14 +518,6 @@ html[data-intro] .wordmark-bottom {
 }
 .column-key .column-date {
   font-weight: 500;
-}
-.columns-from {
-  position: absolute;
-  bottom: 3.75rem;
-  left: 0;
-  font-family: var(--font-mono);
-  font-size: var(--text-label);
-  color: var(--muted-foreground);
 }
 @media (width >= 48rem) {
   .columns {
@@ -541,7 +532,6 @@ html[data-intro] .wordmark-bottom {
   }
   .column-name {
     left: 1rem;
-    translate: none;
     writing-mode: horizontal-tb;
     font-size: 1.125rem;
   }

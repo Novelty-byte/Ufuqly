@@ -32,9 +32,6 @@ export async function Dates() {
               </span>
             </li>
           ))}
-          <li aria-hidden className="columns-from">
-            {t.from}
-          </li>
         </ul>
       </div>
     </section>

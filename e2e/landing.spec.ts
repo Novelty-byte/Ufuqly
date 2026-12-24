@@ -125,6 +125,26 @@ test("with reduced motion: no intro, everything in place, and the cards crossfad
   await expect(front(page)).toHaveCSS("transform", "none");
 });
 
+test("each board's name stays inside its own bar when the screen changes width after the chart has risen", async ({ page }) => {
+  await page.addInitScript(() => sessionStorage.setItem("ufuqly-intro", "1"));
+  for (const [from, to] of [[390, 1351], [1351, 390]]) {
+    await page.setViewportSize({ width: from, height: 640 });
+    await page.goto("/");
+    // the entrance leaves an inline style on the names, and is over when the last one is solid
+    await page.locator(".columns").scrollIntoViewIfNeeded();
+    await expect(page.locator(".column-name").last()).toHaveAttribute("style", /opacity: 1/);
+    await page.setViewportSize({ width: to, height: 640 });
+    const outside = await page.locator(".column").evaluateAll((bars) =>
+      bars.filter((bar) => {
+        const [b, n] = [bar, bar.querySelector(".column-name") as Element].map((el) => el.getBoundingClientRect());
+        const [left, right] = [n.left - b.left, b.right - n.right];
+        return left < 0 || right < 0 || (innerWidth < 768 && Math.abs(left - right) > 1);
+      }).map((bar) => bar.textContent),
+    );
+    expect(outside, `${from} to ${to}`).toEqual([]);
+  }
+});
+
 test("the book stands in the middle, clear of the buttons and the chat's launcher, on every screen", async ({ page, context, isMobile, baseURL }) => {
   const sizes = isMobile ? [[360, 640], [390, 844], [412, 915]] : [[1280, 600], [1366, 650], [1440, 900], [1920, 1080]];
   for (const value of ["en", "ur"]) {

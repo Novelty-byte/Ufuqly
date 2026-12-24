@@ -1,6 +1,6 @@
 // All English UI text lives here (UFUQLY_BUILD_NOTES.md section 1). ur-roman.ts is the same text in Roman
 // Urdu, so components never hold text of their own.
-import { admin, boardDates, chartFrom, exampleTexts, groupNames, olympiads, testNames } from "./shared";
+import { admin, boardDates, exampleTexts, groupNames, olympiads, testNames } from "./shared";
 
 export const messages = {
   site: {
@@ -43,7 +43,6 @@ export const messages = {
     dates: {
       title: "Class 12 results came out 54 days apart in 2026",
       lead: "Karachi's first results came on 31 July. Punjab's nine boards waited until 23 September. A deadline in between is open to one student and closed to the other.",
-      from: chartFrom,
       chart: "First Class 12 result of 2026, by board",
       boards: boardDates,
     },
