@@ -34,6 +34,9 @@ export function daysBetween(from: IsoDate, to: IsoDate): number {
   return Math.round((toUtcMs(to) - toUtcMs(from)) / DAY_MS);
 }
 
+/** Two weeks or less: the days left stand out. */
+export const closesSoon = (today: IsoDate, deadline: IsoDate): boolean => daysBetween(today, deadline) <= 14;
+
 export function yearOf(date: IsoDate): number {
   return Number(date.slice(0, 4));
 }

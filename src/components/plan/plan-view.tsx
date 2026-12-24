@@ -10,6 +10,8 @@ import { groupByLane, LANE_GROUPS, WAIT_PER_CARD, type LaneGroup, type PlanCompe
 import type { ResultClock } from "@/core/result-clock";
 import type { IsoDate } from "@/core/types";
 import { useMessages } from "@/messages/client/context";
+import { LaneNav } from "./lane-nav";
+import { NextDeadlines } from "./next-deadlines";
 import { PlanCard, type PlanItem } from "./plan-card";
 import { RemindersPanel } from "./reminders";
 import { ResultClockCard } from "./result-clock";
@@ -27,6 +29,7 @@ export function PlanView({ today, clock, ctx, items, wait, shareUrl, reminderEma
   const [late, setLate] = useState(false);
   const [freeOnly, setFreeOnly] = useState(false);
   const [open, setOpen] = useState<Partial<Record<LaneGroup, boolean>>>({});
+  const [downloaded, setDownloaded] = useState(false);
 
   const saved = groupByLane(items, ctx);
   const degree = clock.hecReminder ? t.degree : null; // the Master's path
@@ -38,6 +41,8 @@ export function PlanView({ today, clock, ctx, items, wait, shareUrl, reminderEma
   const groups = groupByLane(shown, late ? lateCtx : ctx);
   const movedFrom = new Map(late ? changes.map((c) => [c.id, c.from]) : []);
   const deadlines = [...saved.now, ...saved.after].flatMap((p) => p.item.record.deadline ?? []);
+
+  const titleOf = (group: LaneGroup) => (group === "after" && degree ? degree.after.title : t.lanes[group].title);
 
   function download() {
     const kind = clock.kind === "student_estimate" ? "student" : clock.target?.method === "announced" ? "announced" : "estimate";
@@ -55,10 +60,12 @@ export function PlanView({ today, clock, ctx, items, wait, shareUrl, reminderEma
     const link = Object.assign(document.createElement("a"), { href: url, download: t.share.file });
     link.click();
     setTimeout(() => URL.revokeObjectURL(url), 10_000);
+    setDownloaded(true);
+    setTimeout(() => setDownloaded(false), 2500);
   }
 
   const card = ({ item, lane }: Placed<PlanItem>, competitions?: PlanCompetition[]) => (
-    <li key={item.record.id}>
+    <li key={item.record.id} className="rise">
       <PlanCard item={item} lane={lane} today={today} resultDate={late ? lateCtx.resultDate : ctx.resultDate} wait={competitions} movedFrom={movedFrom.get(item.record.id)} degree={degree !== null} />
     </li>
   );
@@ -73,11 +80,16 @@ export function PlanView({ today, clock, ctx, items, wait, shareUrl, reminderEma
           {t.share.whatsapp}
         </a>
         <button type="button" onClick={download} className={cn(actionClass, "bg-secondary hover:bg-foreground/12")}>
-          <CalendarPlus aria-hidden className="size-5" />
+          <span aria-hidden className="relative size-5">
+            <CalendarPlus className={cn("swap-icon size-5", downloaded && "swap-out")} />
+            <Check className={cn("swap-icon size-5", !downloaded && "swap-out")} />
+          </span>
           {t.share.calendar}
         </button>
         <RemindersPanel email={reminderEmail} className={actionClass} />
       </div>
+
+      <NextDeadlines items={[...groups.now, ...groups.after].map((p) => p.item)} today={today} />
 
       <div className="mt-10 flex flex-wrap items-center gap-x-4 gap-y-2">
         <button
@@ -98,34 +110,36 @@ export function PlanView({ today, clock, ctx, items, wait, shareUrl, reminderEma
         </p>
       </div>
 
-      <ol className="lanes mt-6">
-        {LANE_GROUPS.map((group) => {
-          // cards the what-if moved here come first, so none hides under "Show all"
-          const placed = groups[group].toSorted((a, b) => Number(movedFrom.has(b.item.record.id)) - Number(movedFrom.has(a.item.record.id)));
-          const all = open[group] || placed.length <= FIRST + 1;
-          const words = group === "next" ? t.lanes.next : { ...t.lanes[group], ...degree?.[group] };
-          const text = group === "now" && ctx.inHand ? (degree ?? t.lanes).now.inHand : words.text;
-          return (
-            <li key={group} data-lane={group} className="lane">
-              <h2 className="flex items-baseline gap-2 text-h3">
-                {words.title}
-                <span className="font-mono text-small tracking-normal text-muted-foreground">{placed.length}</span>
-              </h2>
-              <p className="mt-1 mb-4 text-small text-muted-foreground">{text}</p>
-              {placed.length === 0 ? (
-                <p className="rounded-card border border-dashed px-4 py-5 text-small text-muted-foreground">{freeOnly ? t.lanes.emptyFiltered : t.lanes.empty}</p>
-              ) : (
-                <ul className="space-y-3">{(all ? placed : placed.slice(0, FIRST)).map((p, i) => card(p, group === "next" ? wait.slice(i * WAIT_PER_CARD, (i + 1) * WAIT_PER_CARD) : undefined))}</ul>
-              )}
-              {!all && (
-                <button type="button" onClick={() => setOpen({ ...open, [group]: true })} className={cn(actionClass, "mt-3 w-full bg-secondary text-small hover:bg-foreground/12")}>
-                  {t.lanes.more(placed.length)}
-                </button>
-              )}
-            </li>
-          );
-        })}
-      </ol>
+      <div className="mt-6">
+        <LaneNav lanes={LANE_GROUPS.map((group) => ({ id: `lane-${group}`, title: titleOf(group), count: groups[group].length }))} />
+        <ol className="lanes">
+          {LANE_GROUPS.map((group) => {
+            // cards the what-if moved here come first, so none hides under "Show all"
+            const placed = groups[group].toSorted((a, b) => Number(movedFrom.has(b.item.record.id)) - Number(movedFrom.has(a.item.record.id)));
+            const all = open[group] || placed.length <= FIRST + 1;
+            const text = group === "now" && ctx.inHand ? (degree ?? t.lanes).now.inHand : group === "next" ? t.lanes.next.text : (degree ?? t.lanes)[group].text;
+            return (
+              <li key={group} id={`lane-${group}`} data-lane={group} className="lane">
+                <h2 tabIndex={-1} className="flex items-baseline outline-none gap-2 text-h3">
+                  {titleOf(group)}
+                  <span className="font-mono text-small tracking-normal text-muted-foreground">{placed.length}</span>
+                </h2>
+                <p className="mt-1 mb-4 text-small text-muted-foreground">{text}</p>
+                {placed.length === 0 ? (
+                  <p className="rounded-card border border-dashed px-4 py-5 text-small text-muted-foreground">{freeOnly ? t.lanes.emptyFiltered : t.lanes.empty}</p>
+                ) : (
+                  <ul className="space-y-3">{(all ? placed : placed.slice(0, FIRST)).map((p, i) => card(p, group === "next" ? wait.slice(i * WAIT_PER_CARD, (i + 1) * WAIT_PER_CARD) : undefined))}</ul>
+                )}
+                {!all && (
+                  <button type="button" onClick={() => setOpen({ ...open, [group]: true })} className={cn(actionClass, "mt-3 w-full bg-secondary text-small hover:bg-foreground/12")}>
+                    {t.lanes.more(placed.length)}
+                  </button>
+                )}
+              </li>
+            );
+          })}
+        </ol>
+      </div>
 
       {groups.varies.length > 0 && (
         <section data-lane="varies" aria-labelledby="varies" className="mt-12">

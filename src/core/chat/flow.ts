@@ -29,15 +29,7 @@ import {
 } from "./facts";
 import { formatShortMonth } from "./format";
 import { introQuestion, planQuestion } from "./intro";
-
-export const MODULES = [
-  { id: "about_you", questions: ["intro", "birthYear", "citizenship"] },
-  { id: "school", questions: ["board", "group", "stage", "resultMonth"] },
-  { id: "marks", questions: ["marks", "cgpa"] },
-  { id: "goals", questions: ["countries", "fields"] },
-  { id: "money_tests", questions: ["budget", "english", "sat"] },
-  { id: "summary", questions: ["summary"] },
-] as const;
+import { MODULES } from "./steps";
 
 /** "plan": the plan is built from these facts, so nothing is asked until the student changes one. */
 export type QuestionId = (typeof MODULES)[number]["questions"][number] | "plan";

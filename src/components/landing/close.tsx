@@ -41,6 +41,10 @@ export async function Close() {
           </p>
         </div>
       </div>
+      {/* the name once more, as wide as the page, standing on its last line */}
+      <div aria-hidden className="close-mark">
+        <Wordmark />
+      </div>
     </footer>
   );
 }

@@ -90,6 +90,18 @@ test("the plan: the Result Clock on top, three lanes, and deadlines the universi
   }
 });
 
+test("the lane bar stays under the header and jumps to a lane; the next deadlines come soonest first", async ({ page }) => {
+  await openPlan(page);
+  const bar = page.getByRole("navigation", { name: "Parts of your plan" });
+  await bar.getByRole("link", { name: /^Next cycle/ }).tap();
+  await expect(bar.getByRole("link", { name: /^Next cycle/ })).toHaveAttribute("aria-current", "location");
+  await expect(lane(page, "next").getByRole("heading", { name: "Next cycle" })).toBeInViewport();
+  await expect(bar).toBeInViewport({ ratio: 1 });
+  const days = (await page.getByRole("region", { name: "Your next deadlines" }).getByText(/days? left|Closes today/).allInnerTexts()).map((text) => parseInt(text) || 0);
+  expect(days.length).toBeGreaterThan(0);
+  expect(days).toEqual(days.toSorted((a, b) => a - b));
+});
+
 test("a scholarship opens from the plan, and only from the student's own plan", async ({ page }) => {
   await openPlan(page);
   const first = lane(page, "now").getByRole("article").first();

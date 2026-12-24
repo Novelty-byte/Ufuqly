@@ -5,6 +5,7 @@
 :root {
   --deep: #0b2138; /* the sea's floor, where the hero's sea becomes the next section */
   --intro: 0s; /* how long the hero waits for the intro */
+  --curve: clamp(2.5rem, 9vw, 8rem); /* how high the last night rises over the morning */
 }
 
 /* the open chat: the page's colours run on behind it, and only what stands on them moves aside. Next keeps this page
@@ -681,7 +682,8 @@ html[data-intro] .wordmark-bottom {
 .services {
   --card-w: 17.5rem;
   --card-h: calc(var(--card-w) * 1.2333);
-  padding-top: calc(var(--site-header) + 2rem);
+  isolation: isolate; /* the cards stay under the night that rises over this section's end */
+  padding-block: calc(var(--site-header) + 2rem) var(--curve);
   overflow: clip;
   --background: #f4f6fa;
   --secondary: #e7eaef;
@@ -969,10 +971,16 @@ html[data-intro] .wordmark-bottom {
 
 /* ---------- Close and footer ---------- */
 .close {
+  /* the name at the page's end, as wide as the page: whole above the launcher on a phone, cut by the edge on a laptop */
+  --mark: calc(min(100vw - var(--chat-room) - 2.5rem, 84rem) * 0.298);
+  --mark-low: 4.75rem;
+  --foot: calc(var(--mark-low) + var(--mark) + 1.75rem);
   position: relative;
   display: flex;
   min-height: 100svh;
-  padding-block: 7rem 6.5rem;
+  margin-top: calc(var(--curve) * -1);
+  padding-block: calc(7rem + var(--curve) / 2) var(--foot);
+  border-radius: 50% 50% 0 0 / var(--curve) var(--curve) 0 0;
   overflow: clip;
   background: linear-gradient(#0a1027, var(--sky) 40%, #12315a);
   color: var(--foreground);
@@ -985,7 +993,7 @@ html[data-intro] .wordmark-bottom {
   z-index: -1;
   --r: max(150vw, 95rem);
   top: calc((var(--over) + var(--drop) + 2rem) * -1);
-  bottom: -6.5rem; /* the section's own padding */
+  bottom: calc(var(--foot) * -1); /* the section's own padding */
   left: 50%;
   width: calc(100vw + max(100vw / 3, 22.5rem)); /* the words move over for the open chat, and this with them */
   translate: -50%;
@@ -997,6 +1005,49 @@ html[data-intro] .wordmark-bottom {
   flex-direction: column;
   justify-content: space-between;
   gap: calc(var(--drop) + 3.5rem);
+}
+.close-mark {
+  position: absolute;
+  inset: auto var(--chat-room) var(--mark-low) 0;
+  color: #1a3f60;
+  pointer-events: none;
+}
+.close-mark > .wordmark {
+  height: var(--mark);
+  margin-inline: auto;
+}
+.close-mark .wordmark-bottom {
+  fill: #2b6684;
+}
+@media (width >= 64rem) {
+  .close {
+    --mark-low: calc(var(--mark) * -0.26);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    /* the night's edge flattens as it fills the screen, and the name comes up behind it */
+    .close {
+      animation: night-rises linear both;
+      animation-timeline: view();
+      animation-range: entry 30% entry 100%;
+    }
+    .close-mark > .wordmark {
+      animation: name-rises linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 74%;
+    }
+  }
+}
+@keyframes night-rises {
+  to {
+    border-radius: 50% 50% 0 0 / calc(var(--curve) / 4) calc(var(--curve) / 4) 0 0;
+  }
+}
+@keyframes name-rises {
+  from {
+    translate: 0 40%;
+  }
 }
 .close-ask {
   display: flex;

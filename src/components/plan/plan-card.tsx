@@ -2,7 +2,7 @@ import { ArrowUpRight, CircleAlert, TriangleAlert } from "lucide-react";
 import Link from "next/link";
 import { formatDate } from "@/core/chat/format";
 import { ruleText } from "@/core/chat/reply";
-import { daysBetween } from "@/core/dates";
+import { closesSoon, daysBetween } from "@/core/dates";
 import type { LaneResult } from "@/core/lanes";
 import type { PlanCompetition, PlanRecord, Readiness, SavedItem } from "@/core/plan";
 import { COVERAGE_ITEMS, type CoverageValue, type IsoDate } from "@/core/types";
@@ -56,7 +56,7 @@ function DeadlineLine({ record, lane, today }: { record: PlanRecord; lane: LaneR
   return (
     <p className="flex flex-wrap items-baseline justify-between gap-x-3 font-mono text-small">
       <span>{date}</span>
-      <span className="text-muted-foreground">{t.daysLeft(daysBetween(today, record.deadline))}</span>
+      <span className={closesSoon(today, record.deadline) ? "font-medium text-warning" : "text-muted-foreground"}>{t.daysLeft(daysBetween(today, record.deadline))}</span>
     </p>
   );
 }
@@ -91,7 +91,7 @@ export function PlanCard({
   const limits = record.groups_allowed && !/^any$/i.test(record.groups_allowed.trim()) ? record.groups_allowed : null;
 
   return (
-    <article className="group/card relative rounded-card border bg-card p-4 text-small transition-[border-color,box-shadow] duration-(--motion-base) focus-within:border-link hover:border-link/60 hover:shadow-[0_10px_24px_-16px_rgb(14_21_48/45%)]">
+    <article className="card-line group/card rounded-card border bg-card p-4 text-small transition-[border-color,box-shadow] duration-(--motion-base) focus-within:border-link hover:border-link/60 hover:shadow-[0_10px_24px_-16px_rgb(14_21_48/45%)]">
       {movedFrom && <p className="mb-2 w-fit rounded-full bg-primary px-2.5 py-0.5 text-label text-primary-foreground">{messages.plan.clock.whatIf.moved(movedFrom)}</p>}
       <DeadlineLine record={record} lane={lane} today={today} />
       <h3 className="mt-1.5 font-sans text-body leading-snug font-medium text-balance">

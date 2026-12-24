@@ -7,6 +7,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent, type RefObject } from "react";
 import { cn } from "cn";
 import { MESSAGE_MAX } from "@/core/chat/limits";
+import { stepOf } from "@/core/chat/steps";
 import type { TurnInput } from "@/core/chat/turn";
 import { chatStore } from "@/lib/chat/browser";
 import { newSession } from "@/lib/chat/session";
@@ -42,6 +43,21 @@ function StarArc() {
         <path d="M0 42Q200-16 400 42" fill="none" stroke={`url(#${id}-rim)`} strokeWidth="1.5" vectorEffect="non-scaling-stroke" />
       </svg>
     </div>
+  );
+}
+
+/** How far along the six parts of the chat are: the horizon under the header fills up, with the step in words. */
+function Steps({ question }: { question: string }) {
+  const t = useMessages().chat.window;
+  const step = stepOf(question);
+  if (!step) return null;
+  const of = t.steps.length;
+  return (
+    <p className="chat-step">
+      <span>{t.step(step, of, t.steps[step - 1])}</span>
+      <span aria-hidden>{`${step}/${of}`}</span>
+      <i aria-hidden style={{ scale: `${step / of} 1` }} />
+    </p>
   );
 }
 
@@ -116,6 +132,7 @@ export function ChatPanel({ inputRef, onClose }: { inputRef: RefObject<HTMLTextA
           <h2 className="text-body">{messages.site.name}</h2>
           <p className="text-label text-muted-foreground">{t.role}</p>
         </div>
+        <Steps question={question.id} />
         {onClose && (
           <>
             <Link href="/start" aria-label={t.full} title={t.full} className="chat-tool">

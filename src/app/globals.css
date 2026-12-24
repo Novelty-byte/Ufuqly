@@ -259,6 +259,7 @@ html {
     pointer-events: none; /* the page shows, and can be used, around the bar */
   }
   .site-bar {
+    position: relative;
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -275,6 +276,26 @@ html {
     transition:
       background-color var(--motion-base),
       color var(--motion-base);
+  }
+  /* how far down the page is: the horizon under the bar, drawn by the scroll itself */
+  .site-bar::after {
+    content: "";
+    position: absolute;
+    inset: auto 1.5rem 0;
+    height: 2px;
+    border-radius: 1px;
+    background: var(--horizon);
+    scale: 0 1;
+    transform-origin: left;
+    pointer-events: none;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    @supports (animation-timeline: scroll()) {
+      .site-bar::after {
+        animation: draw-line linear both;
+        animation-timeline: scroll(root);
+      }
+    }
   }
   .site-link {
     position: relative;
@@ -301,6 +322,7 @@ html {
     scale: 1;
   }
   .site-cta {
+    position: relative;
     display: none;
     align-items: center;
     gap: 0.5rem;
@@ -315,6 +337,12 @@ html {
     transition:
       background-color var(--motion-fast),
       scale var(--motion-fast);
+  }
+  /* 40px to the eye, 44px to a finger */
+  .site-cta::after {
+    content: "";
+    position: absolute;
+    inset: -2px 0;
   }
   .site-cta:hover {
     background: #22305f;
@@ -365,6 +393,7 @@ html {
     gap: 0.625rem;
     min-width: 6rem;
     height: 2.75rem;
+    padding-inline: 0.875rem;
     justify-content: center;
     border-radius: 1.375rem;
     font-size: var(--text-small);
@@ -454,6 +483,9 @@ html {
   .site-menu li a:hover {
     color: var(--horizon);
   }
+  .site-menu li a[aria-current] {
+    text-decoration: underline 2px var(--horizon);
+  }
   .site-menu[open] li {
     animation: menu-in 420ms var(--ease-out-soft) backwards;
     animation-delay: calc(sibling-index() * 45ms);
@@ -464,10 +496,84 @@ html {
     opacity: 0;
   }
 }
+@keyframes draw-line {
+  from {
+    scale: 0 1;
+  }
+  to {
+    scale: 1 1;
+  }
+}
 @keyframes menu-in {
   from {
     opacity: 0;
     translate: 1.25rem 0;
+  }
+}
+
+/* ---------- Cards (every student page) ---------- */
+@layer components {
+  /* the horizon, drawn along a card's foot under the mouse or the keyboard's focus */
+  .card-line {
+    position: relative;
+  }
+  .card-line::after {
+    content: "";
+    position: absolute;
+    inset: auto 1.25rem -1px;
+    height: 2px;
+    border-radius: 1px;
+    background: var(--horizon);
+    scale: 0 1;
+    transform-origin: left;
+    transition: scale var(--motion-slow) var(--ease-out-soft);
+    pointer-events: none;
+  }
+  .card-line:is(:hover, :focus-visible, :focus-within)::after {
+    scale: 1;
+  }
+  /* what comes into the page while it scrolls comes up a little; never see-through, so it can always be read */
+  @media (prefers-reduced-motion: no-preference) {
+    @supports (animation-timeline: view()) {
+      .rise {
+        animation: rise linear backwards;
+        animation-timeline: view();
+        animation-range: entry 0% entry 80%;
+      }
+    }
+  }
+  .verdict {
+    animation: chat-rise var(--motion-slow) var(--ease-out-soft) backwards;
+  }
+  /* a day of the calendar, cut by the horizon like the logo */
+  .date-tile {
+    display: grid;
+    flex-shrink: 0;
+    width: 3.25rem;
+    overflow: clip;
+    border-radius: var(--radius-lg);
+    background: var(--sky);
+    color: #fbfaf6;
+    text-align: center;
+  }
+  .date-tile > :first-child {
+    padding-block: 0.375rem 0.25rem;
+    border-bottom: 2px solid var(--horizon);
+    font-family: var(--font-heading);
+    font-size: 1.375rem;
+    line-height: 1;
+  }
+  .date-tile > :last-child {
+    padding-block: 0.25rem 0.3125rem;
+    background: var(--sea);
+    font-family: var(--font-mono);
+    font-size: var(--text-label);
+    line-height: 1;
+  }
+}
+@keyframes rise {
+  from {
+    translate: 0 2.25rem;
   }
 }
 
@@ -968,6 +1074,42 @@ html {
     padding: 0.75rem 0.5rem 0.625rem 1.25rem;
     border-bottom: 1px solid var(--border);
   }
+  /* the step of the six the chat is at: in words where there is room, "3/6" where there isn't */
+  .chat-head {
+    position: relative;
+    container-type: inline-size;
+  }
+  .chat-step {
+    margin-right: 0.75rem;
+    font-size: var(--text-label);
+    color: var(--muted-foreground);
+    white-space: nowrap;
+  }
+  .chat-step > span + span {
+    font-family: var(--font-mono);
+  }
+  @container (width < 30rem) {
+    .chat-step:not(:last-child) {
+      margin-right: 0; /* the window's buttons bring their own room */
+    }
+    .chat-step > span:first-child {
+      position: absolute;
+      clip-path: inset(50%);
+    }
+  }
+  @container (width >= 30rem) {
+    .chat-step > span + span {
+      display: none;
+    }
+  }
+  .chat-step > i {
+    position: absolute;
+    inset: auto 0 -1px;
+    height: 2px;
+    background: var(--horizon);
+    transform-origin: left;
+    transition: scale var(--motion-slow) var(--ease-out-soft);
+  }
   .chat-tool {
     display: grid;
     place-items: center;
@@ -1353,6 +1495,56 @@ html {
     border-radius: inherit;
     background: var(--horizon);
     transition: width var(--motion-slow) var(--ease-out-soft);
+  }
+
+  /* the bar that jumps between the lanes, while they stand under each other */
+  .lane-nav {
+    position: sticky;
+    top: calc(var(--site-header) + 0.25rem);
+    z-index: 10;
+    display: flex;
+    gap: 0.125rem;
+    width: fit-content;
+    max-width: 100%;
+    margin-bottom: 1.75rem;
+    padding: 0.25rem;
+    overflow-x: auto;
+    scrollbar-width: none;
+    border-radius: 1.625rem;
+    background: #fbfaf6;
+    box-shadow:
+      0 0 0 1px rgb(18 26 51 / 10%),
+      0 10px 24px -16px rgb(14 21 48 / 45%);
+  }
+  .lane-nav > a {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 0.375rem;
+    min-height: 2.75rem;
+    padding-inline: 0.75rem;
+    border-radius: 1.375rem;
+    font-size: var(--text-small);
+    font-weight: 500;
+    white-space: nowrap;
+    transition:
+      background-color var(--motion-base),
+      color var(--motion-base);
+  }
+  .lane-nav > a[aria-current] {
+    background: var(--sky);
+    color: #fbfaf6;
+  }
+  .lane-nav > a:focus-visible {
+    outline-offset: -3px; /* the bar clips what stands outside it */
+  }
+  .lane {
+    scroll-margin-top: 4.25rem; /* the bar's room */
+  }
+  @container (width >= 50rem) {
+    .lane-nav {
+      display: none;
+    }
   }
 
   /* three lanes: one under the other on a phone, along one line when the page (without the chat) is wide */

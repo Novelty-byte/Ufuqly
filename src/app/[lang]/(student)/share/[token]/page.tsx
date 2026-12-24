@@ -96,7 +96,7 @@ async function Shared({ params }: Pick<PageProps<"/[lang]/share/[token]">, "para
 
       {([...LANE_GROUPS, "varies"] as const).map((group) =>
         plan.lanes[group].length === 0 ? null : (
-          <section key={group} data-lane={group} className="mt-8">
+          <section key={group} data-lane={group} className="rise mt-8">
             <h2 className="mb-3 text-h3">{group === "after" && plan.kind.startsWith("degree") ? t.afterDegree : t.lanes[group]}</h2>
             <ul className="divide-y rounded-card border bg-card">
               {plan.lanes[group].map((item) => (

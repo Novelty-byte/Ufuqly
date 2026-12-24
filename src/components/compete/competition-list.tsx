@@ -6,7 +6,7 @@ import { cn } from "cn";
 import { OfficialLink } from "@/components/plan/plan-card";
 import { formatDate } from "@/core/chat/format";
 import { CLASSES, dateText, TIERS, whoText, type CompetitionGroup, type CompetitionItem, type CompetitionPage, type SchoolClass, type Tier } from "@/core/compete";
-import { daysBetween } from "@/core/dates";
+import { closesSoon, daysBetween } from "@/core/dates";
 import type { IsoDate } from "@/core/types";
 import { useMessages } from "@/messages/client/context";
 
@@ -80,7 +80,7 @@ export function CompetitionList({ first, schoolClass, today }: { first: Competit
               {group === "closed" && <p className="mt-1 text-small text-muted-foreground">{t.closedText}</p>}
               <ul className="mt-4 grid items-start gap-3 md:grid-cols-2">
                 {items.map((c) => (
-                  <li key={c.id}>
+                  <li key={c.id} className="rise">
                     <CompetitionCard c={c} today={today} />
                   </li>
                 ))}
@@ -131,7 +131,7 @@ function CompetitionCard({ c, today }: { c: CompetitionItem; today: IsoDate }) {
     [t.card.leadsTo, c.leadsTo],
   ];
   return (
-    <article className="rounded-card border bg-card p-4 text-small">
+    <article className="card-line rounded-card border bg-card p-4 text-small">
       <div className="flex items-start justify-between gap-3">
         <h3 className="font-sans text-body leading-snug font-medium text-balance">{c.name}</h3>
         <span className={cn("grid h-7 shrink-0 place-items-center rounded-full px-2.5 text-label", c.tier === "S" ? "bg-foreground text-background" : "bg-secondary")}>{t.tier(c.tier)}</span>
@@ -142,7 +142,7 @@ function CompetitionCard({ c, today }: { c: CompetitionItem; today: IsoDate }) {
           {open ? `${t.card.deadline} ` : ""}
           <span className="font-mono">{open ? formatDate(c.deadline) : t.card.closed(formatDate(c.deadline))}</span>
         </span>
-        {open && <span className="font-mono text-muted-foreground">{t.card.daysLeft(daysBetween(today, c.deadline))}</span>}
+        {open && <span className={cn("font-mono", closesSoon(today, c.deadline) ? "font-medium text-warning" : "text-muted-foreground")}>{t.card.daysLeft(daysBetween(today, c.deadline))}</span>}
       </p>
       {c.openDate && c.openDate > today && <p>{t.card.opens(formatDate(c.openDate))}</p>}
       <dl className="mt-3 grid grid-cols-[4.75rem_1fr] gap-x-3 gap-y-1.5">

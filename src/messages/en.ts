@@ -151,6 +151,8 @@ export const messages = {
       emptyFiltered: "Nothing here without an upfront cost.",
       more: (n: number) => `Show all ${n}`,
     },
+    jump: "Parts of your plan",
+    soon: "Your next deadlines",
     // The lane names of the build notes, for the what-if changes.
     placements: {
       apply_now: "Apply now",
@@ -541,6 +543,8 @@ export const messages = {
       you: "You:",
       done: "Done",
       fix: (label: string) => `Fix ${label}`,
+      step: (n: number, of: number, name: string) => `Step ${n} of ${of}: ${name}`,
+      steps: ["About you", "School", "Marks", "Goals", "Budget and tests", "Last check"],
     },
     // The cards under a reply: the app's own words around a verified record.
     card: {

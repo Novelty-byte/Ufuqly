@@ -149,6 +149,8 @@ export const messages: Messages = {
       emptyFiltered: "Bina pehle kharche wali koi cheez yahan nahi.",
       more: (n: number) => `Sab ${n} dikhayein`,
     },
+    jump: "Aap ke plan ke hissay",
+    soon: "Aap ki agli deadlines",
     placements: {
       apply_now: "Abhi apply karein",
       apply_now_send_later: "Abhi apply karein",
@@ -526,6 +528,8 @@ export const messages: Messages = {
       you: "Aap:",
       done: "Ho gaya",
       fix: (label: string) => `${label} theek karein`,
+      step: (n: number, of: number, name: string) => `${of} mein se step ${n}: ${name}`,
+      steps: ["Aap ke baare mein", "School", "Marks", "Goals", "Budget aur tests", "Aakhri check"],
     },
     card: {
       scholarship: "Scholarship",

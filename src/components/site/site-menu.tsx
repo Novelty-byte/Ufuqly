@@ -20,6 +20,7 @@ export function SiteMenu() {
   ] as const;
   const dialog = useRef<HTMLDialogElement>(null);
   const [open, setOpen] = useState(false);
+  const [path, setPath] = useState(""); // read when the menu opens
   const close = () => dialog.current?.close();
   return (
     <>
@@ -28,6 +29,7 @@ export function SiteMenu() {
         aria-haspopup="dialog"
         aria-expanded={open}
         onClick={() => {
+          setPath(window.location.pathname);
           dialog.current?.showModal();
           setOpen(true);
         }}
@@ -47,7 +49,7 @@ export function SiteMenu() {
           <ul>
             {LINKS.map(([href, label]) => (
               <li key={href}>
-                <Link href={href} onClick={close}>
+                <Link href={href} onClick={close} aria-current={path === href || path.startsWith(`${href}/`) ? "page" : undefined}>
                   {label}
                 </Link>
               </li>

@@ -148,7 +148,7 @@ async function CollegeCostCard({ student, unitid, fields }: { student: string; u
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className="mt-10">
+    <section className="rise mt-10">
       <h2 className="mb-4 text-h3">{title}</h2>
       {children}
     </section>

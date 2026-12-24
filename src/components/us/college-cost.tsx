@@ -120,7 +120,7 @@ export function CollegeCostView({ unitid, cost: base }: { unitid: string; cost: 
           <Block title={t.fixes}>
             <ol className="grid gap-3 md:grid-cols-[repeat(auto-fit,minmax(16rem,1fr))]">
               {cost.fixes.map((fix) => (
-                <li key={fix.key} className="rounded-card border bg-card p-4">
+                <li key={fix.key} className="rise rounded-card border bg-card p-4">
                   <h3 className="font-sans text-body font-medium">{fix.title}</h3>
                   <p className="mt-1 text-small">{fix.body}</p>
                   {fix.amount && <p className="mt-2 text-small text-muted-foreground">{fix.amount}</p>}

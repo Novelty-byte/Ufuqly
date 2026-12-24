@@ -25,7 +25,7 @@ export function CheckResult({ progress }: { progress: Progress }) {
   const { reading, read, steps, report, explanation } = progress;
   return (
     <div className="mt-8">
-      <VerdictCard report={report} explanation={explanation} reading={reading} />
+      <VerdictCard report={report} explanation={explanation} reading={reading} done={steps.length / STEPS.length} />
       {read && (
         <details className="mt-4 rounded-card border bg-card px-4 text-small">
           <summary className="min-h-11 cursor-pointer content-center font-medium">{t.readText}</summary>
@@ -44,21 +44,23 @@ export function CheckResult({ progress }: { progress: Progress }) {
   );
 }
 
-function VerdictCard({ report, explanation, reading }: { report: Report | null; explanation: string | null; reading: boolean }) {
+function VerdictCard({ report, explanation, reading, done }: { report: Report | null; explanation: string | null; reading: boolean; /** The share of the checks that have answered. */ done: number }) {
   const messages = useMessages();
   const t = messages.check;
   if (!report) {
     return (
-      <div role="status" className="flex items-center gap-3 rounded-card border bg-card p-5">
+      <div role="status" className="relative flex items-center gap-3 overflow-clip rounded-card border bg-card p-5">
         <LoaderCircle aria-hidden className="size-6 shrink-0 animate-spin text-link" />
         <p className="text-lead">{reading ? t.reading : t.checking}</p>
+        {/* the horizon fills as each check below answers */}
+        <span aria-hidden className="absolute inset-x-0 bottom-0 h-1 origin-left bg-horizon transition-[scale] duration-(--motion-slow) ease-out-soft" style={{ scale: `${0.04 + done * 0.96} 1` }} />
       </div>
     );
   }
   const { icon: Icon, colour } = LOOK[report.verdict];
   const { title, text } = t.verdicts[report.verdict];
   return (
-    <section role="status" data-verdict={report.verdict} className="rounded-card border bg-card p-5">
+    <section role="status" data-verdict={report.verdict} className="verdict rounded-card border bg-card p-5">
       <div className={cn("flex items-center gap-2.5", colour)}>
         <Icon aria-hidden className="size-7 shrink-0" />
         <h2 className="text-h3">{title}</h2>

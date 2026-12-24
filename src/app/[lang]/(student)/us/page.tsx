@@ -55,9 +55,9 @@ async function Colleges() {
       <ul className="mt-6 space-y-3">
         {colleges.map(({ record }) => (
           <li key={record.id}>
-            <Link href={`/us/${record.college_unitid}`} className="flex min-h-16 items-center justify-between gap-4 rounded-card border bg-card px-5 py-4 font-medium transition-colors duration-(--motion-fast) hover:border-link">
+            <Link href={`/us/${record.college_unitid}`} className="card-line group/go flex min-h-16 items-center justify-between gap-4 rounded-card border bg-card px-5 py-4 font-medium transition-colors duration-(--motion-fast) hover:border-link">
               {record.name}
-              <ArrowRight aria-hidden className="size-5 shrink-0 text-link" />
+              <ArrowRight aria-hidden className="size-5 shrink-0 text-link transition-transform group-hover/go:translate-x-1" />
             </Link>
           </li>
         ))}
