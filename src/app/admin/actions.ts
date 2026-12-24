@@ -178,3 +178,16 @@ export async function saveBoard(_: AdminState, form: FormData): Promise<AdminSta
   });
   return state ?? redirect(`/admin/boards?board=${encodeURIComponent(board)}&done=saved`);
 }
+
+/** Approves or rejects a date the weekly search found. Approving writes it to every board of the find. */
+export async function reviewFind(_: AdminState, form: FormData): Promise<AdminState> {
+  const approve = form.get("approve") === "yes";
+  const state = await asAdmin("board find", async (session) => {
+    const id = uuid.safeParse(form.get("id"));
+    if (!id.success) return { error: "reviewed" };
+    const { error } = await session.db.rpc("review_board_date", { p_admin: session.admin, p_id: id.data, p_approve: approve });
+    if (error) throw error;
+    return null;
+  });
+  return state ?? redirect(`/admin/boards?done=${approve ? "approved" : "rejected"}`);
+}

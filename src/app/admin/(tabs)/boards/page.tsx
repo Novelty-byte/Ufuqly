@@ -1,12 +1,13 @@
 import { ChevronDown, ExternalLink } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
-import { BoardForm } from "@/components/admin/forms";
+import { BoardForm, FindForms } from "@/components/admin/forms";
 import { BackLink, cardClass, Done, linkClass, Loading, one } from "@/components/admin/ui";
 import { BOARD_FIELDS } from "@/core/admin/board";
 import { formatDate } from "@/core/chat/format";
+import { hostOf } from "@/core/check/links";
 import { karachiToday, yearOf } from "@/core/dates";
-import { loadBoards, loadChangedBoardPages, type BoardRow } from "@/lib/admin/data";
+import { loadBoardFinds, loadBoards, loadChangedBoardPages, type BoardRow } from "@/lib/admin/data";
 import { adminPage } from "@/lib/admin/server";
 import { messages } from "@/messages/en";
 
@@ -28,11 +29,33 @@ async function Boards({ searchParams }: Pick<PageProps<"/admin/boards">, "search
   const board = one(params.board) ?? "";
   const rows = byBoard.get(board);
   if (rows) return <Board board={board} rows={rows} done={one(params.done)} />;
-  const changed = await loadChangedBoardPages(db);
+  const [finds, changed] = await Promise.all([loadBoardFinds(db), loadChangedBoardPages(db)]);
   return (
     <>
       <h1 className="text-h3">{t.boards.title}</h1>
       <p className="mt-1 max-w-prose text-muted-foreground">{t.boards.text}</p>
+      <Done done={one(params.done)} />
+      {finds.length > 0 && (
+        <section className="mt-5">
+          <h2 className="text-lead font-medium">{t.boards.finds}</h2>
+          <p className="max-w-prose text-small text-muted-foreground">{t.boards.findsText}</p>
+          <ul className="mt-3 grid gap-3 md:grid-cols-2">
+            {finds.map((f) => (
+              <li key={f.id} className={cardClass}>
+                <h3 className="font-medium">{f.boards.length === 1 ? f.boards[0] : f.label}</h3>
+                <p>{t.boards.find(t.options[f.exam], f.year, formatDate(f.result_date))}</p>
+                <blockquote className="mt-2 border-l-2 border-horizon pl-3 text-small break-words">{f.quote}</blockquote>
+                <a href={f.source_url} target="_blank" rel="noopener noreferrer" className={linkClass}>
+                  {t.boards.openSource(hostOf(f.source_url))}
+                  <ExternalLink aria-hidden className="size-4 shrink-0" />
+                </a>
+                {f.boards.length > 1 && <p className="text-small text-muted-foreground">{t.boards.forBoards(f.boards)}</p>}
+                <FindForms id={f.id} boards={f.boards.length} />
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       {changed.length > 0 && (
         <section className={`${cardClass} mt-4`}>
           <h2 className="font-medium">{t.boards.changed}</h2>

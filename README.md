@@ -84,6 +84,8 @@ npm run test:e2e   # browser tests, in your own Chrome, on port 3100
 npx tsx --env-file=.env.local scripts/pipeline/run.mts --dry-run
 ```
 
+After that it searches the boards' sites and trusted newsrooms for announced result dates (`scripts/pipeline/board-dates.mts`). A date counts only when the page's own words contain it, and only an admin can make it live.
+
 ## AI disclosure
 
 - **Me:** the full ideation, planning, design ideas and collection, the initial setup, the Supabase and Vercel connections and the environment variables were all done by me.

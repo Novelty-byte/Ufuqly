@@ -1,6 +1,8 @@
 # Every Monday at 08:00 in Pakistan: reads the source pages and Devpost, and queues what is new or changed
-# for an admin at /admin. "Run workflow" on the Actions tab runs it by hand.
-# It needs five repository secrets: Settings > Secrets and variables > Actions.
+# for an admin at /admin. Then it searches for result dates the boards have announced (Board dates tab).
+# "Run workflow" on the Actions tab runs it by hand.
+# It needs six repository secrets: Settings > Secrets and variables > Actions. Without TAVILY_API_KEY only the board
+# dates are skipped.
 name: Weekly pipeline
 
 on:
@@ -38,3 +40,11 @@ jobs:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GEMINI_MODEL: ${{ secrets.GEMINI_MODEL }}
           FIRECRAWL_API_KEY: ${{ secrets.FIRECRAWL_API_KEY }}
+      - run: npx tsx scripts/pipeline/board-dates.mts ${{ inputs.dry_run && '--dry-run' || '' }}
+        if: ${{ !cancelled() }}
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: ${{ secrets.GEMINI_MODEL }}
+          TAVILY_API_KEY: ${{ secrets.TAVILY_API_KEY }}
