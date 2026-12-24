@@ -3,27 +3,14 @@
 import { readFile } from "node:fs/promises";
 import { createServerClient } from "@supabase/ssr";
 import { createClient } from "@supabase/supabase-js";
-import { expect, test, type Browser, type BrowserContext, type Page } from "@playwright/test";
+import { expect, test, type BrowserContext, type Page } from "@playwright/test";
 import { addDays, karachiToday } from "../src/core/dates";
 import { messages } from "../src/messages/en";
-import { chips, fakeTurns, launcher, panel, textBox } from "./chat";
+import { chatPage, chips, facts, launcher, makePlan, panel } from "./chat";
 
 process.loadEnvFile(".env.local");
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL as string;
 const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY as string;
-
-const facts = {
-  birthYear: 2008,
-  board: "FBISE",
-  group: "pre_medical",
-  stage: "class_12",
-  marks: { basis: "part1", pct: 88, grades: null, unknown: false },
-  countries: ["GB", "TR", "EU"],
-  fields: ["medicine"],
-  budget: "1_to_5_lakh",
-  english: { test: "ielts", score: 6.5 },
-  sat: null,
-};
 
 let session: Awaited<ReturnType<BrowserContext["storageState"]>>;
 let planPath = "";
@@ -38,25 +25,6 @@ async function openPlan(page: Page) {
 }
 
 test.describe.configure({ mode: "serial" });
-
-/** Chats with scripted turns up to "Looks right"; the plan is then built by the real route from the real records. */
-async function makePlan(browser: Browser, answers: object) {
-  const page = await (await browser.newContext()).newPage();
-  let turn = 0;
-  const summary = { id: "summary", text: "Here's what I have.", multi: false, chips: [{ value: "looks_right", label: "Looks right" }] };
-  await fakeTurns(page, async (route) => {
-    const complete = turn++ > 0;
-    await route.fulfill({ json: { state: { v: 1, facts: answers, turns: 9, sideRun: 0, focus: null, history: [] }, reply: "", question: complete ? null : summary, records: [], complete } });
-  });
-  await page.goto("/start");
-  await textBox(page).fill("hello");
-  await page.keyboard.press("Enter");
-  await page.getByRole("button", { name: "Looks right" }).click();
-  await page.waitForURL(/\/plan\/[0-9a-f-]{36}$/, { timeout: 30_000 });
-  const made = { path: new URL(page.url()).pathname, state: await page.context().storageState() };
-  await page.context().close();
-  return made;
-}
 
 test.beforeAll(async ({ browser }) => {
   ({ path: planPath, state: session } = await makePlan(browser, facts));
@@ -224,6 +192,22 @@ test("extra 8, while you wait: Next cycle cards name up to 2 competitions with t
   expect(seen.every((href) => /^https?:\/\//.test(href))).toBe(true);
   expect(new Set(seen).size).toBe(seen.length); // no competition twice
   await expect(lane(page, "now").getByText("While you wait:")).toHaveCount(0);
+});
+
+test("the panel fits the phone, everything in it is big enough to tap, and it leads to the full chat page", async ({ page }) => {
+  await openPlan(page);
+  await launcher(page).tap();
+  await expect(page.locator("[data-phase]")).toHaveAttribute("data-phase", "open");
+  const box = await page.locator("[data-phase]").boundingBox();
+  expect(box?.width).toBe(374); // 8px each side
+  expect(box?.height).toBeGreaterThan(844 * 0.85);
+  expect((box?.y ?? 0) + (box?.height ?? 0)).toBeLessThanOrEqual(844);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+  for (const target of await panel(page).locator("a, button, textarea").all()) {
+    expect((await target.boundingBox())?.height, await target.innerText()).toBeGreaterThanOrEqual(44);
+  }
+  await panel(page).getByRole("link", { name: "Open the full chat page" }).tap();
+  await expect(chatPage(page)).toBeVisible();
 });
 
 test("the plan page's chat: a changed detail shows the summary card, and confirming it builds the plan again", async ({ page }) => {

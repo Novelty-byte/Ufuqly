@@ -2,7 +2,8 @@
 
 import { ArrowUp, LoaderCircle, Maximize2, RotateCcw, X } from "lucide-react";
 import Image from "next/image";
-import Link from "next/link";
+import { fly } from "@/components/flight/fly";
+import { Link } from "@/components/flight/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent, type RefObject } from "react";
 import { cn } from "cn";
@@ -100,7 +101,7 @@ export function ChatPanel({ inputRef, onClose }: { inputRef: RefObject<HTMLTextA
   async function open(plan: Promise<string | null>) {
     const id = await plan;
     if (!id) return;
-    if (pathname !== `/plan/${id}`) return router.push(`/plan/${id}`);
+    if (pathname !== `/plan/${id}`) return void (fly(`/plan/${id}`) || router.push(`/plan/${id}`));
     // The plan on this page was built again: show it.
     router.refresh();
     onClose?.();

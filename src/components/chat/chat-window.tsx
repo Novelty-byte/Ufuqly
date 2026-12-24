@@ -2,14 +2,13 @@
 
 import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
-import { ArrowUp } from "lucide-react";
-import Image from "next/image";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import type { Facts } from "@/core/chat/facts";
 import { takeReopen } from "@/components/site/language";
 import { chatStore } from "@/lib/chat/browser";
 import { useMessages } from "@/messages/client/context";
+import { LauncherFaces } from "./chat-launcher";
 import { ChatPanel } from "./chat-panel";
 
 gsap.registerPlugin(useGSAP);
@@ -153,19 +152,7 @@ export function ChatWindow({ planFacts }: { /** On the plan page: the saved prof
           onClick={open}
           className="chat-launcher dark absolute inset-x-0 bottom-0 mx-auto cursor-pointer font-medium text-foreground"
         >
-          <span className="chat-label flex items-center gap-2.5">
-            <Image src="/favicon.svg" alt="" width={36} height={36} unoptimized className="rounded-[0.625rem]" />
-            <span className="text-left leading-tight">
-              <span className="block">{t.launcher}</span>
-              <span className="block text-[0.75rem] font-normal text-foreground/80">{t.launcherHint}</span>
-            </span>
-          </span>
-          <span aria-hidden className="chat-bar flex items-center">
-            <span className="grow text-left font-normal text-foreground/85">{t.placeholder}</span>
-            <span className="grid size-10 place-items-center rounded-full bg-primary text-primary-foreground">
-              <ArrowUp className="size-5" />
-            </span>
-          </span>
+          <LauncherFaces />
         </button>
       </div>
     </div>

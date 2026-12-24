@@ -2,7 +2,7 @@
 
 import gsap from "gsap";
 import { ArrowLeft, ArrowRight, ArrowUpRight } from "lucide-react";
-import Link from "next/link";
+import { Link } from "@/components/flight/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Wordmark } from "@/components/site/wordmark";
 import { useMessages } from "@/messages/client/context";

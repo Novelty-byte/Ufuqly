@@ -1,4 +1,7 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
+import { Flight } from "@/components/flight/flight";
+import { BackToHash } from "@/components/site/back-to-hash";
 import { Messages } from "@/messages/client/provider";
 import { HTML_LANG, LANGS } from "@/messages/lang";
 import { getLang, getMessages } from "@/messages/server";
@@ -21,6 +24,10 @@ export default async function RootLayout({ children }: LayoutProps<"/[lang]">) {
     <html lang={HTML_LANG[lang]} className={htmlClass}>
       <body className="min-h-full">
         <Messages lang={lang}>{children}</Messages>
+        <Flight />
+        <Suspense>
+          <BackToHash />
+        </Suspense>
       </body>
     </html>
   );

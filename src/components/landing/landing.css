@@ -8,18 +8,6 @@
   --curve: clamp(2.5rem, 9vw, 8rem); /* how high the last night rises over the morning */
 }
 
-/* the open chat: the page's colours run on behind it, and only what stands on them moves aside. Next keeps this page
-   in the document with `display: none` after the visitor has left it, and then the rule must not count. */
-body:has(> main:not([style*="display: none"]) > .hero) {
-  padding-right: 0;
-}
-.hero,
-.dates,
-.pitch-day,
-.services,
-.close {
-  padding-right: var(--chat-room);
-}
 /* below the first screen nothing is laid out until it's near, or until LandingMotion gets to it */
 .dates,
 .pitch,
@@ -197,15 +185,10 @@ html[data-intro] .wordmark-bottom {
 .hero-sky {
   inset: 0;
 }
-/* on a laptop, wider than the page by the open chat's width, and moved as one piece, so nothing in it is painted again */
+/* on a laptop the photos are wider than the page, which crops them closer */
 @media (width >= 64rem) {
   .hero-sky {
     inset: 0 calc(max(100vw / 3, 22.5rem) / -2);
-    will-change: translate;
-    transition: translate var(--motion-slow) var(--ease-out-soft);
-  }
-  body:has(.chat-shell:is([data-phase="opening"], [data-phase="open"]):not([style*="display: none"] *)) .hero-sky {
-    translate: calc(max(100vw / 3, 22.5rem) / -2);
   }
 }
 .hero-sky > picture {
@@ -572,7 +555,7 @@ html[data-intro] .wordmark-bottom {
   display: grid;
   place-items: center;
   min-height: 60svh;
-  padding: 5rem calc(1.25rem + var(--chat-room)) 5rem 1.25rem;
+  padding: 5rem 1.25rem;
   color: var(--foreground);
   text-align: center;
 }
@@ -1004,7 +987,7 @@ html[data-intro] .wordmark-bottom {
 /* ---------- Close and footer ---------- */
 .close {
   /* the name at the page's end, as wide as the page or half as high as the screen, and always whole above the launcher */
-  --mark: min((100vw - var(--chat-room) - 2.5rem) * 0.298, 25rem, 46svh);
+  --mark: min((100vw - 2.5rem) * 0.298, 25rem, 46svh);
   --mark-low: 5rem;
   --foot: calc(var(--mark-low) + var(--mark) + 1.75rem);
   position: relative;
@@ -1027,7 +1010,7 @@ html[data-intro] .wordmark-bottom {
   top: calc((var(--over) + var(--drop) + 2rem) * -1);
   bottom: calc(var(--foot) * -1); /* the section's own padding */
   left: 50%;
-  width: calc(100vw + max(100vw / 3, 22.5rem)); /* the words move over for the open chat, and this with them */
+  width: calc(100vw + max(100vw / 3, 22.5rem));
   translate: -50%;
 }
 .close > .land-wrap {
@@ -1042,7 +1025,6 @@ html[data-intro] .wordmark-bottom {
   position: absolute;
   inset: auto 0 0;
   height: calc(var(--mark) + var(--mark-low));
-  padding-right: var(--chat-room);
   overflow-x: clip;
 }
 .close-name {

@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { Link } from "@/components/flight/link";
 import { useRef, useState } from "react";
 import { useMessages } from "@/messages/client/context";
 import { Glitch } from "./glitch";

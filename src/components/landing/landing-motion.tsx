@@ -64,9 +64,9 @@ export function LandingMotion() {
         const day = document.querySelector<HTMLElement>(".pitch-day");
         const draw = () => {
           const side = `calc(${50 * (1 - open.by)}% - 1px)`;
-          // a short line at first, clear of the open chat; it reaches both edges a third of the way
+          // a short line at first; it reaches both edges a third of the way
           const short = Math.max(0, 1 - open.by * 3);
-          if (day) day.style.clipPath = open.by >= 1 ? "none" : `inset(${side} calc(${14 * short}% + var(--chat-room) * ${short}) ${side} ${14 * short}% round ${28 * (1 - open.by)}px)`;
+          if (day) day.style.clipPath = open.by >= 1 ? "none" : `inset(${side} ${14 * short}% ${side} ${14 * short}% round ${28 * (1 - open.by)}px)`;
         };
         const opening = gsap
           .timeline({ scrollTrigger: { trigger: ".pitch", start: "top top", end: "bottom bottom", scrub: 0.4 } })

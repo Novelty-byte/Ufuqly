@@ -1,5 +1,5 @@
 import { ArrowUpRight, CircleAlert, TriangleAlert } from "lucide-react";
-import Link from "next/link";
+import { Link } from "@/components/flight/link";
 import { formatDate } from "@/core/chat/format";
 import { ruleText } from "@/core/chat/reply";
 import { closesSoon, daysBetween } from "@/core/dates";

@@ -1,5 +1,5 @@
 import Image from "next/image";
-import Link from "next/link";
+import { Link } from "@/components/flight/link";
 import { Suspense } from "react";
 import { getMessages } from "@/messages/server";
 import { Glitch } from "./glitch";

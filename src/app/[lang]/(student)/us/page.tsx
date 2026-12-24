@@ -1,6 +1,6 @@
 import { ArrowRight } from "lucide-react";
 import type { Metadata } from "next";
-import Link from "next/link";
+import { Link } from "@/components/flight/link";
 import { Suspense } from "react";
 import { HoldingPage } from "@/components/holding-page";
 import { withRecords } from "@/core/plan";

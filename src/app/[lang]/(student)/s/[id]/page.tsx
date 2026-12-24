@@ -1,6 +1,6 @@
 import { ArrowLeft, ArrowRight, Check, CircleAlert, CircleHelp, Contrast, X } from "lucide-react";
 import type { Metadata } from "next";
-import Link from "next/link";
+import { Link } from "@/components/flight/link";
 import { Suspense, type ReactNode } from "react";
 import { HoldingPage } from "@/components/holding-page";
 import { coveredList, OfficialLink } from "@/components/plan/plan-card";

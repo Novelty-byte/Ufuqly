@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { Link } from "@/components/flight/link";
 import { getMessages } from "@/messages/server";
 import { Book } from "./book";
 import phone from "./hero-phone.webp";

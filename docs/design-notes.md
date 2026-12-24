@@ -285,4 +285,37 @@ no gloss, no new library, and CSS does the moving. Reduced motion turns the move
   rests while the footer is off the screen, and stands still with reduced motion.
 - **The book's room (24 Dec):** the book stands in the space left between the hero's buttons and the launcher
   (`.hero-room`), in the middle on every screen, and never gets larger than that space, so it can't touch either.
+- **The landing page's chat button (24 Dec, the user's choice):** it leads to `/start`, the full chat page. The chat
+  window, with its launcher and panel (section 7), is on the plan page only. The button looks and widens the same
+  (`chat-launcher.tsx`).
 - **Addresses:** `/en/...` and `/ur/...` redirect to the plain address, so the student's own language always decides.
+
+## 10. The flight between pages (24 Dec 2026)
+
+Every link to another page plays it, and so does the chat when it has built a plan (`src/components/flight/`).
+
+**What was looked at:** the page transitions on details.so. Its rule is that the best ones are fast and clear about where
+the visitor is going.
+
+| Example | What it does | What we took |
+| --- | --- | --- |
+| Monument | A shape from the brand wipes over the page, shows the logo and wipes off the same way | cover, a short hold with the name, uncover |
+| Delta Cafés | The logo's triangle grows and is the window to the new page | the logo's own cut is the opening |
+| AUGE | A curved sheet rises over the old page | a curved edge, not a straight one |
+| Arboresens, SAFDS | The new page slides over while the old one steps back | the page changes out of sight |
+
+**Ours:** "ufuq" is the horizon, and the logo is cut by one. Two halves of a sky close over the page and meet along a
+curve from the bottom left corner to the top right. A plane in Ufuqly's colours flies along it, comes in, levels out and
+banks away. Its trail is the horizon: the six letters unfold from it as the plane goes by. Then the sky opens along the
+trail, the upper halves of the letters going up and the lower ones down, and the new page is there.
+
+- **Time:** 1.8 s, and the new page shows from 1.2 s. The times are at the top of `sky.tsx`. A page that isn't there yet
+  stays behind the sky, for 8 s at the most.
+- **The pictures** are 3D models rendered in Blender: an airliner of an A320's size in 25 positions, a deck of clouds,
+  single clouds, and the logo as solid letters. Matte, no glow. About 225 KB together, fetched after the page has loaded.
+- **Smooth on a slow phone:** only `transform` and `opacity` move, worked out before the start, so the new page can start
+  up underneath. Painting it does hold up everything that moves, so it waits until the plane has left.
+- **The line comes out of the tail** in every picture (`TAIL` in `sky.tsx`), and the plane flies at one speed along the
+  curve. When the line began under the wings, the body hid more or less of it and it seemed to lag.
+- **No flight** with reduced motion or data saving, for a new tab, a place on the same page, or back and forward, or if
+  the pictures aren't loaded yet. Then the page changes as before.

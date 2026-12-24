@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { Link } from "@/components/flight/link";
 import { cn } from "cn";
 import { formatDate, formatShortMonth } from "@/core/chat/format";
 import { byDate, closesSoon, daysBetween } from "@/core/dates";

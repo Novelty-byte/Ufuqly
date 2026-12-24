@@ -1,7 +1,7 @@
 "use client";
 
 import { BellRing, LoaderCircle, Mail } from "lucide-react";
-import Link from "next/link";
+import { Link } from "@/components/flight/link";
 import { useActionState, useState } from "react";
 import { cn } from "cn";
 import { turnOnReminders } from "@/app/[lang]/(student)/settings/actions";

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { Link } from "@/components/flight/link";
 import { Plane } from "lucide-react";
 import { LOGO_LETTERS, LOGO_SIZE, Wordmark } from "@/components/site/wordmark";
 import { getMessages } from "@/messages/server";

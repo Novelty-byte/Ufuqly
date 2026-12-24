@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { Link } from "@/components/flight/link";
 import { CheckForm } from "@/components/check/check-form";
 import { Scene } from "@/components/site/scene";
 import { getMessages } from "@/messages/server";

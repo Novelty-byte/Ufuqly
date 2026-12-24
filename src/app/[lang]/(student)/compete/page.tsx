@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { Link } from "@/components/flight/link";
 import { Suspense } from "react";
 import { CompetitionList } from "@/components/compete/competition-list";
 import { NstcRouteCard } from "@/components/compete/nstc-route";

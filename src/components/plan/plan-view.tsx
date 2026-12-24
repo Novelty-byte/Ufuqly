@@ -1,7 +1,7 @@
 "use client";
 
 import { CalendarPlus, Check } from "lucide-react";
-import Link from "next/link";
+import { Link } from "@/components/flight/link";
 import { useState } from "react";
 import { cn } from "cn";
 import { buildIcs } from "@/core/ics";

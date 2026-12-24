@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { ChatWindow } from "@/components/chat/chat-window";
+import { ChatLauncher } from "@/components/chat/chat-launcher";
 import { Close } from "@/components/landing/close";
 import { Dates } from "@/components/landing/dates";
 import { Hero } from "@/components/landing/hero";
@@ -37,9 +37,7 @@ export default function Home() {
         </Suspense>
       </main>
       <Close />
-      <Suspense>
-        <ChatWindow />
-      </Suspense>
+      <ChatLauncher />
       <LandingMotion />
     </>
   );

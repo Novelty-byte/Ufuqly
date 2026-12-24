@@ -135,8 +135,8 @@ test("the book stands in the middle, clear of the buttons and the chat's launche
       const box = (selector: string) => page.locator(selector).evaluate((el) => el.getBoundingClientRect().toJSON());
       const at = `${value} ${width}x${height}`;
       await expect.poll(async () => (await box(".hero-book-view")).top - (await box(".hero-actions")).bottom, at).toBeGreaterThanOrEqual(0); // the whole square it turns in
+      await expect.poll(async () => (await box(".chat-launcher")).top - (await box(".hero-book")).bottom, at).toBeGreaterThan(0); // once it has risen into place
       const book = await box(".hero-book");
-      expect((await box(".chat-launcher")).top, at).toBeGreaterThan(book.bottom);
       expect(book.width, at).toBeGreaterThan(100);
       expect(Math.abs(book.left + book.width / 2 - width / 2), at).toBeLessThan(2);
     }

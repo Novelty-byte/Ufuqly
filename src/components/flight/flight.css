@@ -1,0 +1,118 @@
+/* The flight between two pages (sky.tsx). It lies over everything, and nothing in it glows. */
+.flight {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw; /* not the page's own size: that changes on the way, when its scroll bar goes, and all of this would be drawn again */
+  height: 100vh;
+  z-index: 80;
+  overflow: clip;
+  --name: min(60vw, 36rem); /* how wide the name is */
+  --plane: clamp(16rem, 38vw, 36rem);
+}
+.flight[hidden] {
+  display: none;
+}
+/* nothing under the closed sky is drawn, so the plane has the graphics chip to itself. It can still be focused and read. */
+[data-covered] body > :not(.flight) {
+  opacity: 0 !important;
+}
+.flight img {
+  max-width: none;
+}
+.flight-half {
+  position: absolute;
+  inset: 0;
+  will-change: transform;
+}
+.flight-sheet {
+  position: absolute;
+  inset-block: 0;
+  background: linear-gradient(#1d4a7c, #6fa6cb 50%, #b9d5e6);
+}
+.flight-sheet > img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+/* the vapour along the cut, while the halves are apart */
+.flight-puffs {
+  position: absolute;
+  inset: 0;
+}
+.flight-puffs > img {
+  position: absolute;
+  width: calc(max(17vw, 9.5rem) * var(--size));
+  translate: -50% -58%;
+}
+.flight-sky > .flight-puffs > img {
+  translate: -50% -46%;
+}
+/* the logo's two halves, on either side of the horizon; each letter has a window of its own to come out of */
+.flight-name {
+  position: absolute;
+  left: calc(50% - var(--name) / 2);
+  width: var(--name);
+}
+.flight-sky > .flight-name {
+  bottom: 50%;
+}
+.flight-sea > .flight-name {
+  top: 50%;
+}
+.flight-name > span {
+  position: absolute;
+  height: 100%;
+  overflow: hidden;
+}
+.flight-name img {
+  position: absolute;
+}
+.flight-trail {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+.flight-trail > svg {
+  width: 100%;
+  height: 100%;
+}
+/* vapour, soft and matte: a wide thin veil and a denser middle */
+.flight-trail path {
+  fill: none;
+  stroke: #f3f7fa;
+  stroke-width: 12;
+  opacity: 0.35;
+  filter: blur(3px);
+}
+.flight-trail path + path {
+  stroke-width: 5;
+  opacity: 0.8;
+  filter: blur(1px);
+}
+.flight-plane {
+  position: absolute;
+  transform-origin: 0 0;
+  top: 0;
+  left: 0;
+  width: var(--plane);
+  aspect-ratio: 478 / 167; /* one picture of plane.webp */
+  overflow: hidden;
+  will-change: transform;
+}
+.flight-plane > img {
+  width: 500%;
+  height: 500%;
+}
+.flight-near {
+  position: absolute;
+  left: 0;
+  bottom: -9vh;
+  width: max(62vw, 26rem);
+  will-change: transform;
+}
+.flight-near + .flight-near {
+  top: -7vh;
+  bottom: auto;
+  width: max(44vw, 20rem);
+}

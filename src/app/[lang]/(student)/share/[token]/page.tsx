@@ -1,7 +1,7 @@
 import { createClient } from "@supabase/supabase-js";
 import type { Metadata } from "next";
 import { io } from "next/cache";
-import Link from "next/link";
+import { Link } from "@/components/flight/link";
 import { Suspense } from "react";
 import { HoldingPage } from "@/components/holding-page";
 import { OfficialLink } from "@/components/plan/plan-card";

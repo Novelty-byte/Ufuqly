@@ -1,6 +1,29 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { chatPage, fakeTurns, launcher, phase, textBox } from "./chat";
+import { createServerClient } from "@supabase/ssr";
+import { chatPage, facts, fakeTurns, launcher, launchLink, makePlan, phase, textBox } from "./chat";
 import { messages } from "../src/messages/en";
+
+process.loadEnvFile(".env.local");
+
+// The chat window is on the plan page, so one student is signed in and saved, without Gemini. In one worker: one student.
+test.describe.configure({ mode: "serial" });
+let made: Awaited<ReturnType<typeof makePlan>>;
+test.beforeAll(async ({ browser }) => {
+  made = await makePlan(browser, facts);
+});
+test.afterAll(async () => {
+  if (!made) return;
+  const own = createServerClient(process.env.NEXT_PUBLIC_SUPABASE_URL as string, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY as string, { cookies: { getAll: () => made.state.cookies, setAll: () => {} } });
+  expect((await own.from("profiles").delete().eq("id", made.path.split("/").at(-1) as string)).error).toBeNull();
+});
+test.beforeEach(async ({ context }) => {
+  await context.addCookies(made.state.cookies);
+});
+/** Opens the plan and waits until React has taken over the launcher, so a click counts. */
+async function openPlan(page: Page) {
+  await page.goto(made.path);
+  await page.waitForFunction(() => Object.keys(document.querySelector(".chat-launcher") ?? {}).some((k) => k.startsWith("__reactProps")));
+}
 
 /** Records every phase and clip the window goes through from now on. */
 async function recordMorph(page: Page) {
@@ -26,8 +49,21 @@ const barDrawn = (page: Page) =>
     return el.contains(document.elementFromPoint(box.left + 24, box.bottom - 28));
   });
 
-test("hovering only widens the launcher into a message bar, which closes again when the mouse leaves", async ({ page }) => {
+test("the landing page's launcher widens under the mouse and leads to the full chat page; no chat window opens there", async ({ page }) => {
   await page.goto("/");
+  await expect(launchLink(page)).toBeVisible();
+  expect(await place(launchLink(page))).toEqual([616, 824, 208, 56]); // the bottom middle
+  await launchLink(page).hover();
+  await expect.poll(() => place(launchLink(page))).toEqual([490, 824, 460, 56]);
+  await expect(page.locator(".chat-bar")).toHaveCSS("opacity", "1");
+  await expect(page.locator("[data-phase]")).toHaveCount(0);
+  await launchLink(page).click();
+  await expect(page).toHaveURL(/\/start$/);
+  await expect(chatPage(page).getByRole("textbox")).toBeFocused();
+});
+
+test("hovering only widens the launcher into a message bar, which closes again when the mouse leaves", async ({ page }) => {
+  await openPlan(page);
   await expect(launcher(page)).toBeVisible();
   expect(await place(launcher(page))).toEqual([616, 824, 208, 56]); // the bottom middle
   await launcher(page).hover();
@@ -44,7 +80,7 @@ test("hovering only widens the launcher into a message bar, which closes again w
 });
 
 test("a click opens the chat, and it stays open when the mouse leaves; the close button closes it", async ({ page }) => {
-  await page.goto("/");
+  await openPlan(page);
   await launcher(page).hover();
   await expect.poll(() => place(launcher(page))).toEqual([490, 824, 460, 56]);
   await recordMorph(page);
@@ -58,14 +94,13 @@ test("a click opens the chat, and it stays open when the mouse leaves; the close
   await page.waitForTimeout(800);
   expect(await phase(page)).toBe("open");
 
-  // the right third of the screen: the words move beside it, and the night sky runs on behind it
+  // the right third of the screen: the page moves beside it
   expect(await place(shell(page))).toEqual([960, 84, 460, 796]); // under the 64px header
   const rightEdge = async (part: string) => {
     const box = await page.locator(part).boundingBox();
     return Math.round((box?.x ?? 0) + (box?.width ?? 0));
   };
-  await expect.poll(() => rightEdge(".hero-text")).toBeLessThanOrEqual(960);
-  expect(await rightEdge(".hero")).toBe(1440);
+  await expect.poll(() => rightEdge("#page > main")).toBeLessThanOrEqual(960);
 
   await page.getByRole("button", { name: "Close chat" }).click();
   await expect(shell(page)).toHaveAttribute("data-phase", "closed");
@@ -75,7 +110,7 @@ test("a click opens the chat, and it stays open when the mouse leaves; the close
 
 test("Esc closes it, and the conversation is kept", async ({ page }) => {
   await fakeTurns(page, {});
-  await page.goto("/");
+  await openPlan(page);
   await launcher(page).click();
   await expect(textBox(page)).toBeFocused();
   await page.keyboard.type("I am in class 12");
@@ -95,7 +130,7 @@ test("Esc closes it, and the conversation is kept", async ({ page }) => {
 });
 
 test("the open chat starts under the page's header, and a narrower window opens it over the page as before", async ({ page }) => {
-  await page.goto("/");
+  await openPlan(page);
   await launcher(page).click();
   await expect(shell(page)).toHaveAttribute("data-phase", "open");
   await page.addStyleTag({ content: ":root { --site-header: 72px }" });
@@ -110,7 +145,7 @@ test("the open chat starts under the page's header, and a narrower window opens 
 
 for (const key of ["Enter", "Space"]) {
   test(`${key} opens it from the keyboard`, async ({ page }) => {
-    await page.goto("/");
+    await openPlan(page);
     await launcher(page).focus();
     await expect(launcher(page)).toBeFocused();
     await page.keyboard.press(key);
@@ -120,7 +155,7 @@ for (const key of ["Enter", "Space"]) {
 }
 
 test("Esc halfway through opening closes it again", async ({ page }) => {
-  await page.goto("/");
+  await openPlan(page);
   await launcher(page).click();
   await page.waitForTimeout(120);
   await page.keyboard.press("Escape");
@@ -131,7 +166,7 @@ test("Esc halfway through opening closes it again", async ({ page }) => {
 
 test("with reduced motion it opens and closes without the morph", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto("/");
+  await openPlan(page);
   await recordMorph(page);
   await launcher(page).click();
   await expect(page.locator("[data-phase]")).toHaveAttribute("data-phase", "open");
@@ -145,7 +180,7 @@ test("with reduced motion it opens and closes without the morph", async ({ page 
 // Next keeps the last few pages in the document, hidden, so their styles must not reach the page on the screen.
 test("the full chat page has the whole width and carries the conversation on; the open chat left behind takes no room", async ({ page }) => {
   await fakeTurns(page, {});
-  await page.goto("/");
+  await openPlan(page);
   const header = page.locator(".site-header:visible");
   const room = () => page.evaluate(() => Math.round(parseFloat(getComputedStyle(document.body).getPropertyValue("--chat-room"))));
   await launcher(page).click();
@@ -165,7 +200,7 @@ test("the full chat page has the whole width and carries the conversation on; th
   await expect(page.getByRole("heading", { level: 1, name: messages.compete.title })).toBeVisible();
   await expect.poll(room).toBe(0);
 
-  // the skip link leads to the page on the screen, not to the hidden landing page
+  // the skip link leads to the page on the screen, not to a hidden one
   await page.locator(".skip-link:visible").focus();
   await page.keyboard.press("Enter");
   expect(await page.evaluate(() => (document.querySelector(":target") as HTMLElement | null)?.checkVisibility())).toBe(true);

@@ -1,7 +1,10 @@
 // Shared steps for the chat tests.
-import type { Page, Route } from "@playwright/test";
+import type { Browser, Page, Route } from "@playwright/test";
 
+/** The chat window's launcher, on the plan page. */
 export const launcher = (page: Page) => page.getByRole("button", { name: "Chat with Ufuqly" });
+/** The landing page's launcher, which leads to /start. */
+export const launchLink = (page: Page) => page.getByRole("link", { name: "Chat with Ufuqly" });
 export const panel = (page: Page) => page.getByRole("dialog", { name: "Chat with Ufuqly" });
 /** The full chat page (/start). */
 export const chatPage = (page: Page) => page.getByRole("region", { name: "Chat with Ufuqly" });
@@ -18,4 +21,36 @@ export async function fakeTurns(page: Page, reply: Record<string, unknown> | ((r
     if (typeof reply === "function") return reply(route);
     await route.fulfill({ json: { state, reply: "Got it.", question: birthYear, message: "", records: [], complete: false, ...reply } });
   });
+}
+
+export const facts = {
+  birthYear: 2008,
+  board: "FBISE",
+  group: "pre_medical",
+  stage: "class_12",
+  marks: { basis: "part1", pct: 88, grades: null, unknown: false },
+  countries: ["GB", "TR", "EU"],
+  fields: ["medicine"],
+  budget: "1_to_5_lakh",
+  english: { test: "ielts", score: 6.5 },
+  sat: null,
+};
+
+/** Chats with scripted turns up to "Looks right"; the plan is then built by the real route from the real records. */
+export async function makePlan(browser: Browser, answers: object) {
+  const page = await (await browser.newContext()).newPage();
+  let turn = 0;
+  const summary = { id: "summary", text: "Here's what I have.", multi: false, chips: [{ value: "looks_right", label: "Looks right" }] };
+  await fakeTurns(page, async (route) => {
+    const complete = turn++ > 0;
+    await route.fulfill({ json: { state: { v: 1, facts: answers, turns: 9, sideRun: 0, focus: null, history: [] }, reply: "", question: complete ? null : summary, records: [], complete } });
+  });
+  await page.goto("/start");
+  await textBox(page).fill("hello");
+  await page.keyboard.press("Enter");
+  await page.getByRole("button", { name: "Looks right" }).click();
+  await page.waitForURL(/\/plan\/[0-9a-f-]{36}$/, { timeout: 30_000 });
+  const made = { path: new URL(page.url()).pathname, state: await page.context().storageState() };
+  await page.context().close();
+  return made;
 }

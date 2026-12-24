@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
-import Link from "next/link";
+import { Link } from "@/components/flight/link";
 import { Suspense } from "react";
 import { ChatWindow } from "@/components/chat/chat-window";
 import { HoldingPage } from "@/components/holding-page";
