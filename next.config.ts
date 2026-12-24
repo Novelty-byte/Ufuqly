@@ -6,6 +6,8 @@ const STUDENT_PAGES = ["/", "/start", "/plan/:path*", "/s/:path*", "/us/:path*",
 const to = (lang: string, source: string) => `/${lang}${source === "/" ? "" : source}`;
 
 const nextConfig: NextConfig = {
+  // The [lang] part of a route is ours alone: an address that has it would ignore the student's own choice.
+  redirects: async () => [{ source: "/:lang(en|ur)/:path*", destination: "/:path*", permanent: false }],
   rewrites: async () => ({
     beforeFiles: [
       ...STUDENT_PAGES.map((source) => ({ source, has: [{ type: "cookie" as const, key: "lang", value: "ur" }], destination: to("ur", source) })),

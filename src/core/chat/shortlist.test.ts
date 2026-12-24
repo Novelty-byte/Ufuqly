@@ -49,4 +49,8 @@ describe("side questions about the student's own shortlist", () => {
   it("answers about the plan with the next deadlines, passed ones last", () => {
     expect(ask("what is my next deadline?")).toEqual(["Beta", "Alpha", "Delta"]);
   });
+  it("understands the same questions in Roman Urdu", () => {
+    expect(ask("sab se pehle kis ki date hai?")).toEqual(["Beta", "Alpha", "Delta"]);
+    expect(ask("aakhri tareekh kab hai?")).toEqual(["Beta", "Alpha", "Delta"]);
+  });
 });

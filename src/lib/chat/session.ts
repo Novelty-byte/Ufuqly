@@ -93,6 +93,7 @@ export function createChatStore(deps: ChatDeps) {
       log: [...get().log, { role: "ufuqly", reply, question: question?.text ?? "", records }],
       // After Looks right the summary stays, so the student can still fix something or try again.
       question: question ?? get().question,
+      lang: question ? deps.language().lang : get().lang,
       pending: null,
     });
     if (!complete) return null;

@@ -153,11 +153,11 @@ export function canEnter(c: PlanCompetition, student: Pick<PlanProfile, "stage" 
   if (student.birth_year !== null) {
     // Only the birth year is known, so an age limit rules her out only when she can't meet it.
     const oldest = yearOf(c.deadline) - student.birth_year;
-    const range = /\bages? (\d+)\s*(?:-|to)\s*(\d+)/i.exec(text);
+    const range = /\bages? (\d+)\s*(?:-|–|to)\s*(\d+)/i.exec(text);
     const max = Math.min(c.max_age ?? Infinity, range ? Number(range[2]) : Infinity);
     if (oldest - 1 > max || (range && oldest < Number(range[1]))) return false;
   }
-  const classes = /\bclass(?:es)? (\d+)\s*(?:-|to)\s*(\d+)/i.exec(text);
+  const classes = /\bclass(?:es)? (\d+)\s*(?:-|–|to)\s*(\d+)/i.exec(text);
   if (classes) return schoolClass !== null && schoolClass >= Number(classes[1]) && schoolClass <= Number(classes[2]);
   if (/\bages?\b/i.test(text) && !/^all classes\b/i.test(text)) return schoolClass !== null || student.birth_year !== null;
   if (/^all$/i.test(text)) return true;

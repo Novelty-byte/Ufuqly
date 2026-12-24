@@ -32,6 +32,17 @@ describe("chat session", () => {
     expect(store.get().log.at(-1)).toEqual({ role: "ufuqly", reply: "Got it.", question: question.text, records: [] });
   });
 
+  it("remembers the language a new question came in, so it isn't asked for again", async () => {
+    let lang: "en" | "ur" = "en";
+    const sendTurn = vi.fn(async () => turn);
+    const { store } = setup({ sendTurn, language: () => ({ lang, messages }) });
+    await store.send({ type: "text", text: "hi" }, "hi");
+    lang = "ur";
+    await store.send({ type: "text", text: "salam" }, "salam");
+    await store.translate();
+    expect(sendTurn).toHaveBeenCalledTimes(2);
+  });
+
   it("ignores a second message while one is on its way", async () => {
     const { store, deps } = setup();
     await Promise.all([store.send({ type: "text", text: "one" }, "one"), store.send({ type: "text", text: "two" }, "two")]);

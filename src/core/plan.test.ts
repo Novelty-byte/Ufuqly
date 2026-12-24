@@ -155,6 +155,8 @@ describe("extra 8: while you wait", () => {
     expect(enter("Class 9-12", "class_12")).toBe(true);
     expect(enter("Class 9-10 (under 16 on 31 Dec)", "class_12")).toBe(false);
     expect(enter("Class 9-12", "finished")).toBe(false);
+    expect(enter("Class 9–12", "class_12")).toBe(true);
+    expect(enter("Class 9–10", "class_12")).toBe(false);
     expect(enter("Ages 13-18", "class_12")).toBe(true);
     expect(enter("Ages 13-18", "class_12", 2005)).toBe(false);
     expect(enter("Ages 19 and under", "class_12", 2005, { max_age: 19 })).toBe(false);

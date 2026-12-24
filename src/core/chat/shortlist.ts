@@ -8,13 +8,13 @@ import { MAX_RECORDS, type ScholarshipRecord } from "./records";
 
 const COVERAGE_WORDS: Record<CoverageItem, RegExp> = {
   tuition: /\b(tuition|fees?)\b/i,
-  stipend: /\b(stipend|living|monthly|allowance)\b/i,
-  housing: /\b(housing|accommodation|hostel|dorm|rent)\b/i,
+  stipend: /\b(stipend|living|monthly|allowance|mahana)\b/i,
+  housing: /\b(housing|accommodation|hostel|dorm|rent|rehaish|rehne)\b/i,
   flights: /\b(flights?|airfare|tickets?|travel)\b/i,
   insurance: /\b(insurance|medical cover)\b/i,
   app_fee: /\bapplication fee\b/i,
 };
-const ABOUT_PLAN = /\b(deadlines?|scholarships?|plan|shortlist|first|next|soon(est)?|close|closing|apply|free)\b/i;
+const ABOUT_PLAN = /\b(deadlines?|scholarships?|plan|shortlist|first|next|soon(est)?|close|closing|apply|free|pehl[aei]|agl[aei]|jald[i]?|muft|aakhri)\b/i;
 /** Two-letter country names are read in capitals only, so "us" and "uk" inside a sentence never count by chance. */
 const SHORT_COUNTRY = /\b(US|USA|UK|UAE|EU)\b/g;
 

@@ -17,7 +17,8 @@ export async function switchLanguage(lang: Lang, reopenChat = false): Promise<vo
   } catch {
     // Storage is blocked: the window stays closed after the load.
   }
-  await saveLanguage(lang).catch(() => {});
+  // The cookie is enough for the pages; a slow network must not hold up the switch.
+  await Promise.race([saveLanguage(lang).catch(() => {}), new Promise((done) => setTimeout(done, 2500))]);
   window.location.reload();
 }
 

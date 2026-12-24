@@ -8,7 +8,7 @@ import { COUNTRY_CODES, countryName } from "./countries";
 import { asksCitizenship, BUDGET_BAND_IDS, BUDGET_BANDS, OTHER_BOARD, requiredBasis, type ChatStage, type Facts } from "./facts";
 import { needed, nextQuestion, type FlowContext } from "./flow";
 
-/** What the chat writes. `lang`, `email` and `email_opt_in` keep their defaults or their saved values. */
+/** What the chat writes. `lang` is saved beside it, from the page's language; `email` and `email_opt_in` keep their saved values. */
 export type ProfileColumns = {
   /** Null when the student's board isn't listed. */
   board: string | null;
