@@ -76,10 +76,11 @@ async function settled() {
   for (const until = performance.now() + 2500; performance.now() < until && loading(); ) await wait(60);
 }
 
-/** Until the browser has drawn what changed and keeps up again: three frames in a row on time. A hidden tab has no frames. */
-async function drawn(longest: number) {
+/** Until the browser has drawn what changed and keeps up again: so many frames in a row on time. The first few after a
+    change still are, before the drawing starts. A hidden tab has no frames. */
+async function drawn(frames: number, longest: number) {
   const until = performance.now() + longest;
-  for (let calm = 0; calm < 3 && performance.now() < until; ) {
+  for (let calm = 0; calm < frames && performance.now() < until; ) {
     const from = performance.now();
     await Promise.race([new Promise(requestAnimationFrame), wait(200)]);
     calm = performance.now() - from < 40 ? calm + 1 : 0;
@@ -155,7 +156,7 @@ export function Sky() {
 
       // all of it is drawn once where nobody sees it, so that the first moments of the flight aren't spent on that
       box.style.opacity = "0.01";
-      await Promise.all([drawn(300), wait(first ? FIRST : AGAIN)]);
+      await Promise.all([drawn(3, 300), wait(first ? FIRST : AGAIN)]);
       box.style.opacity = "";
       first = false;
 
@@ -214,7 +215,7 @@ export function Sky() {
       startGoing(() => router.push(href));
       await Promise.all([crossed, Promise.race([page.then(settled), wait(LONGEST)])]);
       delete document.documentElement.dataset.covered;
-      await Promise.all([drawn(1200), wait(HOLD)]);
+      await Promise.all([drawn(10, 1200), wait(HOLD)]);
 
       // the sky opens along the trail, behind the plane
       const open = { duration: OPENING, easing: EASE_OPEN };
