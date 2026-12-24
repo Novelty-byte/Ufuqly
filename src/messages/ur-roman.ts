@@ -96,7 +96,7 @@ export const messages: Messages = {
       basis: {
         announced: "Yeh aap ke board ki official date hai.",
         examEnd: (examEnd: string, days: number, year: number) =>
-          `Aap ke exams ${examEnd} ko khatam hote hain, aur ${year} mein aap ke board ne exams ke ${days} din baad result diya tha. Yeh andaza hai, official date nahi.`,
+          `Aap ke exams ${examEnd} ko khatam hote hain, aur ${year} mein aap ke board ne exams ke ${days} din baad result diya tha. Yeh us ke aur pichle result ki date ke beech ki date hai. Yeh andaza hai, official date nahi.`,
         moved: (year: number) => `Aap ke board ne is saal ki exam dates abhi nahi di, is liye yeh woh date hai jab ${year} ka result aaya tha. Yeh andaza hai, official date nahi.`,
         student: "Yeh aap ka apna andaza hai, official date nahi.",
       },

@@ -97,7 +97,7 @@ export const messages = {
       basis: {
         announced: "This is your board's official date.",
         examEnd: (examEnd: string, days: number, year: number) =>
-          `Your exams end on ${examEnd}, and in ${year} your board took ${days} days after exams to publish. This is an estimate, not an official date.`,
+          `Your exams end on ${examEnd}, and in ${year} your board took ${days} days after exams to publish. This is halfway between that and the date of its last result. It's an estimate, not an official date.`,
         moved: (year: number) => `Your board hasn't given this year's exam dates yet, so this is the date its ${year} result came out. It's an estimate, not an official date.`,
         student: "This is your estimate, not an official date.",
       },

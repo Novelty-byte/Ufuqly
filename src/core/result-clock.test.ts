@@ -26,23 +26,35 @@ describe("Result Clock confidence table", () => {
     expect(e).toMatchObject({ resultDate: "2027-07-28", confidence: "high", method: "announced" });
   });
 
-  it("row 2: exam end + last year's gap, medium when the last two gaps are within 10 days", () => {
-    // 2026 gap 72 days, 2025 gap 66 days: 6 days apart.
+  it("row 2: halfway between exam end + last year's gap and last year's date, medium when the last two gaps are within 10 days", () => {
+    // 2026 gap 72 days (29 Jul 2027), 2025 gap 66 days: 6 days apart. Last year's date is 31 Jul.
     const history = [row(2027, "2027-05-18", null), row(2026, "2026-05-20", "2026-07-31"), row(2025, "2025-05-22", "2025-07-27")];
     const e = estimateResult(history, B, "hssc_part2", 2027, null);
-    expect(e).toMatchObject({ resultDate: "2027-07-29", confidence: "medium", method: "exam_end_plus_gap" });
+    expect(e).toMatchObject({ resultDate: "2027-07-30", confidence: "medium", method: "exams_and_last_date" });
     expect(e?.basis).toMatchObject({ examEnd: "2027-05-18", gapDays: 72, gapYear: 2026, otherGapDays: 66 });
   });
 
   it("row 3: low when only one past gap is known", () => {
     const history = [row(2027, "2027-05-18", null), row(2026, "2026-05-20", "2026-07-31"), row(2025, null, "2025-07-27")];
-    expect(estimateResult(history, B, "hssc_part2", 2027, null)).toMatchObject({ resultDate: "2027-07-29", confidence: "low" });
+    expect(estimateResult(history, B, "hssc_part2", 2027, null)).toMatchObject({ resultDate: "2027-07-30", confidence: "low" });
   });
 
   it("row 3: low when the two gaps differ by more than 10 days", () => {
     // 2026 gap 72 days, 2025 gap 120 days.
     const history = [row(2027, "2027-05-18", null), row(2026, "2026-05-20", "2026-07-31"), row(2025, "2025-05-22", "2025-09-19")];
-    expect(estimateResult(history, B, "hssc_part2", 2027, null)).toMatchObject({ resultDate: "2027-07-29", confidence: "low" });
+    expect(estimateResult(history, B, "hssc_part2", 2027, null)).toMatchObject({ resultDate: "2027-07-30", confidence: "low" });
+  });
+
+  it("exams much later than last year move the result only half as far", () => {
+    // Exams end 24 days later: 24 Sep by the gap alone, 31 Aug by last year's date alone.
+    const history = [row(2027, "2027-06-23", null), row(2026, "2026-05-30", "2026-08-31")];
+    expect(estimateResult(history, B, "hssc_part2", 2027, null)?.resultDate).toBe("2027-09-12");
+  });
+
+  it("uses an older gap when last year has no exam end, but always the latest date", () => {
+    // 2025's gap of 72 days gives 1 Aug; 2026's date is 20 Sep.
+    const history = [row(2027, "2027-05-21", null), row(2026, null, "2026-09-20"), row(2025, "2025-05-21", "2025-08-01")];
+    expect(estimateResult(history, B, "hssc_part2", 2027, null)).toMatchObject({ resultDate: "2027-08-26", basis: { gapYear: 2025 } });
   });
 
   it("row 4: no exam end for the year: the latest known result date moved to that year, low", () => {
@@ -107,7 +119,7 @@ describe("class stages and paperwork", () => {
       { board: "CAIE (Cambridge)", exam: "al_may_june", year: 2026, student_group: "all", status: "result_out", exam_end: "2026-06-16", result_date: "2026-08-11" },
     ];
     const clock = resultClock({ ...base, board: "CAIE (Cambridge)", group: "pre_medical", history: al });
-    expect(clock.target).toMatchObject({ exam: "al_may_june", year: 2027, resultDate: "2027-08-10", method: "exam_end_plus_gap" });
+    expect(clock.target).toMatchObject({ exam: "al_may_june", year: 2027, resultDate: "2027-08-11", method: "exams_and_last_date" });
   });
 
   it("Master's stage: the degree's month as 'your estimate', no IBCC range, HEC reminder", () => {
