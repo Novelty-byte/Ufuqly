@@ -26,7 +26,7 @@ export function sessionYear(today: IsoDate): number {
   return monthOf(today) >= 10 ? yearOf(today) + 1 : yearOf(today);
 }
 
-export type EstimateMethod = "announced" | "exam_end_plus_gap" | "latest_date_moved";
+export type EstimateMethod = "announced" | "exams_and_last_date" | "latest_date_moved";
 
 export type Estimate = {
   exam: ExamCode;
@@ -111,32 +111,37 @@ export function estimateResult(
     return { exam, year, resultDate: y.resultDate, confidence: "high", method: "announced", basis: {} };
   }
 
-  // Rows 2 and 3: this year's exam end + last year's gap.
-  if (y.examEnd) {
-    const last = gap(yearData(rows, year - 1, group));
-    const before = gap(yearData(rows, year - 2, group));
-    const used = last ?? before;
-    if (used !== null) {
-      const agree = last !== null && before !== null && Math.abs(last - before) <= GAP_AGREEMENT_DAYS;
-      return {
-        exam,
-        year,
-        resultDate: addDays(y.examEnd, used),
-        confidence: agree ? "medium" : "low",
-        method: "exam_end_plus_gap",
-        basis: { examEnd: y.examEnd, gapDays: used, gapYear: last !== null ? year - 1 : year - 2, ...(before !== null && last !== null ? { otherGapDays: before } : {}) },
-      };
-    }
-  }
-
-  // Row 4: no exam end (or no past gap to add to it): the latest known result date, moved to this year.
+  // The latest known result date, moved to this year.
   const latest = [...new Set(rows.map((r) => r.year))]
     .filter((yr) => yr < year)
     .sort((a, b) => b - a)
     .map((yr) => ({ yr, date: yearData(rows, yr, group).resultDate }))
     .find((d) => d.date !== null);
-  if (latest?.date) {
-    return { exam, year, resultDate: moveToYear(latest.date, year), confidence: "low", method: "latest_date_moved", basis: { movedFromYear: latest.yr } };
+  const sameDate = latest?.date ? moveToYear(latest.date, year) : null;
+
+  // Rows 2 and 3: halfway between this year's exam end + last year's gap and the latest date. Boards move their
+  // result by less than they move their exams: on 2024 to 2026 this misses by less than either date alone.
+  if (y.examEnd) {
+    const last = gap(yearData(rows, year - 1, group));
+    const before = gap(yearData(rows, year - 2, group));
+    const used = last ?? before;
+    if (used !== null && sameDate) {
+      const byGap = addDays(y.examEnd, used);
+      const agree = last !== null && before !== null && Math.abs(last - before) <= GAP_AGREEMENT_DAYS;
+      return {
+        exam,
+        year,
+        resultDate: addDays(byGap, Math.round(daysBetween(byGap, sameDate) / 2)),
+        confidence: agree ? "medium" : "low",
+        method: "exams_and_last_date",
+        basis: { examEnd: y.examEnd, gapDays: used, gapYear: last !== null ? year - 1 : year - 2, ...(before !== null && last !== null ? { otherGapDays: before } : {}) },
+      };
+    }
+  }
+
+  // Row 4: no exam end (or no past gap to add to it): the latest date alone.
+  if (latest && sameDate) {
+    return { exam, year, resultDate: sameDate, confidence: "low", method: "latest_date_moved", basis: { movedFromYear: latest.yr } };
   }
 
   // Row 5: no past data for this board.

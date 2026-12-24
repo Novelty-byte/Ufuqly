@@ -201,6 +201,12 @@ holds content: the page is in the DOM underneath and the loader is `aria-hidden`
   and a band under the line for the weeks the IBCC papers take. This replaces the conic confidence ring
   planned in section 6; confidence is three bars with its word. The date counts up with GSAP; reduced
   motion and screen readers get the final date.
+- **Where the date comes from (24 Dec):** the board's official date, when it has given one. Before the exam dates are
+  known, last year's date moved to this year. After that, halfway between "days after exams" and last year's date.
+  Predicting 2026 from 2025 with the app's own code (14 cases, boards that publish together counted once), the typical
+  miss went from 17 days to 9 and the average from 20 to 16. Averaging more years was tried and is worse, because
+  Karachi moved its results from October to August. Punjab gave its 2026 dates in March and kept both to the day, so
+  an official date entered at `/admin` beats any estimate.
 - **Plan lanes (22 Dec):** three lanes ("Apply now", "After your result", "Next cycle"), stacked on a phone
   and side by side from 64rem. Each card says its own rule in words. In the first two lanes the countries
   the student chose come first, then the soonest deadline. A lane shows 4 cards, then "Show all"; cards
