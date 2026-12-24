@@ -125,6 +125,43 @@ test("with reduced motion: no intro, everything in place, and the cards crossfad
   await expect(front(page)).toHaveCSS("transform", "none");
 });
 
+test("the book stands in the middle, clear of the buttons and the chat's launcher, on every screen", async ({ page, context, isMobile, baseURL }) => {
+  const sizes = isMobile ? [[360, 640], [390, 844], [412, 915]] : [[1280, 600], [1366, 650], [1440, 900], [1920, 1080]];
+  for (const value of ["en", "ur"]) {
+    await context.addCookies([{ name: "lang", value, url: baseURL as string }]);
+    await page.goto("/");
+    for (const [width, height] of sizes) {
+      await page.setViewportSize({ width, height });
+      const box = (selector: string) => page.locator(selector).evaluate((el) => el.getBoundingClientRect().toJSON());
+      const at = `${value} ${width}x${height}`;
+      await expect.poll(async () => (await box(".hero-book-view")).top - (await box(".hero-actions")).bottom, at).toBeGreaterThanOrEqual(0); // the whole square it turns in
+      const book = await box(".hero-book");
+      expect((await box(".chat-launcher")).top, at).toBeGreaterThan(book.bottom);
+      expect(book.width, at).toBeGreaterThan(100);
+      expect(Math.abs(book.left + book.width / 2 - width / 2), at).toBeLessThan(2);
+    }
+  }
+});
+
+test("the name at the page's end is whole, above the launcher, and its letters rise under the pointer", async ({ page, isMobile }) => {
+  await page.goto("/");
+  const name = page.locator(".close-name");
+  await expect(async () => {
+    await page.mouse.wheel(0, 2500);
+    const [box, launcher] = [await name.boundingBox(), await page.locator(".chat-launcher").boundingBox()];
+    expect((box?.y ?? 0) + (box?.height ?? 0)).toBeLessThanOrEqual(launcher?.y ?? 0);
+    expect(box?.y).toBeGreaterThan(0);
+    expect(box?.x).toBeGreaterThanOrEqual(0);
+  }).toPass({ timeout: 20_000 });
+  await expect(page.locator(".close")).toHaveAttribute("data-live");
+  if (isMobile) return;
+  await name.hover();
+  const lift = () => name.locator(".close-lift").nth(2).evaluate((el) => parseFloat(el.style.translate.split(" ")[1] ?? "0"));
+  await expect.poll(lift).toBeLessThan(-5);
+  await page.mouse.move(10, 100);
+  await expect.poll(lift).toBeGreaterThan(-1);
+});
+
 test("the book turns under the hand and leans back when let go", async ({ page }) => {
   await page.goto("/");
   const book = page.getByRole("button", { name: t.hero.book });

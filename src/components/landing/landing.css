@@ -180,12 +180,12 @@ html[data-intro] .wordmark-bottom {
 /* ---------- Hero ---------- */
 .hero {
   --line: 72%; /* where the horizon stands */
-  /* the side of the square the book turns in: what is free between the buttons and the chat's launcher */
-  --book: clamp(9rem, (100svh - 36rem) / 0.84, 14.5rem);
-  --book-at: 27%;
+  --below: 28svh; /* the sea under it */
+  --launcher: 4.5rem; /* the chat's launcher and the room over it */
   position: relative;
-  height: 100svh;
-  min-height: 42rem;
+  display: flex;
+  flex-direction: column;
+  min-height: 100svh;
   overflow: clip;
   background: #46678f; /* the photo's sky, until it is there */
   color: var(--foreground);
@@ -227,28 +227,36 @@ html[data-intro] .wordmark-bottom {
     object-position: 50% 60%;
   }
 }
-@media (width >= 64rem) {
-  .hero {
-    --book-at: 50%;
-  }
-  .hero-photo {
-    height: 100%;
-    object-position: 50% 60%;
-  }
-}
 /* the words' ground: dusk from above */
 .hero-shade {
   inset: 0;
   background: linear-gradient(rgb(12 19 46 / 58%), rgb(12 19 46 / 40%) 42%, transparent 66%);
 }
-/* the book, on the horizon and always above the launcher. The button is as large as the resting book; the square it turns in is larger */
+/* the book's room. --book is the side of the square it turns in, never more than the room has, so it can't reach the
+   buttons or the launcher. Where there is more room than it needs, it stands on the horizon. */
+.hero-stage {
+  position: relative;
+  flex: 1;
+  align-self: stretch;
+  min-height: 8.5rem;
+  margin-block: 0.5rem var(--launcher);
+}
+/* out of the flow, or its height isn't known in time for the cqh below */
+.hero-room {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: end center;
+  container-type: size;
+}
+/* the button is as large as the resting book */
 .hero-book {
-  bottom: max(6rem, 100% - var(--line) - var(--book) * 0.42);
-  left: var(--book-at);
+  --book: min(100cqh, 100cqw, var(--book-most, 17rem));
+  position: relative;
+  margin-bottom: calc(var(--book) * 0.08 + clamp(0px, var(--below) - var(--launcher) - var(--book) / 2, 100cqh - var(--book)));
   width: calc(var(--book) * 0.66);
   height: calc(var(--book) * 0.84);
   border-radius: 1.5rem;
-  translate: -50% 0;
   cursor: grab;
   touch-action: none; /* a finger on the book turns it, in every direction */
   user-select: none;
@@ -311,6 +319,7 @@ html[data-intro] .wordmark-bottom {
 .hero-text {
   position: relative;
   display: flex;
+  flex: 1;
   flex-direction: column;
   align-items: center;
   padding: calc(var(--site-header) + clamp(1.75rem, 5svh, 3.5rem)) 1.25rem 0;
@@ -318,7 +327,7 @@ html[data-intro] .wordmark-bottom {
 }
 .hero-title {
   max-width: 9.5em;
-  font-size: clamp(2.875rem, 1.85rem + 4.2vw, 5.5rem);
+  font-size: clamp(2.25rem, min(1.85rem + 4.2vw, 7.2svh), 5.5rem);
   line-height: 1.02;
   letter-spacing: -0.045em;
 }
@@ -343,18 +352,41 @@ html[data-intro] .wordmark-bottom {
 @media (width >= 40rem) {
   .hero {
     --line: 74%;
-    --book: clamp(11rem, (100svh - 35rem) / 0.84, min(40vh, 27rem));
+    --below: 26svh;
+    --launcher: 5.25rem;
+    --book-most: 27rem;
+  }
+}
+/* a short phone: the words give the book its room */
+@media (width < 40rem) and (height < 45rem) {
+  .hero-text {
+    padding-top: calc(var(--site-header) + 1rem);
+  }
+  .hero-title {
+    font-size: clamp(1.875rem, 5.9svh, 2.75rem);
+  }
+  .hero-lead {
+    margin-top: 0.625rem;
+    font-size: var(--text-small);
+  }
+  .hero-actions {
+    margin-top: 0.875rem;
   }
 }
 /* a short laptop window: smaller words and a smaller book, so it never touches the buttons */
 @media (width >= 40rem) and (height < 46rem) {
   .hero {
     --line: 82%;
-    --book: clamp(11rem, (100svh - 32.5rem) / 0.84, 16rem);
-    min-height: 34rem;
+    --below: 18svh;
   }
+  /* the words take one line each where the window is wide, and the height goes to the book */
   .hero-title {
-    font-size: clamp(2.875rem, 11.5vh, 5rem);
+    max-width: none;
+    font-size: clamp(2.5rem, min(9.5svh, 5.2vw), 4.5rem);
+  }
+  .hero-lead {
+    max-width: 60rem;
+    text-wrap: balance;
   }
   .hero-lead {
     margin-top: 0.875rem;
@@ -971,9 +1003,9 @@ html[data-intro] .wordmark-bottom {
 
 /* ---------- Close and footer ---------- */
 .close {
-  /* the name at the page's end, as wide as the page: whole above the launcher on a phone, cut by the edge on a laptop */
-  --mark: calc(min(100vw - var(--chat-room) - 2.5rem, 84rem) * 0.298);
-  --mark-low: 4.75rem;
+  /* the name at the page's end, as wide as the page or half as high as the screen, and always whole above the launcher */
+  --mark: min((100vw - var(--chat-room) - 2.5rem) * 0.298, 25rem, 46svh);
+  --mark-low: 5rem;
   --foot: calc(var(--mark-low) + var(--mark) + 1.75rem);
   position: relative;
   display: flex;
@@ -1008,35 +1040,202 @@ html[data-intro] .wordmark-bottom {
 }
 .close-mark {
   position: absolute;
-  inset: auto var(--chat-room) var(--mark-low) 0;
-  color: #1a3f60;
-  pointer-events: none;
+  inset: auto 0 0;
+  height: calc(var(--mark) + var(--mark-low));
+  padding-right: var(--chat-room);
+  overflow-x: clip;
 }
-.close-mark > .wordmark {
+.close-name {
+  position: relative;
+  width: calc(var(--mark) / 0.29783);
   height: var(--mark);
   margin-inline: auto;
+  touch-action: pan-y;
 }
-.close-mark .wordmark-bottom {
-  fill: #2b6684;
+.close-letter {
+  position: absolute;
+  inset-block: 0;
+}
+.close-lift,
+.close-lift > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+/* the sea in three sheets, the nearest over the letters' feet. Each is one wave wider than the page and moves by one
+   wave, so it never ends. Flat colours, no shine */
+.close-wave {
+  --wave: clamp(16rem, 34vw, 32rem);
+  --crest: calc(var(--wave) / 26);
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: calc(100% + var(--wave));
+  background:
+    var(--shape) 0 0 / var(--wave) var(--crest) repeat-x,
+    linear-gradient(var(--water), var(--water)) 0 var(--crest) no-repeat;
+  pointer-events: none;
+}
+.close-wave-far {
+  --shape: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 520 20' preserveAspectRatio='none'%3E%3Cpath d='M0 10C87 -2 173 -2 260 10S433 22 520 10V20H0Z' fill='%23174a6b' fill-opacity='.55'/%3E%3C/svg%3E");
+  --water: rgb(23 74 107 / 55%);
+  height: calc(var(--mark-low) + var(--mark) * 0.56);
+}
+.close-wave-mid {
+  --wave: clamp(12rem, 25vw, 24rem);
+  --shape: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 520 20' preserveAspectRatio='none'%3E%3Cpath d='M0 10C87 -2 173 -2 260 10S433 22 520 10V20H0Z' fill='%23113a57' fill-opacity='.7'/%3E%3C/svg%3E");
+  --water: rgb(17 58 87 / 70%);
+  height: calc(var(--mark-low) + var(--mark) * 0.48);
+}
+/* the horizon itself, through the cut in the letters */
+.close-wave-near {
+  --shape: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 520 20' preserveAspectRatio='none'%3E%3Cpath d='M0 10C87 -2 173 -2 260 10S433 22 520 10V20H0Z' fill='%230b2138' fill-opacity='.5'/%3E%3Cpath d='M0 10C87 -2 173 -2 260 10S433 22 520 10' fill='none' stroke='%237cc3dc' stroke-width='2' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E");
+  --water: rgb(11 33 56 / 50%);
+  height: calc(var(--mark-low) + var(--mark) * 0.397 + var(--crest) / 2);
+}
+/* a few still points over the night, a different few of them brighter each time */
+.close-stars,
+.close-stars::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: min(70svh, 60%);
+  background:
+    radial-gradient(circle, #dfe8f2 1px, transparent 1.6px) 3rem 5rem / 23rem 17rem,
+    radial-gradient(circle, #b9c9da 1px, transparent 1.5px) 14rem 11rem / 31rem 21rem,
+    radial-gradient(circle, #9fd0e2 1.4px, transparent 2px) 20rem 2rem / 41rem 27rem;
+  mask-image: linear-gradient(transparent, #000 25%, #000 60%, transparent);
+  opacity: 0.55;
+  pointer-events: none;
+}
+.close-stars::after {
+  height: 100%;
+  translate: 9rem 3rem;
+}
+/* a plane along the arc, from one edge to the other: it turns about the arc's own centre */
+.close-foot {
+  --r: max(150vw, 95rem);
+  --arc: 9deg;
+}
+.close-flight {
+  --high: 1.75rem;
+  position: absolute;
+  z-index: -1;
+  top: calc((var(--drop) + 2rem + var(--high)) * -1);
+  left: 50%;
+  width: 0;
+  height: 1.5rem;
+  transform-origin: 0 calc(var(--r) + var(--high));
+  rotate: 4deg;
+}
+.close-plane {
+  position: absolute;
+  left: -0.75rem;
+  width: 1.5rem;
+  height: 1.5rem;
+  rotate: 45deg;
+  fill: #d5e2ec;
+  stroke: none;
+}
+.close-flight::before {
+  content: "";
+  position: absolute;
+  top: calc(50% - 0.75px);
+  right: 0.875rem;
+  width: 8rem;
+  height: 1.5px;
+  background: linear-gradient(90deg, transparent, rgb(213 226 236 / 55%));
+}
+.close-word {
+  display: inline-block;
 }
 @media (width >= 64rem) {
-  .close {
-    --mark-low: calc(var(--mark) * -0.26);
+  .close-foot {
+    --arc: 23deg;
   }
 }
 @media (prefers-reduced-motion: no-preference) {
+  .close-lift > svg {
+    animation: letter-floats 4.6s calc(var(--n) * -1.1s) ease-in-out infinite alternate;
+    transform-origin: 50% 62%;
+  }
+  .close-wave {
+    animation: wave-passes 15s linear infinite;
+  }
+  .close-wave-mid {
+    animation: wave-passes 11s linear infinite reverse;
+  }
+  .close-wave-near {
+    animation-duration: 8s;
+  }
+  .close-stars {
+    animation: stars-turn 5s ease-in-out infinite alternate;
+  }
+  .close-stars::after {
+    animation: stars-turn 3.4s -2s ease-in-out infinite alternate-reverse;
+  }
+  .close-flight {
+    animation: plane-crosses 24s -9s linear infinite;
+  }
+  /* they rest while the footer isn't on the screen (close-name.tsx) */
+  .close:not([data-live]) :is(.close-lift > svg, .close-wave, .close-stars, .close-flight),
+  .close:not([data-live]) .close-stars::after {
+    animation-play-state: paused;
+  }
   @supports (animation-timeline: view()) {
-    /* the night's edge flattens as it fills the screen, and the name comes up behind it */
+    /* the night's edge flattens as it fills the screen, the words stand up, and the letters come up out of the sea */
     .close {
       animation: night-rises linear both;
       animation-timeline: view();
       animation-range: entry 30% entry 100%;
     }
-    .close-mark > .wordmark {
+    .close-word {
+      transform-origin: 0 100%;
+      animation: word-rises linear both;
+      animation-timeline: view();
+      animation-range: cover calc(4% + var(--n) * 2.5%) cover calc(20% + var(--n) * 2.5%);
+    }
+    .close-letter {
       animation: name-rises linear both;
       animation-timeline: view();
-      animation-range: entry 0% entry 74%;
+      animation-range: entry calc(var(--n) * 7%) entry calc(62% + var(--n) * 7%);
     }
+  }
+}
+@keyframes letter-floats {
+  from {
+    transform: translateY(-1.6%) rotate(-0.9deg);
+  }
+  to {
+    transform: translateY(1.8%) rotate(0.9deg);
+  }
+}
+@keyframes wave-passes {
+  to {
+    transform: translateX(calc(var(--wave) * -1));
+  }
+}
+@keyframes stars-turn {
+  from {
+    opacity: 0.25;
+  }
+  to {
+    opacity: 0.75;
+  }
+}
+@keyframes plane-crosses {
+  from {
+    rotate: calc(var(--arc) * -1);
+  }
+  to {
+    rotate: var(--arc);
+  }
+}
+@keyframes word-rises {
+  from {
+    transform: translateY(0.7em) rotate(5deg);
+    opacity: 0;
   }
 }
 @keyframes night-rises {
@@ -1046,7 +1245,7 @@ html[data-intro] .wordmark-bottom {
 }
 @keyframes name-rises {
   from {
-    translate: 0 40%;
+    translate: 0 75%;
   }
 }
 .close-ask {
@@ -1075,12 +1274,11 @@ html[data-intro] .wordmark-bottom {
   display: inline-flex;
   align-items: center;
   min-height: 2.75rem;
-  text-decoration: underline;
-  text-decoration-color: transparent;
-  transition: text-decoration-color var(--motion-fast);
+  background: linear-gradient(var(--horizon), var(--horizon)) 0 calc(100% - 0.5rem) / 0 2px no-repeat;
+  transition: background-size var(--motion-slow) var(--ease-out-soft);
 }
-.close-foot li a:hover {
-  text-decoration-color: currentColor;
+.close-foot li a:is(:hover, :focus-visible) {
+  background-size: 100% 2px;
 }
 .close-foot > p {
   max-width: 40rem;

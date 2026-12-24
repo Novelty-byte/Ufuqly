@@ -278,6 +278,11 @@ no gloss, no new library, and CSS does the moving. Reduced motion turns the move
 - **Scam check:** the waiting card's edge fills as each check answers.
 - **Cards:** the horizon draws itself along a card's foot under the mouse or the keyboard's focus (`.card-line`), and
   cards come up a little as they scroll in (`.rise`). They are never see-through, so they can always be read.
-- **Landing page's end:** the night rises over the page as a curve, and the name stands on the last line as wide as the
-  page: whole on a phone, cut by the edge on a laptop.
+- **Landing page's end:** the night rises over the page as a curve and the heading's words stand up. The name closes the
+  page, always whole and above the launcher: six letters afloat on three flat sheets of sea, with the horizon running
+  through the cut in the logo. They come up out of the water with the scroll, rise under a pointer or a finger, and a
+  tap sends a wave through them (`close-name.tsx`). A small plane follows the arc and a few stars change. All of it
+  rests while the footer is off the screen, and stands still with reduced motion.
+- **The book's room (24 Dec):** the book stands in the space left between the hero's buttons and the launcher
+  (`.hero-room`), in the middle on every screen, and never gets larger than that space, so it can't touch either.
 - **Addresses:** `/en/...` and `/ur/...` redirect to the plain address, so the student's own language always decides.

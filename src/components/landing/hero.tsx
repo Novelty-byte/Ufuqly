@@ -42,7 +42,6 @@ export async function Hero() {
         </picture>
         <span className="hero-shade" />
         <span className="hero-sea" />
-        <Book />
       </div>
       <div className="hero-text">
         <h1 id="hero-title" className="hero-title">
@@ -56,6 +55,12 @@ export async function Hero() {
           <a href="#dates" className="land-button land-button-quiet">
             {t.dates}
           </a>
+        </div>
+        {/* all the room left between the buttons and the chat's launcher: the book turns inside it, whatever the screen */}
+        <div className="hero-stage">
+          <div className="hero-room">
+            <Book />
+          </div>
         </div>
       </div>
     </section>
