@@ -101,8 +101,8 @@
   will-change: transform;
 }
 .flight-plane > img {
-  width: 500%;
-  height: 500%;
+  width: 700%;
+  height: 700%;
 }
 .flight-near {
   position: absolute;
