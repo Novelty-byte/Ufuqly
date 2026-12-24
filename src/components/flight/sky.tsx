@@ -25,7 +25,7 @@ const PLANE = 1550;
 const OPENING = 1000;
 /** The graphics chip needs a moment for the pictures, most of all the first time, and for the new page. The page can't
     see that, so it waits this long, and both moves start slowly: what is still lost then happens out of sight. */
-const FIRST = 130;
+const FIRST = 200;
 const AGAIN = 60;
 const HOLD = 200;
 /** A page that doesn't come: the sky opens anyway. */
