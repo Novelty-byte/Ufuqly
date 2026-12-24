@@ -262,3 +262,22 @@ One spelling for each word:
 | chahiye, chahte hain | chaiye, chahye |
 | Theek hai | thik he, ok hai |
 | pata nahi | pta nai |
+
+## 9. Additions on top (phase 10)
+
+Nothing was taken away. Everything new is the same idea, the horizon, drawn as a thin flat line or a clean cut: no glow,
+no gloss, no new library, and CSS does the moving. Reduced motion turns the movement off.
+
+- **Header:** the horizon under the bar shows how far down the page is (`animation-timeline: scroll()`). The menu
+  underlines the page you are on.
+- **Plan:** "Your next deadlines" shows the three soonest ones the student can still make, whatever their lane. While the lanes
+  stand under each other, a bar (`lane-nav.tsx`) stays below the header, marks the lane on the screen and jumps to the
+  others. 14 days or less are in the warning colour, on competitions too.
+- **Chat:** the header fills up through the six modules, in words where there is room and as "3/6" where there isn't.
+  The modules are in `core/chat/steps.ts`, so the browser doesn't load the whole flow for them.
+- **Scam check:** the waiting card's edge fills as each check answers.
+- **Cards:** the horizon draws itself along a card's foot under the mouse or the keyboard's focus (`.card-line`), and
+  cards come up a little as they scroll in (`.rise`). They are never see-through, so they can always be read.
+- **Landing page's end:** the night rises over the page as a curve, and the name stands on the last line as wide as the
+  page: whole on a phone, cut by the edge on a laptop.
+- **Addresses:** `/en/...` and `/ur/...` redirect to the plain address, so the student's own language always decides.
