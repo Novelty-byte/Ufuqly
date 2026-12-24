@@ -29,6 +29,15 @@ test("the menu links every student screen, never the admin page, and Esc closes 
   await page.getByRole("dialog", { name: "Menu" }).getByRole("link", { name: messages.nav.compete }).click();
   await expect(page).toHaveURL(/\/compete$/);
   await expect(page.getByRole("dialog", { name: "Menu" })).toBeHidden();
+  await page.getByRole("button", { name: "Menu" }).click();
+  await expect(page.getByRole("dialog", { name: "Menu" }).locator("[aria-current=page]")).toHaveText(messages.nav.compete);
+});
+
+test("an address with the language in it leads to the plain one", async ({ request }) => {
+  for (const [from, to] of [["/en", "/"], ["/ur", "/"], ["/ur/compete", "/compete"], ["/en/check?x=1", "/check?x=1"]]) {
+    const answer = await request.get(from, { maxRedirects: 0 });
+    expect([answer.status(), answer.headers().location], from).toEqual([307, to]);
+  }
 });
 
 test("every other page has its own scene, and the header's glitch doesn't change what its links are called", async ({ page, isMobile }) => {
