@@ -130,9 +130,11 @@ test("each board's name stays inside its own bar when the screen changes width a
   for (const [from, to] of [[390, 1351], [1351, 390]]) {
     await page.setViewportSize({ width: from, height: 640 });
     await page.goto("/");
-    // the entrance leaves an inline style on the names, and is over when the last one is solid
+    // the entrance hides the names once it's ready, and is over when the last one is solid; it's skipped if the chart is on the screen before that
+    const last = page.locator(".column-name").last();
+    await expect(last).toHaveCSS("opacity", "0", { timeout: 15_000 });
     await page.locator(".columns").scrollIntoViewIfNeeded();
-    await expect(page.locator(".column-name").last()).toHaveAttribute("style", /opacity: 1/);
+    await expect(last).toHaveCSS("opacity", "1");
     await page.setViewportSize({ width: to, height: 640 });
     const outside = await page.locator(".column").evaluateAll((bars) =>
       bars.filter((bar) => {
