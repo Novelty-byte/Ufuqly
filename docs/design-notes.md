@@ -295,7 +295,7 @@ no gloss, no new library, and CSS does the moving. Reduced motion turns the move
   window, with its launcher and panel (section 7), is on the plan page only. The button looks and widens the same
   (`chat-launcher.tsx`).
 - **One thing to look at (26 Dec, a designer's advice):** the landing page's sizes go 13, 21, 34, 55. "Start planning" is the
-  only large button on the first screen (55 high); the example plan and the result dates are links beside it. The chat
+  only large button on the first screen (55 high, the header's off-white with a light grey ring); the example plan and the result dates are links beside it. The chat
   button leads to the same place, so it comes up once the first screen is left (`.chat-dock`, a scroll timeline; browsers
   without one show it from the start). Each section has one short sentence.
 - **Two boards (25 Dec):** two marksheets with the same marks, a gate, and the days ticking to 6 October (`boards.tsx`,

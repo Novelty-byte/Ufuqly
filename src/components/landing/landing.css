@@ -50,12 +50,19 @@
 .land-button:active {
   scale: 0.97;
 }
-/* the one thing to press on its screen. The page's sizes go 13, 21, 34, 55: this is 55 high, in words of 21 */
+/* the one thing to press on its screen. The page's sizes go 13, 21, 34, 55: this is 55 high, in words of 21.
+   The header's off-white with a light grey ring: 9.5:1 on the hero's blue, where light blue had 6.4:1 */
 .land-button-main {
   min-height: 3.4375rem;
   padding-inline: 2.125rem;
   border-radius: 2rem;
+  background: #fbfaf6;
+  color: #0e1530;
   font-size: 1.3125rem;
+  box-shadow: 0 0 0 5px rgb(214 219 228 / 38%);
+}
+.land-button-main:hover {
+  background: #e4e7ed;
 }
 #landing .text-h2 {
   font-size: clamp(2.125rem, 1.6rem + 2vw, 3.4375rem);
