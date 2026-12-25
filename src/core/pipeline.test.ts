@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Values } from "./admin/record";
-import { changesTo, checked, decide, extractPrompt, fromDevpost, lastDay, similar, stableText, type Extracted, type LiveRow, type QueueRow } from "./pipeline";
+import { changesTo, checked, decide, extractPrompt, fromDevpost, fromHackClub, listedElsewhere, lastDay, similar, stableText, type Extracted, type LiveRow, type QueueRow } from "./pipeline";
 
 const today = "2026-12-23";
 const url = "https://www.example.edu/award/";
@@ -68,6 +68,22 @@ it("tells Gemini only about records from the page's own site", () => {
   const prompt = extractPrompt("scholarship", page, [live, elsewhere], today);
   expect(prompt).toContain("Horizon Award");
   expect(prompt).not.toContain("Far Award");
+});
+
+describe("Hack Club's hackathons", () => {
+  const h = { id: "a1", name: "Teen Hacks", website: "https://teen.example/", start: "2027-01-08T12:00:00.000Z", end: "2027-01-10T12:00:00.000Z", city: null, country: null, virtual: true, hybrid: false };
+  it("keeps online ones and those in Pakistan that aren't over", () => {
+    const lahore = { ...h, id: "pk", virtual: false, city: "Lahore", country: "Pakistan", start: "2027-02-27T08:00:00.000Z", end: "2027-02-28T20:00:00.000Z" };
+    const items = fromHackClub([lahore, h, { ...h, id: "us", virtual: false, country: "United States" }, { ...h, id: "old", end: "2026-12-01T00:00:00.000Z" }, { id: "broken" }], today);
+    expect(items.map((i) => i.key)).toEqual(["hackclub:a1", "hackclub:pk"]);
+    expect(items[0].values).toMatchObject({ mode: "online", deadline: "2027-01-10", official_url: "https://teen.example/", eligibility: { classes: "High school students" } });
+    expect(items[1].values).toMatchObject({ mode: "in_person", deadline: "2027-02-27", country: "Pakistan", contest_dates: "2027-02-27 to 2027-02-28, Lahore" });
+  });
+  it("knows the same hackathon from the other list, but not from its own", () => {
+    const [item] = fromHackClub([h], today);
+    expect(listedElsewhere(item, [{ match_key: "devpost:9", name: "Teen Hacks 2027" }])).toBe(true);
+    expect(listedElsewhere(item, [{ match_key: item.key, name: "Teen Hacks" }, { match_key: "devpost:8", name: "Other Jam" }])).toBe(false);
+  });
 });
 
 describe("Devpost hackathons", () => {

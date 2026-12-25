@@ -1,7 +1,7 @@
-// The weekly pipeline: reads the pages in source_pages and Devpost's hackathon list, and puts what is new or changed in
+// The weekly pipeline: reads the pages in source_pages and Hack Club's and Devpost's hackathon lists, and puts what is new or changed in
 // review_queue for an admin. It writes to those two tables only. The rules are in src/core/pipeline.ts.
 //   npx tsx --env-file=.env.local scripts/pipeline/run.mts [--dry-run] [--pages 1,2,3] [--no-feeds]
-// --dry-run writes nothing. Each page costs 1 Firecrawl credit (a PDF up to 5, a page with little text 2); Devpost is free.
+// --dry-run writes nothing. Each page costs 1 Firecrawl credit (a PDF up to 5, a page with little text 2); the hackathon lists are free.
 // The repo and its Actions logs are public and our source list isn't, so in Actions it prints page ids and counts only.
 import { createHash } from "node:crypto";
 import { parseArgs } from "node:util";
@@ -12,7 +12,7 @@ import { z } from "zod";
 import type { Kind, Values } from "@/core/admin/record";
 import { geminiSchema } from "@/core/chat/prompts";
 import { karachiToday } from "@/core/dates";
-import { checked, decide, EXTRACT, extractPrompt, EXTRACT_SYSTEM, FEED_MAX, fromDevpost, stableText, type LiveRow, type QueueRow } from "@/core/pipeline";
+import { checked, decide, EXTRACT, extractPrompt, EXTRACT_SYSTEM, FEED_MAX, fromDevpost, fromHackClub, listedElsewhere, stableText, type LiveRow, type QueueRow } from "@/core/pipeline";
 
 const { values: args } = parseArgs({ options: { "dry-run": { type: "boolean", default: false }, pages: { type: "string" }, "no-feeds": { type: "boolean", default: false } } });
 const dry = args["dry-run"];
@@ -155,30 +155,51 @@ for (const page of got<SourcePage[]>("source_pages", await list)) {
   }
 }
 
-// ---------- Devpost ----------
+// ---------- Hackathon lists ----------
 
 const list_ = z.object({ hackathons: z.array(z.unknown()) });
 
+async function json(url: string): Promise<unknown> {
+  const response = await fetch(url, { headers: { "User-Agent": "Ufuqly/0.1" }, signal: AbortSignal.timeout(20_000) });
+  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  return response.json();
+}
+
+const devpostList = async () => {
+  const all: unknown[] = [];
+  for (let n = 1; n <= 10; n++) {
+    const { hackathons } = list_.parse(await json(`https://devpost.com/api/hackathons?status[]=open&page=${n}`));
+    all.push(...hackathons);
+    if (hackathons.length < 9) break;
+  }
+  return fromDevpost(all, today);
+};
+const hackClubList = async () => fromHackClub(z.array(z.unknown()).parse(await json("https://hackathons.hackclub.com/api/events/upcoming")), today);
+
 if (!args["no-feeds"]) {
-  try {
-    const all: unknown[] = [];
-    for (let n = 1; n <= 10; n++) {
-      const response = await fetch(`https://devpost.com/api/hackathons?status[]=open&page=${n}`, { headers: { "User-Agent": "Ufuqly/0.1" }, signal: AbortSignal.timeout(20_000) });
-      if (!response.ok) throw new Error(`HTTP ${response.status}`);
-      const { hackathons } = list_.parse(await response.json());
-      all.push(...hackathons);
-      if (hackathons.length < 9) break;
+  const queued = got<{ match_key: string; name: string | null }[]>("review_queue", await db.from("review_queue").select("match_key, name:extracted_json->>name").eq("kind", "competition"));
+  const names = [...live.competition, ...queued].map((r) => ({ match_key: r.match_key, name: r.name ?? "" }));
+  let added = 0;
+  // Hack Club first: a school student can enter those, while many on Devpost ask for 18.
+  for (const [site, read] of [["Hack Club", hackClubList], ["Devpost", devpostList]] as const) {
+    try {
+      const open = await read();
+      detail(`${site}: ${open.length} open to our students`);
+      for (const item of open) {
+        if (added === FEED_MAX) break;
+        const { key, values } = item;
+        // One that already waits for an admin stays as it is: someone may have completed it by hand.
+        if (listedElsewhere(item, names) || queue.some((q) => q.match_key === key && q.status === "pending")) {
+          count.same++;
+          continue;
+        }
+        names.push({ match_key: key, name: String(values.name) });
+        if (await offer("competition", values, sha(JSON.stringify(values)), { url: String(values.official_url), text: "" }, key)) added++;
+      }
+    } catch (e) {
+      count.failed++;
+      console.error(`${site} failed: ${(e as Error).message}`);
     }
-    const open = fromDevpost(all, today);
-    detail(`Devpost: ${open.length} open to our students`);
-    let added = 0;
-    for (const { key, values } of open) {
-      if (added === FEED_MAX) break;
-      if (await offer("competition", values, sha(JSON.stringify(values)), { url: String(values.official_url), text: "" }, key)) added++;
-    }
-  } catch (e) {
-    count.failed++;
-    console.error(`Devpost failed: ${(e as Error).message}`);
   }
 }
 

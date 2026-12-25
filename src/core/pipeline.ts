@@ -3,7 +3,7 @@
 import { z } from "zod";
 import { changedFields, FIELDS, keyFor, overlay, realDate, webUrl, type Kind, type Values } from "./admin/record";
 import { domainOf, hostOf } from "./check/links";
-import { devpostMatchKey, normalizeKeyPart } from "./match-key";
+import { devpostMatchKey, hackClubMatchKey, normalizeKeyPart } from "./match-key";
 import { COVERAGE_ITEMS, type IsoDate } from "./types";
 
 /** A page's text without what changes on every visit, so only a real change gives a new hash. */
@@ -152,7 +152,7 @@ export function decide(kind: Kind, found: Values, hash: string, live: readonly L
   };
 }
 
-// ---------- Hackathons: Devpost's own list ----------
+// ---------- Hackathons: Hack Club's and Devpost's own lists ----------
 
 export type FeedItem = { key: string; values: Values };
 /** New hackathons taken in one run, so the queue stays small enough to review. */
@@ -180,6 +180,24 @@ export function lastDay(dates: string): IsoDate | null {
 
 const inPakistan = (place: string) => /pakistan/i.test(place);
 
+const hackClub = z.object({ id: z.string(), name: z.string(), website: z.url(), start: z.string(), end: z.string(), city: z.string().nullish(), country: z.string().nullish(), virtual: z.boolean(), hybrid: z.boolean() });
+
+/** Hack Club lists only hackathons for high school students. Online ones and those in Pakistan, the soonest first; some online ones take only their own country, which the admin checks. */
+export function fromHackClub(items: readonly unknown[], today: IsoDate): FeedItem[] {
+  return items
+    .flatMap((raw) => hackClub.safeParse(raw).data ?? [])
+    .filter((h) => (h.virtual || h.hybrid || inPakistan(h.country ?? "")) && h.end.slice(0, 10) > today)
+    .sort((a, b) => a.end.localeCompare(b.end))
+    .map((h) => {
+      const [start, end] = [h.start.slice(0, 10), h.end.slice(0, 10)];
+      const values = hackathon({ name: h.name, run_by: null, mode: h.virtual ? "online" : h.hybrid ? "both" : "in_person", subject: "Hackathon", deadline: h.virtual ? end : start, dates: `${start} to ${end}${h.city ? `, ${h.city}` : ""}`, url: h.website });
+      return { key: hackClubMatchKey(h.id), values: { ...values, country: h.country ?? "International", eligibility: { classes: "High school students", max_age: null } } };
+    });
+}
+
+/** The same hackathon is often on both lists, and may be ours already under another key. */
+export const listedElsewhere = (item: FeedItem, others: readonly { match_key: string; name: string }[]): boolean => others.some((o) => o.match_key !== item.key && similar(o.name, String(item.values.name)));
+
 /** Open to anyone online or held in Pakistan, with time left to enter; the ones most people joined come first. */
 export function fromDevpost(items: readonly unknown[], today: IsoDate): FeedItem[] {
   return items
@@ -190,7 +208,7 @@ export function fromDevpost(items: readonly unknown[], today: IsoDate): FeedItem
       const deadline = lastDay(h.submission_period_dates);
       const mode = /^online$/i.test(h.displayed_location.location) ? "online" : "in_person";
       return deadline && deadline > today
-        ? [{ key: devpostMatchKey(h.id), values: hackathon({ name: h.title, run_by: h.organization_name ?? null, mode, subject: h.themes.map((x) => x.name).join(", ") || null, deadline, dates: h.submission_period_dates, url: h.url }) }]
+        ? [{ key: devpostMatchKey(h.id), values: hackathon({ name: h.title, run_by: h.organization_name ?? null, mode, subject: ["Hackathon", h.themes.map((x) => x.name).join(", ")].filter(Boolean).join(": "), deadline, dates: h.submission_period_dates, url: h.url }) }]
         : [];
     });
 }

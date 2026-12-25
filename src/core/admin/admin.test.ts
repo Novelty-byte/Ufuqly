@@ -65,6 +65,7 @@ describe("the record form", () => {
     expect(stamped("scholarship", { ...live, deadline: "2027-01-04" }, "a", null, today).needs_recheck).toBe(true);
     expect(stamped("scholarship", { ...live, deadline: null, deadline_varies: true }, "a", null, today).needs_recheck).toBe(false);
     expect(keyFor("competition", { name: "New name", run_by: "x" }, "devpost:12")).toBe("devpost:12");
+    expect(keyFor("competition", { name: "New name", run_by: "x" }, "hackclub:a1")).toBe("hackclub:a1");
   });
 });
 

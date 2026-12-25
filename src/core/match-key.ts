@@ -31,3 +31,8 @@ export function matchKey(parts: { provider: string; name: string; level?: string
 export function devpostMatchKey(id: string | number): string {
   return `devpost:${id}`;
 }
+
+/** Hack Club's list of high school hackathons. */
+export function hackClubMatchKey(id: string): string {
+  return `hackclub:${id}`;
+}
