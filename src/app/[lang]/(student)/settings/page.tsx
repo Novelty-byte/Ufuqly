@@ -88,6 +88,9 @@ async function Settings({ searchParams }: Pick<PageProps<"/[lang]/settings">, "s
         <p className="mb-4">{t.data.text}</p>
         <DeleteForm />
       </Block>
+      <Link href="/privacy" className={`${linkClass} mt-6`}>
+        {messages.legal.privacy.title}
+      </Link>
     </main>
   );
 }

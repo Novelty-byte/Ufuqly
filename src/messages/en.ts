@@ -443,6 +443,88 @@ export const messages = {
     },
     failed: "That didn't work. Try again in a minute.",
   },
+  legal: {
+    updated: "Updated 26 December 2026",
+    privacy: {
+      title: "Privacy",
+      lead: "What Ufuqly keeps about you, who else sees it, and how to delete it.",
+      sections: [
+        {
+          title: "What we keep",
+          items: [
+            "The answers you give: birth year, board, group, class, marks or CGPA, countries, subjects, family budget and test scores.",
+            "Your plan, with your to-do ticks, your calendar choices and everything you save.",
+            "Your email address, only if you turn on reminders.",
+            "We never ask for your name, CNIC, phone number or home address.",
+          ],
+        },
+        {
+          title: "What stays in your browser",
+          items: [
+            "One cookie lets the browser that made your plan open it again. Another remembers your language.",
+            "Your chat stays in the tab until you close it.",
+            "There are no ads and no visitor tracking.",
+          ],
+        },
+        {
+          title: "Who else sees it",
+          items: [
+            "Supabase stores our data and Vercel runs the site. Like any website, they see your device's IP address.",
+            "Google's Gemini reads what you type in the chat, together with the answers you gave, so that it can reply. Google may use this to improve its products, and people there may read it, so don't type anything private.",
+            "In a scam check, Gemini reads the post after we take out phone numbers, CNIC numbers and emails. A screenshot goes as it is. Tavily searches the web for the names in it. We don't keep the post.",
+            "GradBuddy works out US college costs from the college, your subject and your level of study.",
+            "Brevo sends the reminder emails, so it sees your email address.",
+            "We don't sell your data.",
+          ],
+        },
+        {
+          title: "If you share your plan",
+          items: ["Anyone with the link sees your scholarships and your expected result date. They don't see your marks, budget, birth year or email address."],
+        },
+        {
+          title: "How to delete it",
+          items: [
+            "Open Settings and tap \"Delete my data\". Your answers, plan, shared link, saved items, reminders and email address are deleted straight away.",
+            "Until you do that, we keep them. To stop only the emails, use the link at the end of any of them.",
+          ],
+        },
+      ],
+    },
+    terms: {
+      title: "Terms",
+      lead: "What Ufuqly does, and what it can't promise.",
+      sections: [
+        {
+          title: "What Ufuqly does",
+          items: [
+            "Ufuqly is a free planner. It finds scholarships and competitions that fit your answers and shows their dates.",
+            "We aren't a university, a board or a scholarship provider, and we don't apply for you.",
+          ],
+        },
+        {
+          title: "What we can't promise",
+          items: [
+            "We can't promise you a place or a scholarship. Only the provider decides.",
+            "Your result date is an estimate until your board announces it.",
+            "Deadlines and rules change. Check the official page before you apply.",
+            "US costs are estimates from GradBuddy. A scam check can be wrong, so use your own judgement too.",
+          ],
+        },
+        {
+          title: "Money",
+          items: ["Ufuqly never charges fees or asks for payment. If someone asks you for money in our name, it isn't us."],
+        },
+        {
+          title: "Using it fairly",
+          items: ["Give true answers, or the plan won't fit you.", "Don't try to break the site, copy its records in bulk or open other people's data."],
+        },
+        {
+          title: "Changes",
+          items: ["We may change Ufuqly or stop running it. When these terms change, the date at the top changes too."],
+        },
+      ],
+    },
+  },
   us: {
     index: {
       title: "US college costs",

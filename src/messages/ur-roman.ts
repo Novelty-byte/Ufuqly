@@ -432,6 +432,88 @@ export const messages: Messages = {
     },
     failed: "Yeh nahi ho saka. Ek minute baad dobara koshish karein.",
   },
+  legal: {
+    updated: "26 December 2026 ko update hua",
+    privacy: {
+      title: "Privacy",
+      lead: "Ufuqly aap ke baare mein kya rakhta hai, aur kaun dekhta hai, aur aap ise kaise delete kar sakte hain.",
+      sections: [
+        {
+          title: "Hum kya rakhte hain",
+          items: [
+            "Aap ke jawab: paidaish ka saal, board, group, class, marks ya CGPA, countries, subjects, family budget aur test scores.",
+            "Aap ka plan, us ke to-do ticks, calendar ke liye aap ki choices aur jo kuch aap save karte hain.",
+            "Aap ki email address, sirf agar aap reminders on karein.",
+            "Hum kabhi aap ka naam, CNIC, phone number ya ghar ka pata nahi poochte.",
+          ],
+        },
+        {
+          title: "Aap ke browser mein kya rehta hai",
+          items: [
+            "Ek cookie, taake jis browser mein plan bana tha woh use dobara khol sake. Doosri cookie aap ki zubaan yaad rakhti hai.",
+            "Aap ki chat us tab mein rehti hai jab tak aap tab band na karein.",
+            "Yahan na ads hain, na visitors ki tracking.",
+          ],
+        },
+        {
+          title: "Aur kaun dekhta hai",
+          items: [
+            "Supabase hamara data rakhta hai aur Vercel site chalata hai. Har website ki tarah, unhein aap ke device ka IP address nazar aata hai.",
+            "Aap chat mein jo likhte hain, woh aap ke jawabon ke saath Google ka Gemini parhta hai, taake jawab de sake. Google ise apne products behtar karne ke liye istemal kar sakta hai aur wahan log ise parh sakte hain, is liye koi private baat na likhein.",
+            "Scam check mein hum pehle phone numbers, CNIC numbers aur emails hata dete hain, phir Gemini post parhta hai. Screenshot waise hi jata hai. Tavily us mein likhe naam web par dhoondta hai. Hum post save nahi karte.",
+            "GradBuddy college, aap ke subject aur aap ke level se US college ka kharcha nikalta hai.",
+            "Brevo reminder emails bhejta hai, is liye use aap ki email address nazar aati hai.",
+            "Hum aap ka data nahi bechte.",
+          ],
+        },
+        {
+          title: "Agar aap apna plan share karein",
+          items: ["Jis ke paas link ho, woh aap ki scholarships aur result ki takreeban date dekh sakta hai. Use aap ke marks, budget, paidaish ka saal ya email address nazar nahi aate."],
+        },
+        {
+          title: "Delete kaise karein",
+          items: [
+            "Settings kholein aur \"Mera data delete karein\" par tap karein. Aap ke jawab, plan, shared link, saved cheezein, reminders aur email address usi waqt delete ho jate hain.",
+            "Jab tak aap yeh na karein, hum inhein rakhte hain. Sirf emails band karni hon to kisi bhi email ke aakhir wala link kholein.",
+          ],
+        },
+      ],
+    },
+    terms: {
+      title: "Terms",
+      lead: "Ufuqly kya karta hai, aur kis cheez ka wada nahi kar sakta.",
+      sections: [
+        {
+          title: "Ufuqly kya karta hai",
+          items: [
+            "Ufuqly ek free planner hai. Yeh aap ke jawabon ke mutabiq scholarships aur competitions dhoondta hai aur un ki dates dikhata hai.",
+            "Hum koi university, board ya scholarship dene wale nahi, aur hum aap ki jagah apply nahi karte.",
+          ],
+        },
+        {
+          title: "Hum kya wada nahi kar sakte",
+          items: [
+            "Hum admission ya scholarship ka wada nahi kar sakte. Faisla sirf scholarship dene wale karte hain.",
+            "Aap ke result ki date andaza hai, jab tak aap ka board date announce na kare.",
+            "Deadlines aur rules badalte rehte hain. Apply karne se pehle official page check karein.",
+            "US ka kharcha GradBuddy ka andaza hai. Scam check ghalat bhi ho sakta hai, is liye khud bhi soch kar faisla karein.",
+          ],
+        },
+        {
+          title: "Paise",
+          items: ["Ufuqly kabhi fees nahi leta aur na paise mangta hai. Agar koi hamare naam par aap se paise mange, to woh hum nahi."],
+        },
+        {
+          title: "Sahi istemal",
+          items: ["Sach jawab dein, warna plan aap ke liye theek nahi banega.", "Site ko kharab karne, us ke records ikathe copy karne ya doosron ka data kholne ki koshish na karein."],
+        },
+        {
+          title: "Tabdeeliyan",
+          items: ["Hum Ufuqly ko badal sakte hain ya band kar sakte hain. Jab yeh terms badlein ge, to upar wali date bhi badal jaye gi."],
+        },
+      ],
+    },
+  },
   us: {
     index: {
       title: "US college ka kharcha",

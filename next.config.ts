@@ -2,7 +2,7 @@ import type { NextConfig } from "next";
 
 // The student pages are built once per language, under app/[lang]. The `lang` cookie picks one; the address
 // stays the same. These are routing rules, so a visit runs no code of ours.
-const STUDENT_PAGES = ["/", "/start", "/example/:path*", "/plan/:path*", "/s/:path*", "/us/:path*", "/c/:path*", "/saved", "/share/:path*", "/settings", "/compete", "/check"];
+const STUDENT_PAGES = ["/", "/start", "/example/:path*", "/plan/:path*", "/s/:path*", "/us/:path*", "/c/:path*", "/saved", "/share/:path*", "/settings", "/compete", "/check", "/privacy", "/terms"];
 const to = (lang: string, source: string) => `/${lang}${source === "/" ? "" : source}`;
 
 const nextConfig: NextConfig = {

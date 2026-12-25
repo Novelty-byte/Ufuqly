@@ -41,6 +41,8 @@ export async function Close() {
                   ["/check", nav.check],
                   ["/us", nav.us],
                   ["/settings", nav.settings],
+                  ["/privacy", messages.legal.privacy.title],
+                  ["/terms", messages.legal.terms.title],
                 ] as const
               ).map(([href, label]) => (
                 <li key={href}>
