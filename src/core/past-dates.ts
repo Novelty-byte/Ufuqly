@@ -1,25 +1,15 @@
 // "How sure is this date?": the days a board really gave its results in past years, and how far they moved from one
 // year to the next. It only explains the Result Clock's date: the estimate and its confidence are in result-clock.ts.
 import { byDate, daysBetween, moveToYear, yearOf } from "./dates";
-import { estimateResult, isALevelBoard, type ResultClock } from "./result-clock";
+import { estimateResult, groupDates, isALevelBoard, yearData, type GroupDates, type ResultClock } from "./result-clock";
 import type { BoardResultRow, ExamCode, IsoDate, Stage, StudentGroup } from "./types";
-
-/** Where groups get their results on different days: the groups whose date the "all" row holds. */
-const MAIN_GROUPS: Record<string, readonly StudentGroup[]> = {
-  "BIEK Karachi|hssc_part1": ["pre_engineering"],
-  "BIEK Karachi|hssc_part2": ["pre_medical"],
-  "BISE Hyderabad|hssc_part2": ["pre_medical"],
-  "BISE Larkana|hssc_part2": ["pre_medical", "pre_engineering"],
-};
 
 export type PastDate = {
   /** The exam's year. */
   year: number;
   date: IsoDate;
-  /** Days later than in the year `than` (below 0: earlier). Null for the first year, and after another group's date. */
+  /** Days later than in the year `than` (below 0: earlier). Null for the first year. */
   moved: { days: number; than: number } | null;
-  /** Set when we only have the date of these groups, and the student is in another. */
-  otherGroups: readonly StudentGroup[] | null;
   /** Announced, but not here yet. */
   ahead: boolean;
 };
@@ -32,7 +22,7 @@ export type PastDates = {
   official: IsoDate | null;
   /** Newest first. */
   dates: PastDate[];
-};
+} & Pick<GroupDates, "groups" | "own">;
 
 export type HowSure = {
   board: string | null;
@@ -61,8 +51,10 @@ export function howSure({ clock, board, stage, group, history, today }: PastDate
 
   const exam: ExamCode = isALevelBoard(board) ? "al_may_june" : "hssc_part2";
   const list = (exam: ExamCode, year: number, shown: IsoDate): PastDates => {
-    const now = estimateResult(history, board, exam, year, group);
-    return { exam, shown, official: now?.method === "announced" ? now.resultDate : null, dates: pastDates(history, board, exam, year, group, today) };
+    const rows = history.filter((r) => r.board === board && r.exam === exam);
+    const who = groupDates(rows, group);
+    const now = estimateResult(rows, board, exam, year, group);
+    return { exam, shown, official: now?.method === "announced" ? now.resultDate : null, dates: pastDates(rows, year, who, today), groups: who.groups, own: who.own };
   };
   const lists = [list(exam, clock.target?.year ?? yearOf(clock.resultDate), clock.resultDate)];
   // both A Level years sit the same exam series, so one list says it all
@@ -70,23 +62,17 @@ export function howSure({ clock, board, stage, group, history, today }: PastDate
   return { board, from, lists };
 }
 
-function pastDates(history: readonly BoardResultRow[], board: string, exam: ExamCode, before: number, group: StudentGroup | null, today: IsoDate): PastDate[] {
-  const rows = history.filter((r) => r.board === board && r.exam === exam && r.year < before && r.result_date);
-  const main = MAIN_GROUPS[`${board}|${exam}`];
+function pastDates(rows: readonly BoardResultRow[], before: number, who: GroupDates, today: IsoDate): PastDate[] {
   const dates: PastDate[] = [];
-  for (const year of [...new Set(rows.map((r) => r.year))].sort((a, b) => a - b)) {
-    const own = rows.find((r) => r.year === year && r.student_group === group);
-    const row = own ?? rows.find((r) => r.year === year && r.student_group === "all");
-    if (!row?.result_date) continue;
-    const otherGroups = own || !main || (group && main.includes(group)) ? null : main;
+  for (const year of [...new Set(rows.map((r) => r.year))].filter((y) => y < before).sort((a, b) => a - b)) {
+    const date = yearData(rows, year, who).resultDate;
+    if (!date) continue;
     const last = dates.at(-1);
-    const same = last && !last.otherGroups === !otherGroups;
     dates.push({
       year,
-      date: row.result_date,
-      moved: same ? { days: daysBetween(moveToYear(last.date, yearOf(last.date) + year - last.year), row.result_date), than: last.year } : null,
-      otherGroups,
-      ahead: row.result_date > today,
+      date,
+      moved: last ? { days: daysBetween(moveToYear(last.date, yearOf(last.date) + year - last.year), date), than: last.year } : null,
+      ahead: date > today,
     });
   }
   return dates.sort((a, b) => byDate(b.date, a.date));

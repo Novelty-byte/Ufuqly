@@ -63,7 +63,7 @@ test("the plan: the Result Clock on top, three lanes, and deadlines the universi
 });
 
 test("How sure is this date: a closed line with the board's real past dates, for every kind of student", async ({ page }) => {
-  test.setTimeout(120_000); // eight students, one page each
+  test.setTimeout(120_000); // nine students, one page each
   const t = messages.plan.clock.past;
   const line = page.locator("details").filter({ hasText: t.label });
   const open = async () => {
@@ -106,6 +106,13 @@ test("How sure is this date: a closed line with the board's real past dates, for
     await open();
     await expect(line.getByRole("listitem")).toHaveText(dates("BIEK Karachi", "hssc_part2", "commerce").map((d) => new RegExp(`^${d}`)));
     await expect(line).not.toContainText("Pre-Medical");
+    await expect(line).toContainText(t.ownGroup("Commerce", false));
+
+    // BIEK counts Computer Science as Science General
+    await become({ board: "BIEK Karachi", group: "ics" });
+    await open();
+    await expect(line.getByRole("listitem")).toHaveText(dates("BIEK Karachi", "hssc_part2", "general_science").map((d) => new RegExp(`^${d}`)));
+    await expect(line).toContainText(t.ownGroup("General Science", true));
 
     await become({ board: "AKU-EB (Aga Khan)", group: "pre_medical" });
     await open();

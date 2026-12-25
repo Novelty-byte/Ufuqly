@@ -158,10 +158,9 @@ export const messages = {
         guide: "So use the date above as a guide, not a promise.",
         official: "Your board announced this date itself. It isn't our estimate.",
         nowOfficial: (date: string) => `Your board has now announced the official date: ${date}. Your plan was made before that. Confirm your details in the chat again to update it.`,
-        one: "We have only one past date for this board, so we can't show how much it moves from year to year.",
-        apart: "These dates belong to different groups, so we can't show how much your group's date moves.",
-        otherGroups: (groups: string, all: boolean) =>
-          all ? `Your board gives each group its own day. We don't have your group's dates, so these are for ${groups}.` : `Your board gives each group its own day. Where we don't have your group's date, we show the one for ${groups}.`,
+        one: "We have only one past date, so we can't show how much it moves from year to year.",
+        ownGroup: (groups: string, withComputerScience: boolean) => `Your board gives each group its own day. These dates are for ${groups}${withComputerScience ? ", which includes Computer Science" : ""}.`,
+        otherGroups: (groups: string) => `Your board gives each group its own day. We don't have your group's dates, so these are for ${groups}.`,
         student: "This is the month you gave us, not a date from your board.",
         none: (board: string) => `We don't have any past result dates for ${board} yet, so we can't show how much its date moves.`,
         unlisted: "Your board isn't on our list, so we have no past dates to compare it with.",

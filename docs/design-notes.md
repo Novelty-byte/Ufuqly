@@ -315,8 +315,9 @@ no gloss, no new library, and CSS does the moving. Reduced motion turns the move
 - **How sure is this date? (26 Dec):** a closed line at the foot of the Result Clock's card (`past-dates.tsx`, rules in
   `src/core/past-dates.ts`). It opens to the days the board really gave its results since 2023 and how far they moved from
   one year to the next, in words and not as a chart. It never changes the estimate or its confidence. The dates are read as
-  they are now, so an old plan has them too, and says when the board has announced an official date since. Two groups' dates
-  are never compared. It stands under the what-if switch and hides while that is on, so the switch doesn't move much.
+  they are now, so an old plan has them too, and says when the board has announced an official date since. Where a
+  board gives each group its own day, a student only gets their group's dates, on the card and in the panel (`groupDates` in
+  `src/core/result-clock.ts`); with none for their group, the panel says whose they are. It stands under the what-if switch and hides while that is on, so the switch doesn't move much.
 - **Addresses:** `/en/...` and `/ur/...` redirect to the plain address, so the student's own language always decides.
 
 ## 10. The flight between pages (24 Dec 2026)

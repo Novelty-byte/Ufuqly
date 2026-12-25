@@ -152,10 +152,9 @@ export const messages: Messages = {
         guide: "Is liye oopar wali date ko andaza samjhein, pakka waada nahi.",
         official: "Yeh date aap ke board ne khud announce ki hai. Yeh hamara andaza nahi.",
         nowOfficial: (date) => `Aap ke board ne ab official date announce kar di hai: ${date}. Aap ka plan is se pehle bana tha. Ise update karne ke liye chat mein apni details dobara confirm karein.`,
-        one: "Is board ki sirf ek purani date hamare paas hai, is liye hum nahi bata sakte ke date har saal kitni badalti hai.",
-        apart: "Yeh dates alag alag groups ki hain, is liye hum nahi bata sakte ke aap ke group ki date kitni badalti hai.",
-        otherGroups: (groups, all) =>
-          all ? `Aap ka board har group ka result alag din deta hai. Aap ke group ki dates hamare paas nahi hain, is liye yeh ${groups} ki hain.` : `Aap ka board har group ka result alag din deta hai. Jis saal aap ke group ki date hamare paas nahi, wahan ${groups} ki date hai.`,
+        one: "Hamare paas sirf ek purani date hai, is liye hum nahi bata sakte ke date har saal kitni badalti hai.",
+        ownGroup: (groups, withComputerScience) => `Aap ka board har group ka result alag din deta hai. Yeh dates ${groups} ki hain${withComputerScience ? ", jis mein Computer Science bhi shamil hai" : ""}.`,
+        otherGroups: (groups) => `Aap ka board har group ka result alag din deta hai. Aap ke group ki dates hamare paas nahi hain, is liye yeh ${groups} ki hain.`,
         student: "Yeh woh mahina hai jo aap ne bataya, aap ke board ki di hui date nahi.",
         none: (board) => `${board} ki koi purani result date abhi hamare paas nahi hai, is liye hum nahi bata sakte ke date kitni badalti hai.`,
         unlisted: "Aap ka board hamari list mein nahi hai, is liye hamare paas purani dates nahi hain jin se hum ise mila sakein.",

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { estimateResult, resultClock, sessionYear, type ResultClockInput } from "./result-clock";
-import type { BoardResultRow } from "./types";
+import type { BoardResultRow, IsoDate } from "./types";
 
 // Test fixtures only: a made-up board, not real data.
 const B = "Test Board";
@@ -81,6 +81,36 @@ describe("Result Clock confidence table", () => {
     ];
     expect(estimateResult(history, B, "hssc_part2", 2027, "pre_medical")?.resultDate).toBe("2027-07-31");
     expect(estimateResult(history, B, "hssc_part2", 2027, "ics")?.resultDate).toBe("2027-08-20");
+  });
+});
+
+describe("boards that give each group its own day", () => {
+  const karachi = (year: number, result_date: IsoDate, student_group: BoardResultRow["student_group"] = "all", extra: Partial<BoardResultRow> = {}) =>
+    row(year, null, result_date, { board: "BIEK Karachi", student_group, ...extra });
+  const clock = (group: ResultClockInput["group"], history: BoardResultRow[], more: Partial<ResultClockInput> = {}) => resultClock({ ...base, board: history[0].board, group, history, ...more });
+
+  it("Karachi: every group gets its own date, and Computer Science (ICS) gets Science General's", () => {
+    const rows = [karachi(2026, "2026-07-31"), karachi(2026, "2026-08-17", "pre_engineering"), karachi(2026, "2026-08-27", "general_science"), karachi(2026, "2026-09-14", "commerce"), karachi(2026, "2026-08-07", "humanities")];
+    const dates = { pre_medical: "2027-07-31", pre_engineering: "2027-08-17", ics: "2027-08-27", general_science: "2027-08-27", commerce: "2027-09-14", humanities: "2027-08-07" } as const;
+    for (const [group, date] of Object.entries(dates)) expect(clock(group as keyof typeof dates, rows).resultDate, group).toBe(date);
+  });
+
+  it("a board with its own ICS date keeps it", () => {
+    expect(clock("ics", [karachi(2026, "2026-08-27", "general_science"), karachi(2026, "2026-08-30", "ics")]).resultDate).toBe("2027-08-30");
+  });
+
+  it("an older date of the student's own group beats a newer one of another group", () => {
+    const rows = [row(2026, null, "2026-08-13", { board: "BISE Hyderabad" }), row(2025, null, "2025-08-26", { board: "BISE Hyderabad" }), row(2025, null, "2025-10-10", { board: "BISE Hyderabad", student_group: "pre_engineering" })];
+    expect(clock("pre_engineering", rows).target).toMatchObject({ resultDate: "2027-10-10", basis: { movedFromYear: 2025 } });
+    expect(clock("pre_medical", rows).resultDate).toBe("2027-08-13");
+    expect(clock("commerce", rows).resultDate).toBe("2027-08-13"); // no Commerce date at all: the main one is all there is
+  });
+
+  it("another group's announced date is never this student's official date", () => {
+    const rows = [karachi(2026, "2026-07-31"), karachi(2026, "2026-09-14", "commerce"), karachi(2027, "2027-07-29", "all", { status: "result_out" })];
+    expect(clock("pre_medical", rows)).toMatchObject({ resultDate: "2027-07-29", confidence: "high" });
+    expect(clock("commerce", rows)).toMatchObject({ resultDate: "2027-09-14", confidence: "low" });
+    expect(clock("humanities", rows)).toMatchObject({ resultDate: "2027-07-31", confidence: "low" });
   });
 });
 

@@ -67,28 +67,35 @@ describe("groups with their own dates", () => {
   it("Karachi's main row is Pre-Medical: 18, 47 and 9 days, with no other group named", () => {
     const list = panel("BIEK Karachi", rows)?.lists[0];
     expect(moves(list)).toEqual([-9, -47, -18, null]);
-    expect(list?.dates.every((d) => d.otherGroups === null)).toBe(true);
+    expect(list).toMatchObject({ groups: ["pre_medical"], own: true });
   });
 
   it("another group gets its own dates", () => {
     const list = panel("BIEK Karachi", rows, { group: "commerce" })?.lists[0];
     expect(list?.dates.map((d) => d.date)).toEqual(["2026-09-14", "2025-09-15", "2024-11-22", "2023-11-15"]);
-    expect(list?.dates.every((d) => d.otherGroups === null)).toBe(true);
+    expect(list).toMatchObject({ groups: ["commerce"], own: true });
   });
 
   it("a group with no dates of its own gets the main row's, and is told whose they are", () => {
-    const list = panel("BIEK Karachi", rows, { group: "ics" })?.lists[0];
+    const list = panel("BIEK Karachi", rows, { group: "humanities" })?.lists[0];
     expect(moves(list)).toEqual([-9, -47, -18, null]);
-    expect(list?.dates.every((d) => d.otherGroups?.join() === "pre_medical")).toBe(true);
+    expect(list).toMatchObject({ groups: ["pre_medical"], own: false });
   });
 
-  it("never compares two different groups' dates", () => {
+  it("Karachi's Computer Science students get the Science General dates", () => {
+    const list = panel("BIEK Karachi", [...rows, ...karachi("general_science", "2025-08-25", "2026-08-27")], { group: "ics" })?.lists[0];
+    expect(list).toMatchObject({ shown: "2027-08-27", groups: ["general_science"], own: true, dates: [{ date: "2026-08-27", moved: { days: 2, than: 2025 } }, { date: "2025-08-25" }] });
+  });
+
+  it("a board that gives everyone the same day names no group", () => {
+    expect(panel("BISE Lahore", punjab, { group: "ics" })?.lists[0]).toMatchObject({ groups: null, own: true });
+  });
+
+  it("never mixes two groups' dates: only the group's own year is listed, and the card's date comes from it", () => {
     const hyderabad = [row("BISE Hyderabad", "2025-08-26"), row("BISE Hyderabad", "2026-08-13"), row("BISE Hyderabad", "2025-10-10", { student_group: "pre_engineering" })];
     const list = panel("BISE Hyderabad", hyderabad, { group: "pre_engineering" })!.lists[0];
-    expect(list.dates).toMatchObject([
-      { date: "2026-08-13", otherGroups: ["pre_medical"], moved: null },
-      { date: "2025-10-10", otherGroups: null, moved: null },
-    ]);
+    expect(list).toMatchObject({ shown: "2027-10-10", groups: ["pre_engineering"], own: true });
+    expect(list.dates.map((d) => d.date)).toEqual(["2025-10-10"]);
     expect(movedRange(list)).toBeNull();
   });
 });

@@ -78,18 +78,43 @@ export type ResultClockInput = {
   today: IsoDate;
 };
 
+/** Boards that give each group its own day: the groups whose date the "all" row holds. */
+const MAIN_GROUPS: Record<string, readonly StudentGroup[]> = {
+  "BIEK Karachi|hssc_part1": ["pre_engineering"],
+  "BIEK Karachi|hssc_part2": ["pre_medical"],
+  "BISE Hyderabad|hssc_part2": ["pre_medical"],
+  "BISE Larkana|hssc_part2": ["pre_medical", "pre_engineering"],
+};
+
+export type GroupDates = {
+  /** The rows that hold this student's dates, the first one with a date counts. */
+  read: readonly BoardResultRow["student_group"][];
+  /** Whose dates they are. Null when the board gives every group the same day. */
+  groups: readonly StudentGroup[] | null;
+  /** False when we have no date of the student's group, so these are other groups'. */
+  own: boolean;
+};
+
+/** Whose dates a student gets. `rows` are one board's, for one exam. Another group's date only counts when theirs has none at all. */
+export function groupDates(rows: readonly BoardResultRow[], group: StudentGroup | null): GroupDates {
+  const has = (g: StudentGroup) => rows.some((r) => r.student_group === g && r.result_date);
+  // BIEK counts Computer Science (ICS) as Science General
+  const mine = group === "ics" && !has("ics") ? "general_science" : group;
+  const main = (rows[0] && MAIN_GROUPS[`${rows[0].board}|${rows[0].exam}`]) ?? null;
+  if (!main || (mine && main.includes(mine))) return { read: mine ? [mine, "all"] : ["all"], groups: main, own: true };
+  return mine && has(mine) ? { read: [mine], groups: [mine], own: true } : { read: ["all"], groups: main, own: false };
+}
+
 type YearData = { examEnd: IsoDate | null; resultDate: IsoDate | null; announced: boolean };
 
-/** One year's dates, using the group's own result date when there is one, otherwise the main date. */
-function yearData(rows: readonly BoardResultRow[], year: number, group: StudentGroup | null): YearData {
-  const main = rows.find((r) => r.year === year && r.student_group === "all");
-  const own = group ? rows.find((r) => r.year === year && r.student_group === group) : undefined;
-  const resultDate = own?.result_date ?? main?.result_date ?? null;
-  const status = (own?.result_date ? own.status : main?.status) ?? "not_announced";
+/** One year's dates for this student. Another group's announced date isn't theirs, so it is never "announced". */
+export function yearData(rows: readonly BoardResultRow[], year: number, { read, own }: GroupDates): YearData {
+  const of = (g: BoardResultRow["student_group"]) => rows.find((r) => r.year === year && r.student_group === g);
+  const row = read.map(of).find((r) => r?.result_date);
   return {
-    examEnd: main?.exam_end ?? own?.exam_end ?? null,
-    resultDate,
-    announced: resultDate !== null && (status === "result_out" || status === "date_announced"),
+    examEnd: of("all")?.exam_end ?? of(read[0])?.exam_end ?? null,
+    resultDate: row?.result_date ?? null,
+    announced: own && (row?.status === "result_out" || row?.status === "date_announced"),
   };
 }
 
@@ -106,13 +131,14 @@ export function estimateResult(
   group: StudentGroup | null,
 ): Estimate | null {
   const rows = history.filter((r) => r.board === board && r.exam === exam);
-  const y = yearData(rows, year, group);
+  const who = groupDates(rows, group);
+  const y = yearData(rows, year, who);
 
   // The latest known result date, moved to this year.
   const latest = [...new Set(rows.map((r) => r.year))]
     .filter((yr) => yr < year)
     .sort((a, b) => b - a)
-    .map((yr) => ({ yr, date: yearData(rows, yr, group).resultDate }))
+    .map((yr) => ({ yr, date: yearData(rows, yr, who).resultDate }))
     .find((d) => d.date !== null);
   const sameDate = latest?.date ? moveToYear(latest.date, year) : null;
   const lastResult = latest?.date ? { lastResult: latest.date } : {};
@@ -125,8 +151,8 @@ export function estimateResult(
   // Rows 2 and 3: halfway between this year's exam end + last year's gap and the latest date. Boards move their
   // result by less than they move their exams: on 2024 to 2026 this misses by less than either date alone.
   if (y.examEnd) {
-    const last = gap(yearData(rows, year - 1, group));
-    const before = gap(yearData(rows, year - 2, group));
+    const last = gap(yearData(rows, year - 1, who));
+    const before = gap(yearData(rows, year - 2, who));
     const used = last ?? before;
     if (used !== null && sameDate) {
       const byGap = addDays(y.examEnd, used);

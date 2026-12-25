@@ -14,9 +14,8 @@ export function PastDatesPanel({ sure, hidden }: { sure: HowSure; hidden: boolea
   const names = (groups: readonly StudentGroup[]) => messages.chat.list(groups.map((g) => messages.chat.groups[g]));
 
   const list = (past: PastDates, i: number) => {
-    const { exam, shown, official, dates } = past;
+    const { exam, shown, official, dates, groups, own } = past;
     const range = movedRange(past);
-    const others = dates.find((d) => d.otherGroups)?.otherGroups;
     return (
       <div key={exam} data-exam={exam} className="mt-4 first:mt-1">
         {official && <p className="mb-3 text-foreground">{official === shown ? t.official : t.nowOfficial(formatDate(official))}</p>}
@@ -29,7 +28,7 @@ export function PastDatesPanel({ sure, hidden }: { sure: HowSure; hidden: boolea
                   <span className="font-mono text-foreground">{formatDate(d.date)}</span>
                   {d.moved && <span>{t.moved(d.moved.days, d.moved.than)}</span>}
                   {d.ahead && <span className="basis-full text-horizon">{t.ahead}</span>}
-                  {d.otherGroups && <span className="basis-full">{names(d.otherGroups)}</span>}
+                  {groups && !own && <span className="basis-full">{names(groups)}</span>}
                 </li>
               ))}
             </ol>
@@ -40,11 +39,9 @@ export function PastDatesPanel({ sure, hidden }: { sure: HowSure; hidden: boolea
             ? `${t.range(range.least, range.most)}${official || from === "student" || i > 0 ? "" : ` ${t.guide}`}`
             : dates.length === 0
               ? t.none(board ?? "")
-              : dates.length === 1
-                ? t.one
-                : t.apart}
+              : t.one}
         </p>
-        {others && <p className="mt-2 max-w-prose">{t.otherGroups(names(others), dates.every((d) => d.otherGroups))}</p>}
+        {groups && dates.length > 0 && <p className="mt-2 max-w-prose">{own ? t.ownGroup(names(groups), groups.includes("general_science")) : t.otherGroups(names(groups))}</p>}
       </div>
     );
   };
