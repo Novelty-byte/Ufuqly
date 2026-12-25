@@ -13,6 +13,7 @@ export function SiteMenu() {
   const LINKS = [
     ["/start", t.start],
     ["/plan", t.plan],
+    ["/saved", t.saved],
     ["/compete", t.compete],
     ["/check", t.check],
     ["/us", t.us],

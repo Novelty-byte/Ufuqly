@@ -11,6 +11,7 @@ export function NavLinks({ path }: { path?: string }) {
   const t = messages.nav;
   const LINKS = [
     ["/plan", t.plan],
+    ["/saved", t.saved],
     ["/compete", t.compete],
     ["/check", t.check],
   ] as const;

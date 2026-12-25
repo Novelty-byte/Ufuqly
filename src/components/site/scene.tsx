@@ -45,6 +45,7 @@ const OBJECTS = {
 const SCENES: Record<string, { objects: (keyof typeof OBJECTS)[]; width: string }> = {
   start: { objects: ["globe", "plane", "book"], width: "71rem" },
   plan: { objects: ["cap", "calendar", "diploma"], width: "72rem" },
+  saved: { objects: ["calendar", "cap", "trophy"], width: "72rem" },
   compete: { objects: ["trophy", "atom", "star"], width: "64rem" },
   check: { objects: ["magnifier", "bubble", "shield"], width: "42rem" },
   us: { objects: ["college", "coins", "coin"], width: "48rem" },

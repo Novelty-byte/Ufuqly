@@ -21,7 +21,7 @@ test("the menu links every student screen, never the admin page, and Esc closes 
     await page.getByRole("button", { name: "Menu" }).click();
     const menu = page.getByRole("dialog", { name: "Menu" });
     await expect(menu).toBeVisible();
-    expect(await menu.getByRole("link").evaluateAll((links) => links.map((a) => a.getAttribute("href")))).toEqual(["/start", "/plan", "/compete", "/check", "/us", "/settings"]);
+    expect(await menu.getByRole("link").evaluateAll((links) => links.map((a) => a.getAttribute("href")))).toEqual(["/start", "/plan", "/saved", "/compete", "/check", "/us", "/settings"]);
     expect(await page.locator('a[href^="/admin"]').count()).toBe(0);
     await page.keyboard.press("Escape");
     await expect(menu).toBeHidden();
