@@ -1,7 +1,7 @@
 // The flight between two pages, on a phone and on a laptop. Nothing here calls Gemini or signs anyone in.
 import { expect, test, type Page } from "@playwright/test";
 import { messages } from "../src/messages/en";
-import { launchLink } from "./chat";
+import { launchLink, leaveFirstScreen } from "./chat";
 
 type Look = { path: string; flying: boolean; covered: boolean };
 const flight = (page: Page) => page.locator(".flight");
@@ -47,6 +47,7 @@ test("a link closes the sky over the page, changes the page under it, and opens 
 
 test("every way on flies: the launcher, the menu and the header", async ({ page, isMobile }) => {
   await land(page);
+  await leaveFirstScreen(page);
   await launchLink(page).click();
   await expect(page).toHaveURL(/\/start$/);
   await expect(flight(page)).toBeHidden();
@@ -94,14 +95,14 @@ test("Back to a place on the landing page shows that page again", async ({ page 
 
 test("no flight back, to a new tab, to a place on the same page, or with reduced motion", async ({ page, context, isMobile }) => {
   await land(page);
-  await launchLink(page).click();
+  await start(page).click();
   await expect(page).toHaveURL(/\/start$/);
   await expect(flight(page)).toBeHidden();
   await page.goBack();
   await expect(page).toHaveURL(/\/$/);
   await expect(start(page)).toBeVisible();
   if (!isMobile) {
-    const [tab] = await Promise.all([context.waitForEvent("page"), launchLink(page).click({ modifiers: ["ControlOrMeta"] })]);
+    const [tab] = await Promise.all([context.waitForEvent("page"), start(page).click({ modifiers: ["ControlOrMeta"] })]);
     await tab.close();
     expect(new URL(page.url()).pathname).toBe("/");
   }

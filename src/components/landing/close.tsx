@@ -23,7 +23,7 @@ export async function Close() {
             ))}
           </h2>
           <p className="text-lead text-muted-foreground">{t.lead}</p>
-          <Link href="/start" className="land-button">
+          <Link href="/start" className="land-button land-button-main">
             {t.start}
           </Link>
         </div>

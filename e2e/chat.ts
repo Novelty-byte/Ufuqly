@@ -3,8 +3,9 @@ import type { Browser, Page, Route } from "@playwright/test";
 
 /** The chat window's launcher, on the plan page. */
 export const launcher = (page: Page) => page.getByRole("button", { name: "Chat with Ufuqly" });
-/** The landing page's launcher, which leads to /start. */
+/** The landing page's launcher, which leads to /start. It waits until the first screen is left. */
 export const launchLink = (page: Page) => page.getByRole("link", { name: "Chat with Ufuqly" });
+export const leaveFirstScreen = (page: Page) => page.locator("#dates").evaluate((el) => el.scrollIntoView({ behavior: "instant" }));
 export const panel = (page: Page) => page.getByRole("dialog", { name: "Chat with Ufuqly" });
 /** The full chat page (/start). */
 export const chatPage = (page: Page) => page.getByRole("region", { name: "Chat with Ufuqly" });

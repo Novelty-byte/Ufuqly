@@ -34,7 +34,7 @@ export const messages = {
     hero: {
       title: "Scholarships you can still make",
       mark: "still",
-      lead: "Ufuqly works out when your board result will arrive, then plans the funded study and competitions you still have time for.",
+      lead: "Ufuqly works out your result date and finds what you still have time for.",
       start: "Start planning",
       dates: "See result dates",
       example: "See an example plan",
@@ -43,14 +43,14 @@ export const messages = {
     // The first Class 12 result each board gave out in 2026: the hssc_part2 rows of board_result_history.
     dates: {
       title: "Class 12 results came out 54 days apart in 2026",
-      lead: "Karachi's first results came on 31 July. Punjab's nine boards waited until 23 September. A deadline in between is open to one student and closed to the other.",
+      lead: "A deadline in between is open to one student and closed to another.",
       chart: "First Class 12 result of 2026, by board",
       boards: boardDates,
     },
     // Real dates of 2026 (src/core/last-round.ts). Pre-Medical, because Karachi's and Hyderabad's dates are that group's.
     boards: {
       title: ["Same marks.", "Same class.", "Different boards."],
-      lead: "Two Pre-Medical students want the same five Saudi scholarships. Both need their final result and IBCC papers by 6 October. Pick two boards and see who makes it.",
+      lead: "Two Pre-Medical students want the same five Saudi scholarships. Pick two boards and see who makes it.",
       pick: ["First board", "Second board"],
       prize: "5 scholarships",
       days: "Days left",
@@ -87,16 +87,16 @@ export const messages = {
       next: "Next card",
       position: (title: string, n: number, of: number) => `${title}, ${n} of ${of}`,
       cards: [
-        { id: "plan", title: "Funded study plan", text: "Scholarships in three lanes: apply now, after your result, or next cycle.", link: "Start planning", href: "/start" },
-        { id: "check", title: "Scam check", text: "Paste a message. Ufuqly looks for warning signs, then checks our records, the link and the web.", link: "Check a message", href: "/check" },
-        { id: "compete", title: "Competitions", text: "Contests, olympiads and hackathons you can enter from Pakistan, each with its official page.", link: "See competitions", href: "/compete" },
-        { id: "us", title: "US college costs", text: "What a US college in your plan would leave you to pay, and ways to close the gap.", link: "See US costs", href: "/us" },
+        { id: "plan", title: "Funded study plan", text: "Scholarships for now, after your result and next cycle.", link: "Start planning", href: "/start" },
+        { id: "check", title: "Scam check", text: "Paste a message and see if it looks like a scam.", link: "Check a message", href: "/check" },
+        { id: "compete", title: "Competitions", text: "Contests, olympiads and hackathons you can enter from Pakistan.", link: "See competitions", href: "/compete" },
+        { id: "us", title: "US college costs", text: "What a US college in your plan would leave you to pay.", link: "See US costs", href: "/us" },
         { id: "remind", title: "Email reminders", text: "One email 30, 7 and 1 days before each deadline in your plan.", link: "Open your plan", href: "/plan" },
       ],
     },
     close: {
       title: "Your plan starts with your board",
-      lead: "Tell Ufuqly your board, group, class and marks. It builds the plan from there.",
+      lead: "Answer a few questions and it's ready.",
       start: "Start planning",
       promise: "Every link goes to the official site. Ufuqly never charges fees or asks for payment.",
       photos: "Photos by Jacek Dylag and Nathaniel Sison on Unsplash.",

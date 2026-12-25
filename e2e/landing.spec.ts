@@ -1,6 +1,7 @@
 // The landing page and the header, on a phone and on a laptop. Nothing here calls Gemini or signs anyone in.
 import { expect, test, type Page } from "@playwright/test";
 import { messages } from "../src/messages/en";
+import { leaveFirstScreen } from "./chat";
 
 const t = messages.landing;
 const front = (page: Page) => page.locator(".service[data-front]");
@@ -209,6 +210,25 @@ test("two boards: every pair gives both answers, and nothing runs off the screen
   const outside = await section.locator("*").evaluateAll((all) => all.filter((el) => { const b = el.getBoundingClientRect(); return b.width > 0 && (b.left < -1 || b.right > innerWidth + 1); }).map((el) => el.className));
   expect(outside).toEqual([]);
   for (const select of [first, second]) expect((await select.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+});
+
+test("the first screen has one main button; the chat button waits until it's left", async ({ page }) => {
+  await page.goto("/");
+  const main = page.locator(".hero").getByRole("link", { name: t.hero.start });
+  const height = async (name: string) => (await page.locator(".hero").getByRole("link", { name }).boundingBox())?.height ?? 0;
+  expect(await height(t.hero.start)).toBeGreaterThanOrEqual(55);
+  for (const other of [t.hero.example, t.hero.dates]) {
+    expect(await height(other)).toBeGreaterThanOrEqual(44);
+    expect(await height(other)).toBeLessThan(await height(t.hero.start));
+  }
+  await expect(main).toBeInViewport();
+  const chat = page.locator(".chat-launcher");
+  await expect(chat).toBeHidden();
+  await leaveFirstScreen(page);
+  await expect(chat).toBeVisible();
+  await expect(chat).toHaveAttribute("href", "/start");
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+  await expect(chat).toBeHidden();
 });
 
 test("the book stands in the middle, clear of the buttons and the chat's launcher, on every screen", async ({ page, context, isMobile, baseURL }) => {

@@ -1,6 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { expect, test } from "@playwright/test";
-import { chatPage, chips, fakeTurns, launcher, launchLink, textBox } from "./chat";
+import { chatPage, chips, fakeTurns, launcher, launchLink, leaveFirstScreen, textBox } from "./chat";
 
 process.loadEnvFile(".env.local");
 
@@ -20,6 +20,7 @@ const ANSWERS: Record<string, string[]> = {
 
 test("chat to plan: a tap on the launcher leads to the chat page, chatting creates a real profiles row, and Looks right opens the plan", async ({ page, context }) => {
   await page.goto("/");
+  await leaveFirstScreen(page);
   await launchLink(page).tap();
   await expect(page).toHaveURL(/\/start$/);
   await expect(page.locator(".flight")).toBeHidden();

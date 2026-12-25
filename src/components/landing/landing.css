@@ -50,12 +50,15 @@
 .land-button:active {
   scale: 0.97;
 }
-.land-button-quiet {
-  background: rgb(14 21 48 / 55%);
-  color: var(--foreground);
+/* the one thing to press on its screen. The page's sizes go 13, 21, 34, 55: this is 55 high, in words of 21 */
+.land-button-main {
+  min-height: 3.4375rem;
+  padding-inline: 2.125rem;
+  border-radius: 2rem;
+  font-size: 1.3125rem;
 }
-.land-button-quiet:hover {
-  background: rgb(14 21 48 / 75%);
+#landing .text-h2 {
+  font-size: clamp(2.125rem, 1.6rem + 2vw, 3.4375rem);
 }
 /* softer than the app's dark blue-white, for eyes that stay a while */
 :is(.hero, .dates, .close) {
@@ -321,30 +324,40 @@ html[data-intro] .wordmark-bottom {
   font-size: var(--text-lead);
   line-height: 1.5;
   color: #e3e9f2;
-  text-wrap: pretty;
+  text-wrap: balance;
 }
 .hero-actions {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 0.625rem;
-  margin-top: 1.5rem;
+  align-items: center;
+  gap: 0.25rem 0;
+  margin-top: 1.3125rem;
 }
-.hero-actions .land-button {
-  padding-inline: 1.25rem;
-}
-.hero-example {
+.hero-link {
   display: inline-flex;
   align-items: center;
   min-height: 2.75rem;
   padding-inline: 0.75rem;
+  font-size: var(--text-small);
   font-weight: 500;
   text-decoration: underline;
   text-decoration-color: rgb(169 215 232 / 55%);
   text-underline-offset: 0.25em;
 }
-.hero-example:hover {
+.hero-link:hover {
   text-decoration-color: currentcolor;
+}
+/* on a phone the button has its own line, and the two links share the next one */
+@media (width < 40rem) {
+  .hero-actions::before {
+    content: "";
+    order: 1;
+    width: 100%;
+  }
+  .hero-link {
+    order: 2;
+  }
 }
 @media (width >= 40rem) {
   .hero {
@@ -352,6 +365,27 @@ html[data-intro] .wordmark-bottom {
     --below: 26svh;
     --launcher: 5.25rem;
     --book-most: 27rem;
+  }
+  .hero-actions {
+    gap: 0.8125rem;
+  }
+  .hero-link {
+    font-size: 1rem;
+  }
+}
+/* the chat button leads where the hero's own button does, so it waits until the first screen is left. A browser that
+   can't follow the scroll shows it from the start */
+@supports (animation-timeline: scroll()) {
+  .chat-dock {
+    animation: chat-dock linear both;
+    animation-timeline: scroll(root);
+    animation-range: 45svh 60svh;
+  }
+}
+@keyframes chat-dock {
+  from {
+    visibility: hidden;
+    opacity: 0;
   }
 }
 /* a short phone: the words give the book its room */
@@ -383,7 +417,6 @@ html[data-intro] .wordmark-bottom {
   }
   .hero-lead {
     max-width: 60rem;
-    text-wrap: balance;
   }
   .hero-lead {
     margin-top: 0.875rem;
@@ -913,6 +946,9 @@ html[data-intro] .wordmark-bottom {
   }
   .boards-text > h2 > span {
     display: block;
+  }
+  #landing .boards-text > .text-h2 {
+    font-size: clamp(2.5rem, 1.457rem + 1.714vw, 3rem); /* the longest line fits its column */
   }
   .boards-text {
     padding-top: 0.5rem;
@@ -1627,6 +1663,7 @@ html[data-intro] .wordmark-bottom {
 }
 .close-ask > p {
   max-width: 34rem;
+  text-wrap: balance;
 }
 .close-foot {
   position: relative;

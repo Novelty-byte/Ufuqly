@@ -1,6 +1,6 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { createServerClient } from "@supabase/ssr";
-import { chatPage, facts, fakeTurns, launcher, launchLink, makePlan, phase, textBox } from "./chat";
+import { chatPage, facts, fakeTurns, launcher, launchLink, leaveFirstScreen, makePlan, phase, textBox } from "./chat";
 import { messages } from "../src/messages/en";
 
 process.loadEnvFile(".env.local");
@@ -51,6 +51,7 @@ const barDrawn = (page: Page) =>
 
 test("the landing page's launcher widens under the mouse and leads to the full chat page; no chat window opens there", async ({ page }) => {
   await page.goto("/");
+  await leaveFirstScreen(page);
   await expect(launchLink(page)).toBeVisible();
   expect(await place(launchLink(page))).toEqual([616, 824, 208, 56]); // the bottom middle
   await launchLink(page).hover();
