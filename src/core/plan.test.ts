@@ -176,6 +176,9 @@ describe("extra 8: while you wait", () => {
       comp("passed", "Class 9-12", { tier: "S", deadline: "2026-12-01" }),
     ];
     expect(whileYouWait(all, profile, TODAY).map((c) => c.id)).toEqual(["medical", "s-tier", "soon-c", "late-c"]);
+    const hacks = [comp("open", "Class 9-12", { subject: "Hackathon: build anything" }), comp("care", "Class 9-12", { subject: "Hackathon: healthcare" })];
+    expect(whileYouWait(hacks, profile, TODAY).map((c) => c.id)).toEqual(["care"]);
+    expect(whileYouWait(hacks, { ...profile, student_group: "ics", fields: [] }, TODAY)).toHaveLength(2);
     expect(whileYouWait(Array.from({ length: 9 }, (_, i) => comp(String(i), "All")), profile, TODAY)).toHaveLength(6);
   });
 });

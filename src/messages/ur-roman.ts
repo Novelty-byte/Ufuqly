@@ -453,6 +453,7 @@ export const messages: Messages = {
     typeLabel: "Type",
     types: { all: "Sab", allLabel: "Sab types", hackathons: "Hackathons" },
     none: "Abhi yahan kuch nahi hai. Hum har hafte naye dhoondte hain.",
+    noneFit: "Abhi aap ke subjects ka koi hackathon nahi hai. Hum har hafte naye dhoondte hain.",
     loading: "Competitions dhoond rahe hain",
     checkLink: "Koi scholarship message mila jis par shak hai? Check karein",
     classLabel: "Aap ki class",
@@ -496,7 +497,7 @@ export const messages: Messages = {
     },
     nstc: {
       title: "Olympiads tak NSTC ka raasta",
-      text: "Pakistan mein ek test aap ko national team tak pohancha sakta hai.",
+      text: "Class 9 se 11 ke liye. Pakistan mein ek test aap ko national team tak pohancha sakta hai.",
       test: "NSTC test dein",
       team: "Pakistan team mein chune jayein",
       final: "Olympiad mein hissa lein",

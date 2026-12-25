@@ -468,6 +468,7 @@ export const messages = {
     typeLabel: "Type",
     types: { all: "All", allLabel: "All types", hackathons: "Hackathons" },
     none: "Nothing here right now. We look for new ones every week.",
+    noneFit: "No hackathons about your subjects right now. We look for new ones every week.",
     loading: "Finding competitions",
     checkLink: "Got a scholarship message you're not sure about? Check it",
     classLabel: "Your class",
@@ -511,7 +512,7 @@ export const messages = {
     },
     nstc: {
       title: "The NSTC route to the olympiads",
-      text: "One test in Pakistan can put you on the national team.",
+      text: "For Class 9 to 11. One test in Pakistan can put you on the national team.",
       test: "Take the NSTC test",
       team: "Get chosen for the Pakistan team",
       final: "Compete at the olympiad",

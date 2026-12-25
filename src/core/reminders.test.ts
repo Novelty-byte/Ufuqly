@@ -6,7 +6,7 @@ import { dueDeadlines, planDeadlines, reminderChanges, reminderEmail, type Deadl
 
 const TODAY = "2026-12-22";
 const lanes: Omit<LaneContext, "today"> = { resultDate: "2027-08-05", inHand: false, firstYear: false, part1ResultDate: null, isPakistani: true, papersReadyTo: null };
-const profile = { stage: "class_12" as const, birth_year: 2008, fields: [] };
+const profile = { stage: "class_12" as const, birth_year: 2008, student_group: null, fields: [] };
 
 // Test fixtures only: made-up records.
 const rec = (id: string, extra: Partial<PlanRecord> = {}): PlanRecord => ({

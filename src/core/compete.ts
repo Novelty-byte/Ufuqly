@@ -58,11 +58,11 @@ const TOPICS = {
   maths: /\bmath/i,
   physics: /\bphysic|\bastro/i,
   chemistry: /\bchemi/i,
-  biology: /\bbiolog|\bgenetic|\bhealth|\bmedic/i,
+  biology: /\bbiolog|\bbiotech|\bgenetic|\bgenom|\bneuro|\bhealth|\bmedic|\bcancer|\boncolog|\bdisease/i,
   science: /(?<!(computer|data|social|political) )\bsciences?\b(?! communication)|\bscientific\b|\bSTEM\b/i,
   computing: /\bcomput|\binformatic|\brobot|\bdata science|\bapp\b|\bapps\b|\bsoftware|\btechnology|\bcoding|\bhack|\bAI\b/i,
   engineering: /\bengineer|\brobot|\bhardware|\bSTEM\b/i,
-  business: /\bbusiness|\bentrepreneur|\binvest|\bfinanc|\beconomic/i,
+  business: /\bbusiness|\bentrepreneur|\binvest|\bfinanc|\bfintech|\beconomic/i,
   writing: /\bessay|\bwriting|\benglish|\bliterature|\bphilosophy|\bhistory/i,
   debate: /\bdebate|\bmodel united|\bpublic policy|\bpublic speaking|\bpolitic|\blaw\b/i,
   arts: /\barts?\b|\bphotograph|\bfilm|\bdesign|\bmusic/i,
@@ -90,9 +90,25 @@ const ABOUT: Record<StudentGroup | FieldKey, readonly Topic[]> = {
   architecture_design: ["arts", "engineering"],
 };
 
+/** Any hackathon is for these: the building is the subject. The others get the ones with a theme of their own. */
+const BUILDERS: ReadonlySet<StudentGroup | FieldKey> = new Set(["pre_engineering", "ics", "general_science", "engineering", "computer_science"]);
+const themesOf = (key: StudentGroup | FieldKey): readonly Topic[] => (key === "pre_medical" || key === "medicine" ? ["biology"] : ABOUT[key]);
+
+type Contest = Pick<CompetitionRecord, "name" | "subject">;
+
 /** Which of the student's group and fields the contest is about. */
-export function fitsOf(subject: string | null, { group, fields }: Pick<CompetitionStudent, "group" | "fields">): (StudentGroup | FieldKey)[] {
-  return [...(group ? [group] : []), ...fields].filter((key) => ABOUT[key].some((topic) => TOPICS[topic].test(subject ?? "")));
+export function fitsOf(c: Contest, { group, fields }: Pick<CompetitionStudent, "group" | "fields">): (StudentGroup | FieldKey)[] {
+  const hackathon = isHackathon(c);
+  const about = (topics: readonly Topic[]) => topics.some((topic) => TOPICS[topic].test(c.subject ?? ""));
+  return [...(group ? [group] : []), ...fields].filter((key) => (hackathon ? BUILDERS.has(key) || about(themesOf(key)) : about(ABOUT[key])));
+}
+
+/** What the student wants to study counts more than the group they are in. */
+export const fitScore = (fits: readonly (StudentGroup | FieldKey)[], group: StudentGroup | null): number => (fits.some((f) => f !== group) ? 2 : 0) + (fits.some((f) => f === group) ? 1 : 0);
+
+/** By class and age. Without a student it goes by the class alone, and without a class everyone may see it. */
+function eligible(c: Pick<CompetitionRecord, "classes" | "maxAge" | "deadline">, schoolClass: SchoolClass | null, student: CompetitionStudent | null): boolean {
+  return (schoolClass ? forClass(c.classes, schoolClass) : !student || afterSchool(c.classes)) && (!student || ageFits(c.classes, c.maxAge, c.deadline, student.birthYear));
 }
 
 export type CompetitionFilter = { tier: Tier | null; schoolClass: SchoolClass | null; hackathons?: boolean; page: number; student?: CompetitionStudent | null };
@@ -102,27 +118,27 @@ export function competitionPage(all: readonly CompetitionRecord[], filter: Compe
   // Someone who picks another class isn't looking for themselves, so the profile doesn't count then.
   const student = filter.student && classOf(filter.student.stage) === schoolClass ? filter.student : null;
   const order: CompetitionGroup[] = ["you", "open", "closed", "other"];
-  const canEnter = (c: CompetitionRecord): boolean =>
-    (schoolClass ? forClass(c.classes, schoolClass) : !student || afterSchool(c.classes)) && (!student || ageFits(c.classes, c.maxAge, c.deadline, student.birthYear));
   const rank = (t: string) => (TIERS as readonly string[]).indexOf(t);
-  // What the student wants to study counts more than the group they are in.
-  const score = (fits: CompetitionItem["fits"]) => (fits.some((f) => f !== student?.group) ? 2 : 0) + (fits.some((f) => f === student?.group) ? 1 : 0);
+  const score = (c: CompetitionItem) => fitScore(c.fits, student?.group ?? null);
   const items = all
     .filter((c) => (tier === null || c.tier === tier) && (!hackathons || isHackathon(c)))
     .map((c): CompetitionItem => {
-      const fits = student ? fitsOf(c.subject, student) : [];
-      return { ...c, fits, group: !canEnter(c) ? "other" : c.deadline < today ? "closed" : fits.length ? "you" : "open" };
+      const fits = student ? fitsOf(c, student) : [];
+      return { ...c, fits, group: !eligible(c, schoolClass, student) ? "other" : c.deadline < today ? "closed" : fits.length ? "you" : "open" };
     })
-    .sort((a, b) => order.indexOf(a.group) - order.indexOf(b.group) || score(b.fits) - score(a.fits) || rank(a.tier) - rank(b.tier) || a.deadline.localeCompare(b.deadline) || a.name.localeCompare(b.name));
+    // A student's own list has only what they can enter, and of the hackathons only those about their subjects.
+    .filter((c) => !student || (c.group !== "other" && (c.fits.length > 0 || !isHackathon(c))))
+    .sort((a, b) => order.indexOf(a.group) - order.indexOf(b.group) || score(b) - score(a) || rank(a.tier) - rank(b.tier) || a.deadline.localeCompare(b.deadline) || a.name.localeCompare(b.name));
   const end = (page + 1) * PAGE_SIZE;
   return { items: items.slice(page * PAGE_SIZE, end), total: items.length, more: items.length > end };
 }
 
 export type NstcRoute = { test: CompetitionRecord; olympiads: { subject: string; short: string }[] };
 
-/** The four NSTC records as one route: one test, then a Pakistan team for each subject's olympiad. */
-export function nstcRoute(all: readonly CompetitionRecord[]): NstcRoute | null {
+/** The four NSTC records as one route: one test, then a Pakistan team for each subject's olympiad. A student sees it only if they can take the test and study one of its subjects. */
+export function nstcRoute(all: readonly CompetitionRecord[], student: CompetitionStudent | null = null): NstcRoute | null {
   const rows = all.filter((c) => /^NSTC\b/.test(c.name)).sort((a, b) => a.name.localeCompare(b.name));
+  if (student && !rows.some((c) => eligible(c, classOf(student.stage), student) && fitsOf(c, student).length > 0)) return null;
   const olympiads = rows.flatMap((c) => {
     const short = /\bfor (I\w+)$/.exec(c.leadsTo ?? "")?.[1];
     return c.subject && short ? [{ subject: c.subject, short }] : [];

@@ -5,7 +5,7 @@ import { HTML_LANG, type Lang } from "../messages/lang";
 import { formatDate } from "./chat/format";
 import { addDays, daysBetween } from "./dates";
 import { ALERT_DAYS, calendarEvents } from "./ics";
-import { groupByLane, whileYouWait, withRecords, type PlanCompetition, type PlanProfile, type PlanRecord, type SavedEstimate, type SavedItem } from "./plan";
+import { groupByLane, whileYouWait, withRecords, type PlanCompetition, type WaitProfile, type PlanRecord, type SavedEstimate, type SavedItem } from "./plan";
 import type { IsoDate } from "./types";
 
 export type Deadline = { kind: "scholarship" | "competition"; id: string; date: IsoDate; title: string; url: string | null };
@@ -17,7 +17,7 @@ export type SavedReminder = ReminderRow & { id: number; sent: boolean };
 export function planDeadlines(
   plan: { items: readonly SavedItem[]; estimate: SavedEstimate; records: readonly PlanRecord[] },
   competitions: readonly PlanCompetition[],
-  profile: Pick<PlanProfile, "stage" | "birth_year" | "fields">,
+  profile: WaitProfile,
   today: IsoDate,
   messages: Messages,
 ): Deadline[] {

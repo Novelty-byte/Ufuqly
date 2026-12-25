@@ -243,6 +243,8 @@ test("/compete puts what fits the student first, says why, and forgets it for an
   await expect(main.getByRole("heading", { name: t.groups.you })).toBeVisible();
   const first = main.locator("[data-group=you]").getByRole("article");
   expect(await first.count()).toBeGreaterThan(0);
+  // NSTC takes Class 9 to 11, so a Class 12 student sees neither its route nor its cards
+  await expect(main.getByRole("region", { name: t.nstc.title })).toHaveCount(0);
   for (const card of await first.all()) await expect(card).toContainText(t.card.fits(messages.chat.groups.pre_medical));
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
 
@@ -252,6 +254,21 @@ test("/compete puts what fits the student first, says why, and forgets it for an
   await expect(main.getByRole("heading", { name: t.groups.more })).toBeVisible();
   const names = await main.getByRole("article").getByRole("heading").allInnerTexts();
   expect(new Set(names).size).toBe(names.length);
+  const loaded = () => expect(main.locator("[aria-busy=true]")).toHaveCount(0);
+  await loaded();
+  while (await main.getByRole("button", { name: t.more }).isVisible()) {
+    const before = await main.getByRole("article").count();
+    await main.getByRole("button", { name: t.more }).tap();
+    await expect.poll(() => main.getByRole("article").count()).toBeGreaterThan(before);
+    await loaded();
+  }
+  await expect(main.locator("[data-group=other]")).toHaveCount(0);
+  await expect(main.getByRole("article").filter({ hasText: "NSTC" })).toHaveCount(0);
+
+  // a medical student gets only hackathons about health
+  await main.getByRole("button", { name: t.types.hackathons }).tap();
+  await expect.poll(async () => (await main.getByRole("article").allInnerTexts()).every((text) => /hack/i.test(text) && /health|medic|bio/i.test(text))).toBe(true);
+  await main.getByRole("button", { name: t.types.allLabel }).tap();
 
   await main.getByRole("button", { name: "Class 10" }).tap();
   await expect(main.getByRole("heading", { name: t.groups.open(10) })).toBeVisible();

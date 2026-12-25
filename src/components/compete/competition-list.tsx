@@ -75,7 +75,7 @@ export function CompetitionList({ first, schoolClass, mine, today }: { first: Co
       </div>
       <p className="mt-3 text-small text-muted-foreground">{t.tiers[filter.tier ?? "all"]}</p>
       <p role="status" className="mt-1 text-small text-muted-foreground">
-        {state === "loading" ? t.loading : list.total === 0 ? t.none : t.count(list.total)}
+        {state === "loading" ? t.loading : list.total === 0 ? (mine && filter.hackathons && filter.schoolClass === schoolClass ? t.noneFit : t.none) : t.count(list.total)}
       </p>
 
       <div aria-busy={state === "loading"} className={cn("transition-opacity duration-(--motion-base)", state === "loading" && list.page === 0 && "opacity-60")}>

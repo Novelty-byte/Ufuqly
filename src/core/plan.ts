@@ -3,9 +3,9 @@
 // on every view, from the records as they are now and today's date, so a passed deadline always moves.
 import { laneContext, placeRecord, type LaneContext, type LaneResult, type Placement } from "./lanes";
 import { matchScholarships, type MatchProfile, type MatchRecord, type ScoreParts } from "./matcher";
-import { fieldFit, parseTests, testStatus, type FieldKey, type StudentTests, type TestRequirement, type TestStatus } from "./requirements";
+import { parseTests, testStatus, type FieldKey, type StudentTests, type TestRequirement, type TestStatus } from "./requirements";
 import { isALevelBoard, resultClock, type ResultClock } from "./result-clock";
-import { ageFits } from "./compete";
+import { ageFits, fitScore, fitsOf, isHackathon } from "./compete";
 import { byDate } from "./dates";
 import type { BoardResultRow, Confidence, IsoDate, MarksBasis, Stage, StudentGroup } from "./types";
 
@@ -163,11 +163,15 @@ export const WAIT_PER_CARD = 2;
 /** Only the first Next cycle cards get competitions, each its own two, so none is shown twice. */
 export const WAIT_CARDS = 3;
 
-/** The competitions for the Next cycle cards: the student's fields first, then the tier, then the deadline. */
-export function whileYouWait(all: readonly PlanCompetition[], profile: Pick<PlanProfile, "stage" | "birth_year" | "fields">, today: IsoDate): PlanCompetition[] {
-  const rank = (c: PlanCompetition) => [fieldFit(c.subject, profile.fields) === "match" ? 0 : 1, "SABC".indexOf(c.tier)];
+/** What the choice of competitions needs from the profile. */
+export type WaitProfile = Pick<PlanProfile, "stage" | "birth_year" | "student_group" | "fields">;
+
+/** The competitions for the Next cycle cards: the student's fields and group first, then the tier, then the deadline. Hackathons only if they fit. */
+export function whileYouWait(all: readonly PlanCompetition[], profile: WaitProfile, today: IsoDate): PlanCompetition[] {
+  const fits = (c: PlanCompetition) => fitsOf(c, { group: profile.student_group, fields: profile.fields });
+  const rank = (c: PlanCompetition) => [-fitScore(fits(c), profile.student_group), "SABC".indexOf(c.tier)];
   return all
-    .filter((c) => c.deadline >= today && canEnter(c, profile))
+    .filter((c) => c.deadline >= today && canEnter(c, profile) && (!isHackathon(c) || fits(c).length > 0))
     .sort((a, b) => rank(a)[0] - rank(b)[0] || rank(a)[1] - rank(b)[1] || byDate(a.deadline, b.deadline))
     .slice(0, WAIT_PER_CARD * WAIT_CARDS);
 }

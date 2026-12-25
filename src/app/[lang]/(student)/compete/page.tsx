@@ -48,7 +48,7 @@ async function Compete() {
     ...profile.fields.map((f) => messages.chat.fields[f]),
   ];
   const today = karachiToday();
-  const route = nstcRoute(all);
+  const route = nstcRoute(all, own);
   return (
     <main className="mx-auto max-w-5xl px-4 pt-8 pb-16 sm:px-6 sm:pt-12">
       <h1 className="text-h2">{t.title}</h1>

@@ -63,12 +63,11 @@ describe("what fits the student", () => {
     competitionPage(all, { tier: null, schoolClass, page: 0, student }, TODAY).items.map((c) => [c.name, c.group]);
 
   it("knows a contest's subjects from its own words", () => {
-    const fits = (subject: string, over: Partial<CompetitionStudent> = {}) => fitsOf(subject, { ...engineer, ...over });
+    const fits = (subject: string, over: Partial<CompetitionStudent> = {}) => fitsOf({ name: "Contest", subject }, { ...engineer, ...over });
     expect(fits("Mathematics, Computer Science")).toEqual(["pre_engineering", "computer_science"]);
     expect(fits("Mathematics")).toEqual(["pre_engineering"]);
     expect(fits("App development")).toEqual(["computer_science"]);
     expect(fits("Physics")).toEqual(["pre_engineering"]);
-    expect(fits("Hackathon: Health")).toEqual(["computer_science"]);
     expect(fits("Computer Science", { group: "pre_medical", fields: [] })).toEqual([]);
     expect(fits("Genetics (essay)", { group: "pre_medical", fields: ["law"] })).toEqual(["pre_medical", "law"]);
     expect(fits("Investing and finance", { group: "commerce", fields: ["economics"] })).toEqual(["commerce", "economics"]);
@@ -85,13 +84,13 @@ describe("what fits the student", () => {
       contest({ name: "closed maths", subject: "Mathematics", deadline: "2026-12-01" }),
       contest({ name: "too old", subject: "Mathematics", classes: "Ages 13-17", maxAge: 17 }),
     ];
-    expect(groups(all, { ...engineer, birthYear: 2006 })).toEqual([["coding", "you"], ["physics", "you"], ["maths", "you"], ["essay", "open"], ["closed maths", "closed"], ["too old", "other"]]);
+    expect(groups(all, { ...engineer, birthYear: 2006 })).toEqual([["coding", "you"], ["physics", "you"], ["maths", "you"], ["essay", "open"], ["closed maths", "closed"]]);
   });
 
   it("leaves school contests out for a student who has finished, and keeps those that go by age or take everyone", () => {
     const all = [contest({ name: "class", classes: "Class 9-12" }), contest({ name: "pupils", classes: "School students, ages 13-19", maxAge: 19 }), contest({ name: "ages", classes: "Ages 13 and over" }), contest({ name: "all", classes: "All" }), contest({ name: "both", classes: "Class 9-12 (university students also eligible)" })];
     const got = Object.fromEntries(groups(all, { ...engineer, stage: "finished" }, null));
-    expect(got).toEqual({ class: "other", pupils: "other", ages: "open", all: "open", both: "open" });
+    expect(got).toEqual({ ages: "open", all: "open", both: "open" });
   });
 
   it("forgets the profile when the student looks at another class", () => {
@@ -108,6 +107,29 @@ describe("what fits the student", () => {
 });
 
 describe("hackathons", () => {
+  const student = (group: CompetitionStudent["group"], fields: CompetitionStudent["fields"] = []): CompetitionStudent => ({ stage: "class_12", birthYear: 2008, group, fields });
+  const all = [
+    contest({ name: "Open Hacks", subject: "Hackathon: build anything" }),
+    contest({ name: "Care Hacks", subject: "Hackathon: healthcare and medicine" }),
+    contest({ name: "Money Hacks", subject: "Hackathon: Fintech, Machine Learning/AI" }),
+    contest({ name: "Science Hacks", subject: "Hackathon: STEM" }),
+  ];
+  const shown = (who: CompetitionStudent, hackathons = true) => competitionPage(all, { tier: null, schoolClass: 12, page: 0, hackathons, student: who }, TODAY).items.map((c) => c.name).sort();
+
+  it("shows any of them to engineering and computer science students", () => {
+    const every = ["Care Hacks", "Money Hacks", "Open Hacks", "Science Hacks"];
+    expect(shown(student("pre_engineering"))).toEqual(every);
+    expect(shown(student("ics"))).toEqual(every);
+    expect(shown(student("pre_medical", ["computer_science"]))).toEqual(every);
+  });
+
+  it("shows the others only those about their subjects, with the filter on or off", () => {
+    expect(shown(student("pre_medical", ["medicine"]))).toEqual(["Care Hacks"]);
+    expect(shown(student("pre_medical", ["medicine"]), false)).toEqual(["Care Hacks"]);
+    expect(shown(student("commerce", ["business"]))).toEqual(["Money Hacks"]);
+    expect(shown(student("humanities"))).toEqual([]);
+  });
+
   it("knows one by its name or subject", () => {
     expect([{ name: "Syntax Hacks 2026", subject: null }, { name: "SunnyHacks", subject: null }, { name: "checkpoint 01", subject: "Hackathon: games" }].every(isHackathon)).toBe(true);
     expect(isHackathon({ name: "Euclid Mathematics Contest", subject: "Mathematics" })).toBe(false);
@@ -124,5 +146,16 @@ describe("the NSTC route", () => {
     const route = nstcRoute([contest({}), nstc("Physics", "IPhO"), nstc("Biology", "IBO")]);
     expect(route?.olympiads).toEqual([{ subject: "Biology", short: "IBO" }, { subject: "Physics", short: "IPhO" }]);
     expect(nstcRoute([contest({})])).toBeNull();
+
+    // Class 9 to 11, up to 19, and a science student
+    const rows = [{ ...nstc("Physics", "IPhO"), classes: "Class 9-11", maxAge: 19 }, { ...nstc("Biology", "IBO"), classes: "Class 9-11", maxAge: 19 }];
+    const seen = (over: Partial<CompetitionStudent>) => nstcRoute(rows, { stage: "class_11", birthYear: 2010, group: "pre_medical", fields: [], ...over }) !== null;
+    expect(seen({})).toBe(true);
+    expect(seen({ group: "ics" })).toBe(true);
+    expect(seen({ stage: "class_12" })).toBe(false);
+    expect(seen({ stage: "finished" })).toBe(false);
+    expect(seen({ birthYear: 2004 })).toBe(false);
+    expect(seen({ group: "commerce" })).toBe(false);
+    expect(nstcRoute(rows)).not.toBeNull();
   });
 });
