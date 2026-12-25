@@ -7,7 +7,9 @@ import { HoldingPage } from "@/components/holding-page";
 import { PlanView } from "@/components/plan/plan-view";
 import { toFacts } from "@/core/chat/profile";
 import { karachiToday } from "@/core/dates";
+import { howSure } from "@/core/past-dates";
 import { moreToAdd, planCards, whileYouWait } from "@/core/plan";
+import { loadBoardData } from "@/lib/chat/data";
 import { serverEnv } from "@/lib/env";
 import { loadPlan, loadProfile, loadReminderEmail, planCompetitions } from "@/lib/plan/data";
 import { currentUserId, supabaseServer } from "@/lib/supabase/server";
@@ -42,15 +44,17 @@ async function Plan({ params }: Pick<PageProps<"/[lang]/plan/[id]">, "params">) 
   // The id is the student's own: nobody else's plan opens, whatever the address says.
   if ((await currentUserId(db)) === id) {
     const at = { db, serverKey: serverEnv().SERVER_RECORDS_KEY };
-    const [profile, plan, competitions, reminders] = await Promise.all([loadProfile(db, id), loadPlan(at, id), planCompetitions(at), loadReminderEmail(db, id)]);
+    const [profile, plan, competitions, reminders, boards] = await Promise.all([loadProfile(db, id), loadPlan(at, id), planCompetitions(at), loadReminderEmail(db, id), loadBoardData(db)]);
     if (profile && plan) {
       const today = karachiToday();
       const items = planCards(plan.items, plan.records, profile.tests);
+      const { clock } = plan.estimate;
+      const sure = howSure({ clock, board: profile.board, stage: profile.stage, group: profile.student_group, history: boards.history.get(profile.board ?? "") ?? [], today });
       const head = await headers();
       const shareUrl = `${head.get("x-forwarded-proto") ?? "http"}://${head.get("host")}/share/${plan.shareToken}`;
       return (
         <>
-          <PlanView plan={{ today, clock: plan.estimate.clock, ctx: { ...plan.estimate.lanes, today }, items, wait: whileYouWait(competitions, profile, today) }} base={`/plan/${id}`} own={{ more: moreToAdd(competitions, profile, today), choices: plan.choices, todo: plan.todo, shareUrl, reminderEmail: reminders?.email ?? null }} />
+          <PlanView sure={sure} plan={{ today, clock, ctx: { ...plan.estimate.lanes, today }, items, wait: whileYouWait(competitions, profile, today) }} base={`/plan/${id}`} own={{ more: moreToAdd(competitions, profile, today), choices: plan.choices, todo: plan.todo, shareUrl, reminderEmail: reminders?.email ?? null }} />
           {/* its own boundary, so the plan and the chat start up one after the other */}
           <Suspense>
             <ChatWindow planFacts={toFacts(profile)} />

@@ -312,6 +312,11 @@ no gloss, no new library, and CSS does the moving. Reduced motion turns the move
   the marksheet leaves free. The page arrives with the end of the story, so it is whole without JavaScript and with reduced
   motion; it is wound back only while it is off the screen, and plays once when seen. Spaces are 8, 13, 21, 34 and 55, and
   the gate and the columns cut at 38 and 62. The sky is the flight's.
+- **How sure is this date? (26 Dec):** a closed line at the foot of the Result Clock's card (`past-dates.tsx`, rules in
+  `src/core/past-dates.ts`). It opens to the days the board really gave its results since 2023 and how far they moved from
+  one year to the next, in words and not as a chart. It never changes the estimate or its confidence. The dates are read as
+  they are now, so an old plan has them too, and says when the board has announced an official date since. Two groups' dates
+  are never compared. It stands under the what-if switch and hides while that is on, so the switch doesn't move much.
 - **Addresses:** `/en/...` and `/ur/...` redirect to the plain address, so the student's own language always decides.
 
 ## 10. The flight between pages (24 Dec 2026)

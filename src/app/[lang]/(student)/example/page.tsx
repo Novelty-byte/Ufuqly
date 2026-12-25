@@ -11,10 +11,11 @@ export async function generateMetadata(): Promise<Metadata> {
 
 /** A finished plan for a made-up student: no sign-in, no chat, and nothing is saved. */
 export default async function ExamplePage() {
+  const plan = await examplePlan();
   return (
     <>
       <Scene of="plan" />
-      <PlanView plan={await examplePlan()} base="/example" own={null} />
+      <PlanView plan={plan} sure={plan.sure} base="/example" own={null} />
     </>
   );
 }

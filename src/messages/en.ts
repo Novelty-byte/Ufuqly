@@ -145,6 +145,27 @@ export const messages = {
         moved: (from: string) => `What if: was in ${from}`,
         saved: "Your saved plan stays the same.",
       },
+      // The board's real result dates of past years, under the date.
+      past: {
+        label: "How sure is this date?",
+        title: (board: string, exam: "hssc_part1" | "hssc_part2" | "a_level") =>
+          `When ${board} gave its ${{ hssc_part1: "Class 11", hssc_part2: "Class 12", a_level: "A Level" }[exam]} results`,
+        moved: (days: number, year: number) =>
+          days === 0 ? `Same day as in ${year}` : `${Math.abs(days)} ${Math.abs(days) === 1 ? "day" : "days"} ${days > 0 ? "later" : "earlier"} than in ${year}`,
+        ahead: "Official date, still to come",
+        range: (least: number, most: number) =>
+          most === 0 ? "The date stayed the same from one year to the next." : `From one year to the next, the date moved by ${least === most ? most : least === 0 ? `up to ${most}` : `${least} to ${most}`} ${most === 1 ? "day" : "days"}.`,
+        guide: "So use the date above as a guide, not a promise.",
+        official: "Your board announced this date itself. It isn't our estimate.",
+        nowOfficial: (date: string) => `Your board has now announced the official date: ${date}. Your plan was made before that. Confirm your details in the chat again to update it.`,
+        one: "We have only one past date for this board, so we can't show how much it moves from year to year.",
+        apart: "These dates belong to different groups, so we can't show how much your group's date moves.",
+        otherGroups: (groups: string, all: boolean) =>
+          all ? `Your board gives each group its own day. We don't have your group's dates, so these are for ${groups}.` : `Your board gives each group its own day. Where we don't have your group's date, we show the one for ${groups}.`,
+        student: "This is the month you gave us, not a date from your board.",
+        none: (board: string) => `We don't have any past result dates for ${board} yet, so we can't show how much its date moves.`,
+        unlisted: "Your board isn't on our list, so we have no past dates to compare it with.",
+      },
     },
     // The same places in words for a Master's applicant, whose date is the end of their degree.
     degree: {

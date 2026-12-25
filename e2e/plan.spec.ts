@@ -4,7 +4,10 @@ import { readFile } from "node:fs/promises";
 import { createServerClient } from "@supabase/ssr";
 import { createClient } from "@supabase/supabase-js";
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
+import { formatDate } from "../src/core/chat/format";
 import { addDays, karachiToday } from "../src/core/dates";
+import { resultClock, type ResultClockInput } from "../src/core/result-clock";
+import type { BoardResultRow } from "../src/core/types";
 import { savePlan } from "../src/lib/plan/data";
 import { messages } from "../src/messages/en";
 import { chatPage, chips, facts, launcher, makePlan, panel } from "./chat";
@@ -56,6 +59,89 @@ test("the plan: the Result Clock on top, three lanes, and deadlines the universi
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
   for (const target of await page.locator("main button:visible, main a:visible:not(h3 a)").all()) {
     expect((await target.boundingBox())?.height, await target.innerText()).toBeGreaterThanOrEqual(44);
+  }
+});
+
+test("How sure is this date: a closed line with the board's real past dates, for every kind of student", async ({ page }) => {
+  test.setTimeout(120_000); // eight students, one page each
+  const t = messages.plan.clock.past;
+  const line = page.locator("details").filter({ hasText: t.label });
+  const open = async () => {
+    await openPlan(page);
+    await expect(line).toBeVisible();
+    await expect(line.getByRole("listitem").or(line.getByText(t.student)).first()).toBeHidden();
+    expect((await line.locator("summary").boundingBox())?.height).toBeGreaterThanOrEqual(44);
+    await line.locator("summary").tap();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+  };
+  const { data } = await own().from("board_result_history").select("*");
+  const rows = data as BoardResultRow[];
+  const dates = (board: string, exam: string, group = "all") => rows.filter((r) => r.board === board && r.exam === exam && r.student_group === group && r.year < 2027 && r.result_date).map((r) => r.result_date as string).sort().reverse().map(formatDate);
+
+  // the student's own board, exactly as stored; the what-if hides it and gives it back
+  await open();
+  const federal = dates("FBISE", "hssc_part2");
+  expect(federal.length).toBeGreaterThanOrEqual(4);
+  await expect(line.getByRole("listitem")).toHaveText(federal.map((d) => new RegExp(`^${d}`)));
+  await expect(line).toContainText(t.moved(14, 2025));
+  await expect(line).toContainText(t.guide);
+  const whatIf = page.getByRole("switch", { name: /What if my result is late/ });
+  await whatIf.tap();
+  await expect(line).toBeHidden();
+  await whatIf.tap();
+  await expect(line.getByRole("listitem").first()).toBeVisible();
+
+  // other students: the same page with another board, group or class in the profile
+  const db = own();
+  const { data: was } = await db.from("profiles").select("board, student_group, stage, expected_result_month").eq("id", studentId()).single();
+  const { data: plan } = await db.from("plans").select("result_estimate").eq("profile_id", studentId()).single();
+  const become = async (student: Partial<ResultClockInput>, known = rows) => {
+    const s = { board: null, stage: "class_12", group: null, isPakistani: true, expectedResultMonth: null, today: karachiToday(), ...student } as const;
+    const clock = resultClock({ ...s, history: known });
+    expect((await db.from("profiles").update({ board: s.board, student_group: s.group, stage: s.stage, expected_result_month: s.expectedResultMonth }).eq("id", studentId())).error).toBeNull();
+    expect((await db.from("plans").update({ result_estimate: { ...plan?.result_estimate, clock } }).eq("profile_id", studentId())).error).toBeNull();
+  };
+  try {
+    await become({ board: "BIEK Karachi", group: "commerce" });
+    await open();
+    await expect(line.getByRole("listitem")).toHaveText(dates("BIEK Karachi", "hssc_part2", "commerce").map((d) => new RegExp(`^${d}`)));
+    await expect(line).not.toContainText("Pre-Medical");
+
+    await become({ board: "AKU-EB (Aga Khan)", group: "pre_medical" });
+    await open();
+    await expect(line.getByRole("listitem")).toHaveCount(1);
+    await expect(line).toContainText(t.one);
+
+    await become({ board: "BISE Lahore", group: "pre_medical", stage: "class_11" });
+    await open();
+    for (const exam of ["hssc_part2", "hssc_part1"] as const) {
+      await expect(line.getByRole("heading", { name: t.title("BISE Lahore", exam) })).toBeVisible();
+      await expect(line.locator(`[data-exam=${exam}]`).getByRole("listitem")).toHaveText(dates("BISE Lahore", exam).map((d) => new RegExp(`^${d}`)));
+    }
+
+    // an official date, and a plan saved before the board gave it
+    const official = formatDate("2027-07-28");
+    await become({ board: "CAIE (Cambridge)" });
+    await open();
+    await expect(line).toContainText(t.official);
+    await expect(line).not.toContainText(t.guide);
+    await become({ board: "CAIE (Cambridge)" }, rows.filter((r) => r.year < 2027));
+    await open();
+    await expect(line).toContainText(t.nowOfficial(official));
+
+    await become({ board: "BISE Turbat", group: "pre_medical", expectedResultMonth: "2027-08-01" });
+    await open();
+    for (const text of [t.student, t.none("BISE Turbat")]) await expect(line).toContainText(text);
+    await become({ expectedResultMonth: "2027-08-01" });
+    await open();
+    for (const text of [t.student, t.unlisted]) await expect(line).toContainText(text);
+
+    await become({ board: "FBISE", stage: "finished" });
+    await openPlan(page);
+    await expect(line).toHaveCount(0);
+  } finally {
+    await db.from("profiles").update(was ?? {}).eq("id", studentId());
+    await db.from("plans").update({ result_estimate: plan?.result_estimate }).eq("profile_id", studentId());
   }
 });
 
@@ -447,6 +533,7 @@ test("the Master's path: only Master's and Both records, in degree words; everyo
     await expect(page.getByRole("heading", { name: messages.plan.degree.student })).toBeVisible();
     await expect(page.locator("main")).not.toContainText("IBCC");
     await expect(page.locator("main")).not.toContainText("board result");
+    await expect(page.getByText(messages.plan.clock.past.label)).toHaveCount(0);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
     const levels = await levelsIn(id);
     expect(levels).toContain("masters");

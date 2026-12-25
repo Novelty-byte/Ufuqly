@@ -4,6 +4,7 @@ import { ArrowRight } from "lucide-react";
 import { Link } from "@/components/flight/link";
 import { cn } from "cn";
 import type { CalendarChoices } from "@/core/ics";
+import type { HowSure } from "@/core/past-dates";
 import { groupByLane, LANE_GROUPS, type PlanCompetition } from "@/core/plan";
 import type { TodoDone } from "@/core/todo";
 import { useMessages } from "@/messages/client/context";
@@ -22,7 +23,7 @@ const actionClass =
   "inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-xl px-5 py-2.5 text-center font-medium transition-[background-color,scale] duration-(--motion-fast) active:scale-97";
 
 /** The plan as the student sees it. The what-if, the filter and the calendar all run here, in the browser. */
-export function PlanView({ plan, base, own }: { plan: PlanData; /** The plan's address: each category has its own page under it. */ base: string; /** What only the student's own plan can do; null on the example plan. */ own: { more: PlanCompetition[]; choices: CalendarChoices; todo: TodoDone; shareUrl: string; reminderEmail: string | null } | null }) {
+export function PlanView({ plan, sure, base, own }: { plan: PlanData; sure: HowSure | null; /** The plan's address: each category has its own page under it. */ base: string; /** What only the student's own plan can do; null on the example plan. */ own: { more: PlanCompetition[]; choices: CalendarChoices; todo: TodoDone; shareUrl: string; reminderEmail: string | null } | null }) {
   const messages = useMessages();
   const t = messages.plan;
   const { today, clock, ctx, items, wait } = plan;
@@ -45,7 +46,7 @@ export function PlanView({ plan, base, own }: { plan: PlanData; /** The plan's a
     <main className="@container mx-auto max-w-6xl px-4 pt-8 pb-28 sm:px-6 sm:pt-12">
       <h1 className="mb-5 text-h2 sm:mb-7">{own ? t.title : messages.example.title}</h1>
       {!own && <p className="-mt-2 mb-5 max-w-prose text-muted-foreground sm:-mt-4 sm:mb-7">{messages.example.text}</p>}
-      <ResultClockCard clock={clock} today={today} deadlines={deadlines} whatIf={{ on: late, toggle: toggleLate, changes }} />
+      <ResultClockCard clock={clock} sure={sure} today={today} deadlines={deadlines} whatIf={{ on: late, toggle: toggleLate, changes }} />
 
       {own && (
         <div className="mt-4 grid gap-2 sm:flex sm:flex-wrap">

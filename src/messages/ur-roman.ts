@@ -143,6 +143,23 @@ export const messages: Messages = {
         moved: (from: string) => `Agar late ho: pehle ${from} mein tha`,
         saved: "Aap ka saved plan waisa hi rehta hai.",
       },
+      past: {
+        label: "Yeh date kitni pakki hai?",
+        title: (board, exam) => `${board} ke ${{ hssc_part1: "Class 11", hssc_part2: "Class 12", a_level: "A Level" }[exam]} results kab aaye`,
+        moved: (days, year) => (days === 0 ? `${year} wali date par hi` : `${year} se ${Math.abs(days)} din ${days > 0 ? "late" : "pehle"}`),
+        ahead: "Official date, abhi aani hai",
+        range: (least, most) => (most === 0 ? "Har saal date wahi rahi." : `Ek saal se agle saal tak date ${least === most ? most : least === 0 ? `zyada se zyada ${most}` : `${least} se ${most}`} din aage peeche hui.`),
+        guide: "Is liye oopar wali date ko andaza samjhein, pakka waada nahi.",
+        official: "Yeh date aap ke board ne khud announce ki hai. Yeh hamara andaza nahi.",
+        nowOfficial: (date) => `Aap ke board ne ab official date announce kar di hai: ${date}. Aap ka plan is se pehle bana tha. Ise update karne ke liye chat mein apni details dobara confirm karein.`,
+        one: "Is board ki sirf ek purani date hamare paas hai, is liye hum nahi bata sakte ke date har saal kitni badalti hai.",
+        apart: "Yeh dates alag alag groups ki hain, is liye hum nahi bata sakte ke aap ke group ki date kitni badalti hai.",
+        otherGroups: (groups, all) =>
+          all ? `Aap ka board har group ka result alag din deta hai. Aap ke group ki dates hamare paas nahi hain, is liye yeh ${groups} ki hain.` : `Aap ka board har group ka result alag din deta hai. Jis saal aap ke group ki date hamare paas nahi, wahan ${groups} ki date hai.`,
+        student: "Yeh woh mahina hai jo aap ne bataya, aap ke board ki di hui date nahi.",
+        none: (board) => `${board} ki koi purani result date abhi hamare paas nahi hai, is liye hum nahi bata sakte ke date kitni badalti hai.`,
+        unlisted: "Aap ka board hamari list mein nahi hai, is liye hamare paas purani dates nahi hain jin se hum ise mila sakein.",
+      },
     },
     degree: {
       student: "Aap ki degree is waqt tak mukammal hone ki umeed hai",

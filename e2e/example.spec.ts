@@ -18,6 +18,14 @@ test("the example plan opens from the landing page as a real plan, and nothing i
   // a closed round that needed the final result says what this board's real 2026 date would have meant
   await expect(main.locator("[data-lane=next]").getByText(en.plan.card.lastRound.tight("9 September 2026")).first()).toBeAttached();
 
+  // the board's real past dates, closed until they are asked for
+  const t = en.plan.clock.past;
+  const line = main.locator("details").filter({ hasText: t.label });
+  await expect(line.getByText("9 September 2026")).toBeHidden();
+  await line.locator("summary").tap();
+  await expect(line.getByRole("heading", { name: t.title("FBISE", "hssc_part2") })).toBeVisible();
+  for (const text of ["9 September 2026", t.moved(14, 2025), "23 August 2023"]) await expect(line.getByText(text)).toBeVisible();
+
   // only official links on the cards: our own pages about a scholarship need the student's own plan
   const cards = main.getByRole("article");
   for (const href of await cards.getByRole("link").evaluateAll((all) => all.map((a) => a.getAttribute("href")))) expect(href).toMatch(/^https?:\/\//);
@@ -48,6 +56,7 @@ test("the example plan is already in the page's first HTML, in both languages", 
   for (const [lang, messages] of [["en", en], ["ur", ur]] as const) {
     const html = await (await request.get("/example", { headers: { cookie: `lang=${lang}` } })).text();
     expect(html).toContain(messages.example.text);
+    expect(html).toContain(messages.plan.clock.past.label);
     expect(html.match(/<article/g)?.length).toBeGreaterThan(5);
   }
 });

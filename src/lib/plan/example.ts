@@ -3,6 +3,7 @@ import { cacheLife } from "next/cache";
 import { karachiToday } from "@/core/dates";
 import { EXAMPLE } from "@/core/example";
 import { allowedLevels } from "@/core/matcher";
+import { howSure } from "@/core/past-dates";
 import { buildPlan, planCards, whileYouWait } from "@/core/plan";
 import { loadBoardData } from "@/lib/chat/data";
 import { serverEnv } from "@/lib/env";
@@ -17,10 +18,12 @@ export async function examplePlan() {
   const at = { db, serverKey: env.SERVER_RECORDS_KEY };
   const today = karachiToday();
   const [records, boards, competitions] = await Promise.all([planCandidates(at, allowedLevels(EXAMPLE.stage)), loadBoardData(db), planCompetitions(at)]);
-  const { items, result_estimate } = buildPlan(EXAMPLE, records, boards.history.get(EXAMPLE.board) ?? [], today);
+  const history = boards.history.get(EXAMPLE.board) ?? [];
+  const { items, result_estimate } = buildPlan(EXAMPLE, records, history, today);
   return {
     today,
     clock: result_estimate.clock,
+    sure: howSure({ clock: result_estimate.clock, board: EXAMPLE.board, stage: EXAMPLE.stage, group: EXAMPLE.student_group, history, today }),
     ctx: { ...result_estimate.lanes, today },
     items: planCards(items, records, EXAMPLE.tests),
     wait: whileYouWait(competitions, EXAMPLE, today),

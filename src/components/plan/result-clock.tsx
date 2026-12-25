@@ -8,10 +8,12 @@ import { clockLines } from "@/core/chat/reply";
 import { formatDate, formatShortMonth } from "@/core/chat/format";
 import { addDays, daysBetween, monthOf, yearOf } from "@/core/dates";
 import { WHAT_IF_DAYS } from "@/core/lanes";
+import type { HowSure } from "@/core/past-dates";
 import type { ResultClock } from "@/core/result-clock";
 import type { Confidence, IsoDate } from "@/core/types";
 import { useMessages } from "@/messages/client/context";
 import type { Messages } from "@/messages/en";
+import { PastDatesPanel } from "./past-dates";
 
 gsap.registerPlugin(useGSAP);
 
@@ -140,7 +142,7 @@ function lateClock(clock: ResultClock): ResultClock {
   };
 }
 
-export function ResultClockCard({ clock: saved, today, deadlines, whatIf }: { clock: ResultClock; today: IsoDate; deadlines: readonly IsoDate[]; whatIf: WhatIf }) {
+export function ResultClockCard({ clock: saved, sure, today, deadlines, whatIf }: { clock: ResultClock; /** "How sure is this date?", from the board's dates as they are now. */ sure: HowSure | null; today: IsoDate; deadlines: readonly IsoDate[]; whatIf: WhatIf }) {
   const messages = useMessages();
   const t = messages.plan.clock;
   const degreeWords = messages.plan.degree;
@@ -227,6 +229,7 @@ export function ResultClockCard({ clock: saved, today, deadlines, whatIf }: { cl
               </div>
             )}
           </div>
+          {sure && <PastDatesPanel sure={sure} hidden={whatIf.on} />}
         </div>
       )}
     </section>
