@@ -239,6 +239,7 @@ export const messages = {
     loading: "Opening the scholarship",
     missing: "This scholarship isn't in your plan",
     missingText: "Ufuqly shows the scholarships matched to you, on the device that made your plan.",
+    outside: "You saved this one, but it isn't in your plan now, because your details changed. Check that you can still apply.",
     deadline: "Deadline",
     covers: "What it covers",
     coverageValues: { yes: "Covered", partly: "Partly covered", no: "Not covered", not_stated: "Not stated" },
@@ -251,6 +252,7 @@ export const messages = {
     },
     marks: {
       met: (yours: number, min: number) => `Your ${yours}% meets its minimum of ${min}%`,
+      below: (yours: number, min: number) => `It asks for at least ${min}%, and you have ${yours}%`,
       none: "Its page doesn't state minimum marks",
       not_given: (min: number) => `It asks for at least ${min}%. Add your marks in the chat to check`,
       skipped_cgpa: "Check the marks requirement on the official page",
@@ -274,6 +276,22 @@ export const messages = {
     checked: (date: string) => `Last checked ${date}`,
   },
   // The to-do list on a scholarship's page, and its count on the plan.
+  save: {
+    save: "Save",
+    saved: "Saved",
+    saveName: (name: string) => `Save ${name}`,
+    savedName: (name: string) => `Saved: ${name}`,
+    see: "Saved. See everything you saved",
+    removed: "Removed.",
+    undo: "Undo",
+    failed: "That didn't work. Try again.",
+  },
+  competition: {
+    back: "All competitions",
+    loading: "Opening the competition",
+    missing: "We can't find this competition",
+    missingText: "It may have been taken off our list. The others are all on one page.",
+  },
   todo: {
     title: "Your to-do list",
     count: (done: number, total: number) => `${done} of ${total} done`,

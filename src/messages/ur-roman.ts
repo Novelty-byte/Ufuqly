@@ -231,6 +231,7 @@ export const messages: Messages = {
     loading: "Scholarship khul rahi hai",
     missing: "Yeh scholarship aap ke plan mein nahi hai",
     missingText: "Ufuqly aap se match hone wali scholarships usi device par dikhata hai jis par aap ka plan bana tha.",
+    outside: "Yeh aap ne save ki thi, lekin ab aap ke plan mein nahi hai, kyun ke aap ki details badal gayi hain. Dekh lein ke aap ab bhi apply kar sakte hain.",
     deadline: "Deadline",
     covers: "Kya kya cover hota hai",
     coverageValues: { yes: "Cover hai", partly: "Kuch had tak", no: "Cover nahi", not_stated: "Likha nahi" },
@@ -243,6 +244,7 @@ export const messages: Messages = {
     },
     marks: {
       met: (yours: number, min: number) => `Aap ke ${yours}% is ke minimum ${min}% se poore hain`,
+      below: (yours: number, min: number) => `Kam az kam ${min}% chahiye, aur aap ke ${yours}% hain`,
       none: "Is ke page par minimum marks nahi likhe",
       not_given: (min: number) => `Kam az kam ${min}% chahiye. Check karne ke liye chat mein apne marks batayein`,
       skipped_cgpa: "Marks ki shart official page par check karein",
@@ -264,6 +266,22 @@ export const messages: Messages = {
     },
     official: "Official page kholein",
     checked: (date: string) => `Aakhri baar ${date} ko check ki gayi`,
+  },
+  save: {
+    save: "Save karein",
+    saved: "Save ho gaya",
+    saveName: (name: string) => `Save karein: ${name}`,
+    savedName: (name: string) => `Save ho gaya: ${name}`,
+    see: "Save ho gaya. Apni saved cheezein dekhein",
+    removed: "Hata diya.",
+    undo: "Wapas layein",
+    failed: "Yeh nahi ho saka. Dobara koshish karein.",
+  },
+  competition: {
+    back: "Sab competitions",
+    loading: "Competition khul raha hai",
+    missing: "Yeh competition nahi mila",
+    missingText: "Ho sakta hai hum ne ise list se hata diya ho. Baqi sab ek hi page par hain.",
   },
   todo: {
     title: "Aap ki to-do list",

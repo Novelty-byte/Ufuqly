@@ -38,8 +38,13 @@ export async function planCandidates({ db, serverKey }: PlanDb, levels: readonly
   return toRecords(check("plan_candidates", await db.rpc("plan_candidates", { p_key: serverKey, p_levels: levels })));
 }
 
-async function planRecords({ db, serverKey }: PlanDb, items: readonly SavedItem[]): Promise<PlanRecord[]> {
-  return toRecords(check("plan_records", await db.rpc("plan_records", { p_key: serverKey, p_ids: items.map((i) => i.id) })));
+/** What plan_records takes at once. */
+const RECORDS_MAX = 20;
+
+/** The records with these ids, as they are now. One that is no longer verified is left out. */
+export async function planRecords({ db, serverKey }: PlanDb, ids: readonly string[]): Promise<PlanRecord[]> {
+  const parts = Array.from({ length: Math.ceil(ids.length / RECORDS_MAX) }, (_, i) => ids.slice(i * RECORDS_MAX, (i + 1) * RECORDS_MAX));
+  return (await Promise.all(parts.map(async (p_ids) => toRecords(check("plan_records", await db.rpc("plan_records", { p_key: serverKey, p_ids })))))).flat();
 }
 
 const competitionRow = z.object({
@@ -74,7 +79,7 @@ export async function loadPlan(at: PlanDb, id: string): Promise<OwnPlan | null> 
     todo_done: TodoDone;
   } | null;
   if (!row?.result_estimate) return null;
-  return { shareToken: row.share_token, items: row.items, estimate: row.result_estimate, records: await planRecords(at, row.items), choices: row.calendar_choices, todo: row.todo_done };
+  return { shareToken: row.share_token, items: row.items, estimate: row.result_estimate, records: await planRecords(at, row.items.map((i) => i.id)), choices: row.calendar_choices, todo: row.todo_done };
 }
 
 /** What a shared link shows, or null when the token isn't a plan's. */
@@ -82,7 +87,7 @@ export async function loadSharedPlan(at: PlanDb, token: string, today: IsoDate):
   if (!/^[0-9a-f]{64}$/.test(token)) return null;
   const rows = check("shared_plan", await at.db.rpc("shared_plan", { p_key: at.serverKey, p_token: token })) as { items: SavedItem[]; result_estimate: SavedEstimate | null }[];
   const row = rows[0];
-  return row?.result_estimate ? sharedPlan(row.items, row.result_estimate, await planRecords(at, row.items), today) : null;
+  return row?.result_estimate ? sharedPlan(row.items, row.result_estimate, await planRecords(at, row.items.map((i) => i.id)), today) : null;
 }
 
 /** A plan's record as the chat's cards and Gemini's second call take it. */
