@@ -22,7 +22,7 @@ export function CompetitionCard({ c, today, saved }: Shown) {
     <article className="card-line rounded-card border bg-card p-4 text-small">
       <div className="flex items-start justify-between gap-3">
         <h3 className="font-sans text-body leading-snug font-medium text-balance">
-          <Link href={`/c/${c.id}`} className="-my-2 block py-2 underline decoration-transparent transition-[text-decoration-color] duration-(--motion-fast) hover:decoration-link">
+          <Link href={`/c/${c.id}`} className="-my-3 block py-3 underline decoration-transparent transition-[text-decoration-color] duration-(--motion-fast) hover:decoration-link">
             {c.name}
           </Link>
         </h3>
