@@ -294,6 +294,12 @@ no gloss, no new library, and CSS does the moving. Reduced motion turns the move
 - **The landing page's chat button (24 Dec, the user's choice):** it leads to `/start`, the full chat page. The chat
   window, with its launcher and panel (section 7), is on the plan page only. The button looks and widens the same
   (`chat-launcher.tsx`).
+- **Two boards (25 Dec):** two marksheets with the same marks, a gate, and the days ticking to 6 October (`boards.tsx`,
+  `board-race.tsx`). A marksheet turns over when that board's result is out and goes up through the gate when the papers
+  are ready; then the gate shuts. Everything on the screen follows from one number, the days left. The words take the half
+  the marksheet leaves free. The page arrives with the end of the story, so it is whole without JavaScript and with reduced
+  motion; it is wound back only while it is off the screen, and plays once when seen. Spaces are 8, 13, 21, 34 and 55, and
+  the gate and the columns cut at 38 and 62. The sky is the flight's.
 - **Addresses:** `/en/...` and `/ur/...` redirect to the plain address, so the student's own language always decides.
 
 ## 10. The flight between pages (24 Dec 2026)

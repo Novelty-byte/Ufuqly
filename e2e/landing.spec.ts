@@ -147,7 +147,33 @@ test("each board's name stays inside its own bar when the screen changes width a
   }
 });
 
-test("two boards: every pair gives both answers, and nothing runs off the screen", async ({ page }) => {
+/** The two students: how far each one is, and whether the marksheet stands above the gate, below it or in it. */
+const race = (page: Page) =>
+  page.locator(".boards-lane").evaluateAll((lanes) =>
+    lanes.map((lane) => {
+      const sheet = (lane.querySelector(".boards-sheet") as Element).getBoundingClientRect();
+      const gate = (lane.querySelector(".boards-night") as Element).getBoundingClientRect().bottom;
+      return `${(lane as HTMLElement).dataset.stage} ${sheet.bottom <= gate ? "above" : sheet.top >= gate ? "below" : "in it"}`;
+    }),
+  );
+
+test("two boards: the days run to the deadline, one student gets through the gate, and it can be played again", async ({ page }) => {
+  await page.addInitScript(() => sessionStorage.setItem("ufuqly-intro", "1"));
+  await page.goto("/");
+  await expect.poll(() => race(page)).toEqual(["waiting below", "waiting below"]); // wound back before it's seen
+  const scene = page.locator(".boards-scene");
+  await scene.evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }));
+  await expect.poll(() => race(page), { timeout: 15_000 }).toEqual(["ready above", "waiting below"]);
+  await expect.poll(() => race(page), { timeout: 15_000 }).toEqual(["ready above", "late below"]);
+  await expect(page.locator(".boards-date")).toHaveText("6 October");
+  await page.locator("#boards").getByRole("button", { name: t.boards.again }).click();
+  await expect.poll(() => race(page)).toEqual(["waiting below", "waiting below"]);
+  // a new board starts the days again, and the last pair picked is the one that ends
+  await scene.getByLabel(t.boards.pick[0]).selectOption("Federal");
+  await expect.poll(() => race(page), { timeout: 15_000 }).toEqual(["tight in it", "late below"]);
+});
+
+test("two boards: every pair gives both answers, and nothing runs off the screen or under something else", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
   const section = page.locator("#boards");
@@ -156,9 +182,11 @@ test("two boards: every pair gives both answers, and nothing runs off the screen
   const answers = section.locator(".boards-verdict");
   const { ready, tight, late } = t.boards.verdicts;
   await expect(answers).toHaveText([ready, late]); // Karachi and Punjab
+  await expect(section.getByRole("status")).toContainText(`Karachi: ${ready}. Result 31 July. Papers by 11 September. Punjab: ${late}.`);
   const expected: Record<string, string> = { Quetta: ready, Karachi: ready, Hyderabad: ready, Federal: tight, Peshawar: late, Punjab: late };
   const names = Object.keys(expected);
   expect(await first.locator("option").allInnerTexts()).toEqual(names);
+  const where: Record<string, string> = { [ready]: "ready above", [tight]: "tight in it", [late]: "late below" };
   for (const one of names) {
     for (const other of names.filter((name) => name !== one)) {
       // the board on the other side can't be picked twice, so step aside first
@@ -166,6 +194,16 @@ test("two boards: every pair gives both answers, and nothing runs off the screen
       if ((await first.inputValue()) !== one) await first.selectOption(one);
       if ((await second.inputValue()) !== other) await second.selectOption(other);
       await expect(answers, `${one} and ${other}`).toHaveText([expected[one], expected[other]]);
+      expect(await race(page), `${one} and ${other}`).toEqual([where[expected[one]], where[expected[other]]]);
+      // the words, the marksheet and the picker never lie over each other
+      const over = await section.locator(".boards-lane").evaluateAll((lanes) =>
+        lanes.flatMap((lane) => {
+          const [say, sheet, pick] = [".boards-say", ".boards-sheet", "select"].map((q) => (lane.querySelector(q) as Element).getBoundingClientRect());
+          const hit = (a: DOMRect, b: DOMRect) => a.top < b.bottom - 1 && b.top < a.bottom - 1;
+          return hit(say, sheet) || hit(say, pick) || hit(sheet, pick) ? [lane.textContent] : [];
+        }),
+      );
+      expect(over, `${one} and ${other}`).toEqual([]);
     }
   }
   const outside = await section.locator("*").evaluateAll((all) => all.filter((el) => { const b = el.getBoundingClientRect(); return b.width > 0 && (b.left < -1 || b.right > innerWidth + 1); }).map((el) => el.className));
@@ -216,7 +254,7 @@ test("the book turns under the hand and leans back when let go", async ({ page }
   const box = await book.evaluate((el) => el.getBoundingClientRect().toJSON());
   const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
   await page.mouse.move(x, y); // the live book comes at the first move
-  await expect(book).toHaveAttribute("data-live", "true");
+  await expect(book).toHaveAttribute("data-live", "true", { timeout: 15_000 }); // the 3D engine loads first
   const look = () => book.locator("canvas").evaluate((el: HTMLCanvasElement) => el.toDataURL());
   let rest = "";
   await expect(async () => {
