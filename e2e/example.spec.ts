@@ -1,0 +1,36 @@
+// The example plan: one tap from the landing page, no sign-in, and nothing saved.
+import { expect, test } from "@playwright/test";
+import { messages as en } from "../src/messages/en";
+import { messages as ur } from "../src/messages/ur-roman";
+
+test("the example plan opens from the landing page as a real plan, and nothing is written", async ({ page, context }) => {
+  const sent: string[] = [];
+  page.on("request", (r) => {
+    if (r.method() !== "GET" || /supabase|\/api\//.test(r.url())) sent.push(`${r.method()} ${r.url()}`);
+  });
+  await page.goto("/");
+  await page.locator(".hero").getByRole("link", { name: en.landing.hero.example }).tap();
+  await page.waitForURL("**/example");
+  const main = page.locator("main").filter({ has: page.getByRole("heading", { level: 1, name: en.example.title }) });
+  await expect(main.getByText(en.example.text)).toBeVisible();
+  expect(await main.locator("[data-lane=now]").getByRole("article").count()).toBeGreaterThan(0);
+
+  // only official links on the cards: our own pages about a scholarship need the student's own plan
+  const cards = main.getByRole("article");
+  for (const href of await cards.getByRole("link").evaluateAll((all) => all.map((a) => a.getAttribute("href")))) expect(href).toMatch(/^https?:\/\//);
+  for (const name of [en.plan.share.whatsapp, en.plan.share.calendar, en.reminders.button]) await expect(main.getByText(name)).toHaveCount(0);
+  await expect(main.getByRole("link", { name: en.shared.start })).toHaveAttribute("href", "/start");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+
+  expect(sent).toEqual([]);
+  expect((await context.cookies()).filter((c) => c.name.startsWith("sb-"))).toEqual([]);
+});
+
+// What makes it quick: no visitor waits for the database or for scripts. A stopwatch here would time the computer the tests run on.
+test("the example plan is already in the page's first HTML, in both languages", async ({ request }) => {
+  for (const [lang, messages] of [["en", en], ["ur", ur]] as const) {
+    const html = await (await request.get("/example", { headers: { cookie: `lang=${lang}` } })).text();
+    expect(html).toContain(messages.example.text);
+    expect(html.match(/<article/g)?.length).toBeGreaterThan(5);
+  }
+});

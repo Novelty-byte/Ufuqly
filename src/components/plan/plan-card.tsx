@@ -69,6 +69,7 @@ export function PlanCard({
   wait = [],
   movedFrom,
   degree = false,
+  own = true,
 }: {
   item: PlanItem;
   lane: LaneResult;
@@ -80,6 +81,8 @@ export function PlanCard({
   movedFrom?: string;
   /** On the Master's path the student waits for a degree, not a board result, and GradBuddy's costs are for a bachelor's. */
   degree?: boolean;
+  /** Our own pages about a scholarship open only from the student's own plan, so the example plan has just the official links. */
+  own?: boolean;
 }) {
   const messages = useMessages();
   const t = messages.plan.card;
@@ -96,9 +99,13 @@ export function PlanCard({
       <DeadlineLine record={record} lane={lane} today={today} />
       <h3 className="mt-1.5 font-sans text-body leading-snug font-medium text-balance">
         {/* the link covers the whole card; the links below sit above it */}
-        <Link href={`/s/${record.id}`} className="after:absolute after:inset-0 after:rounded-card after:content-[''] group-hover/card:underline">
-          {record.name}
-        </Link>
+        {own ? (
+          <Link href={`/s/${record.id}`} className="after:absolute after:inset-0 after:rounded-card after:content-[''] group-hover/card:underline">
+            {record.name}
+          </Link>
+        ) : (
+          record.name
+        )}
       </h3>
       <p className="text-muted-foreground">
         {record.provider}, {record.country}
@@ -131,7 +138,7 @@ export function PlanCard({
         <OfficialLink href={record.official_url} label={t.officialFor(record.name)}>
           {t.official}
         </OfficialLink>
-        {record.college_unitid && !degree && (
+        {record.college_unitid && !degree && own && (
           <Link href={`/us/${record.college_unitid}`} aria-label={messages.us.planLinkFor(record.name)} className="inline-flex min-h-11 items-center font-medium text-link underline decoration-link/40 hover:decoration-link">
             {messages.us.planLink}
           </Link>

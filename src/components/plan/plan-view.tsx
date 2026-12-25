@@ -1,15 +1,15 @@
 "use client";
 
-import { CalendarPlus, Check } from "lucide-react";
+import { Check } from "lucide-react";
 import { Link } from "@/components/flight/link";
 import { useState } from "react";
 import { cn } from "cn";
-import { buildIcs } from "@/core/ics";
 import { lateContext, whatIfLate, type LaneContext, type Placement } from "@/core/lanes";
 import { groupByLane, LANE_GROUPS, WAIT_PER_CARD, type LaneGroup, type PlanCompetition, type Placed } from "@/core/plan";
 import type { ResultClock } from "@/core/result-clock";
 import type { IsoDate } from "@/core/types";
 import { useMessages } from "@/messages/client/context";
+import { CalendarPanel } from "./calendar-panel";
 import { LaneNav } from "./lane-nav";
 import { NextDeadlines } from "./next-deadlines";
 import { PlanCard, type PlanItem } from "./plan-card";
@@ -23,13 +23,12 @@ const actionClass =
   "inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-xl px-5 py-2.5 text-center font-medium transition-[background-color,scale] duration-(--motion-fast) active:scale-97";
 
 /** The plan as the student sees it. The what-if, the filter and the calendar all run here, in the browser. */
-export function PlanView({ today, clock, ctx, items, wait, shareUrl, reminderEmail }: { today: IsoDate; clock: ResultClock; ctx: LaneContext; items: PlanItem[]; wait: PlanCompetition[]; shareUrl: string; reminderEmail: string | null }) {
+export function PlanView({ today, clock, ctx, items, wait, own }: { today: IsoDate; clock: ResultClock; ctx: LaneContext; items: PlanItem[]; wait: PlanCompetition[]; /** What only the student's own plan can do; null on the example plan. */ own: { more: PlanCompetition[]; shareUrl: string; reminderEmail: string | null } | null }) {
   const messages = useMessages();
   const t = messages.plan;
   const [late, setLate] = useState(false);
   const [freeOnly, setFreeOnly] = useState(false);
   const [open, setOpen] = useState<Partial<Record<LaneGroup, boolean>>>({});
-  const [downloaded, setDownloaded] = useState(false);
 
   const saved = groupByLane(items, ctx);
   const degree = clock.hecReminder ? t.degree : null; // the Master's path
@@ -44,50 +43,38 @@ export function PlanView({ today, clock, ctx, items, wait, shareUrl, reminderEma
 
   const titleOf = (group: LaneGroup) => (group === "after" && degree ? degree.after.title : t.lanes[group].title);
 
-  function download() {
-    const kind = clock.kind === "student_estimate" ? "student" : clock.target?.method === "announced" ? "announced" : "estimate";
-    const ics = buildIcs({
-      today,
-      now: new Date(),
-      labels: degree ? { ...messages.calendar, result: degree.calendar } : messages.calendar,
-      result: clock.resultDate ? { date: clock.resultDate, note: messages.calendar.resultNote[kind] } : null,
-      scholarships: Object.values(saved)
-        .flat()
-        .map(({ item, lane }) => ({ ...item.record, placement: lane.placement, uploadBy: lane.uploadBy })),
-      competitions: wait,
-    });
-    const url = URL.createObjectURL(new Blob([ics], { type: "text/calendar;charset=utf-8" }));
-    const link = Object.assign(document.createElement("a"), { href: url, download: t.share.file });
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(url), 10_000);
-    setDownloaded(true);
-    setTimeout(() => setDownloaded(false), 2500);
-  }
+  const resultKind = clock.kind === "student_estimate" ? "student" : clock.target?.method === "announced" ? "announced" : "estimate";
+  const calendar = {
+    today,
+    labels: degree ? { ...messages.calendar, result: degree.calendar } : messages.calendar,
+    result: clock.resultDate ? { date: clock.resultDate, note: messages.calendar.resultNote[resultKind] } : null,
+    scholarships: Object.values(saved)
+      .flat()
+      .map(({ item, lane }) => ({ ...item.record, placement: lane.placement, uploadBy: lane.uploadBy })),
+    competitions: wait,
+  };
 
   const card = ({ item, lane }: Placed<PlanItem>, competitions?: PlanCompetition[]) => (
     <li key={item.record.id} className="rise">
-      <PlanCard item={item} lane={lane} today={today} resultDate={late ? lateCtx.resultDate : ctx.resultDate} wait={competitions} movedFrom={movedFrom.get(item.record.id)} degree={degree !== null} />
+      <PlanCard item={item} lane={lane} today={today} resultDate={late ? lateCtx.resultDate : ctx.resultDate} wait={competitions} movedFrom={movedFrom.get(item.record.id)} degree={degree !== null} own={own !== null} />
     </li>
   );
 
   return (
     <main className="@container mx-auto max-w-6xl px-4 pt-8 pb-28 sm:px-6 sm:pt-12">
-      <h1 className="mb-5 text-h2 sm:mb-7">{t.title}</h1>
+      <h1 className="mb-5 text-h2 sm:mb-7">{own ? t.title : messages.example.title}</h1>
+      {!own && <p className="-mt-2 mb-5 max-w-prose text-muted-foreground sm:-mt-4 sm:mb-7">{messages.example.text}</p>}
       <ResultClockCard clock={clock} today={today} deadlines={deadlines} whatIf={{ on: late, toggle: () => setLate(!late), changes }} />
 
-      <div className="mt-4 grid gap-2 sm:flex sm:flex-wrap">
-        <a href={`https://wa.me/?text=${encodeURIComponent(t.share.text(shareUrl))}`} target="_blank" rel="noopener noreferrer" className={cn(actionClass, "bg-primary text-primary-foreground hover:bg-primary/85")}>
-          {t.share.whatsapp}
-        </a>
-        <button type="button" onClick={download} className={cn(actionClass, "bg-secondary hover:bg-foreground/12")}>
-          <span aria-hidden className="relative size-5">
-            <CalendarPlus className={cn("swap-icon size-5", downloaded && "swap-out")} />
-            <Check className={cn("swap-icon size-5", !downloaded && "swap-out")} />
-          </span>
-          {t.share.calendar}
-        </button>
-        <RemindersPanel email={reminderEmail} className={actionClass} />
-      </div>
+      {own && (
+        <div className="mt-4 grid gap-2 sm:flex sm:flex-wrap">
+          <a href={`https://wa.me/?text=${encodeURIComponent(t.share.text(own.shareUrl))}`} target="_blank" rel="noopener noreferrer" className={cn(actionClass, "bg-primary text-primary-foreground hover:bg-primary/85")}>
+            {t.share.whatsapp}
+          </a>
+          <CalendarPanel plan={calendar} more={own.more} className={actionClass} />
+          <RemindersPanel email={own.reminderEmail} className={actionClass} />
+        </div>
+      )}
 
       <NextDeadlines items={[...groups.now, ...groups.after].map((p) => p.item)} today={today} />
 
@@ -126,7 +113,7 @@ export function PlanView({ today, clock, ctx, items, wait, shareUrl, reminderEma
                 </h2>
                 <p className="mt-1 mb-4 text-small text-muted-foreground">{text}</p>
                 {placed.length === 0 ? (
-                  <p className="rounded-card border border-dashed px-4 py-5 text-small text-muted-foreground">{freeOnly ? t.lanes.emptyFiltered : t.lanes.empty}</p>
+                  <p className="rounded-card border border-dashed px-4 py-5 text-small text-muted-foreground">{freeOnly ? t.lanes.emptyFiltered : group === "after" ? t.lanes.emptyAfter : t.lanes.empty}</p>
                 ) : (
                   <ul className="space-y-3">{(all ? placed : placed.slice(0, FIRST)).map((p, i) => card(p, group === "next" ? wait.slice(i * WAIT_PER_CARD, (i + 1) * WAIT_PER_CARD) : undefined))}</ul>
                 )}
@@ -148,6 +135,12 @@ export function PlanView({ today, clock, ctx, items, wait, shareUrl, reminderEma
           </h2>
           <ul className="grid gap-3 @2xl:grid-cols-3">{groups.varies.map((p) => card(p))}</ul>
         </section>
+      )}
+
+      {!own && (
+        <Link href="/start" className={cn(actionClass, "mt-10 bg-primary text-primary-foreground hover:bg-primary/85")}>
+          {messages.shared.start}
+        </Link>
       )}
 
       <nav className="mt-10 flex flex-wrap gap-x-6">

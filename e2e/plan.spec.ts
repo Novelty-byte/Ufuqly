@@ -117,23 +117,57 @@ test("extra 1, what-if: a deadline inside the 2 late weeks changes lane, and the
   }
 });
 
-test("extra 4, calendar: downloads an .ics with the result, open deadlines and their alerts", async ({ page }) => {
+test("extra 4, calendar: the student chooses what goes in, and the .ics has only that, with alerts", async ({ page }) => {
+  // a student who also wants computer science, so more competitions fit than the plan shows
+  const { data: was } = await own().from("profiles").select("fields").eq("id", studentId()).single();
+  await own().from("profiles").update({ fields: ["computer_science"] }).eq("id", studentId());
   await openPlan(page);
+  await own().from("profiles").update({ fields: was?.fields }).eq("id", studentId());
   const varies = await lane(page, "varies").getByRole("heading", { level: 3 }).allInnerTexts();
   const first = await lane(page, "now").getByRole("heading", { level: 3 }).first().innerText();
-  const waiting = page.waitForEvent("download");
   await page.getByRole("button", { name: "Add to calendar" }).tap();
+  const picker = page.locator("#calendar-panel");
+  const t = messages.calendarPanel;
+  const box = (name: string) => picker.getByRole("checkbox", { name });
+  const total = Number(/\d+/.exec(await picker.getByRole("button", { name: /^Add \d+ dates$/ }).innerText())?.[0]);
+  // one scholarship out, and one competition in that the plan doesn't show
+  await expect(box(first)).toBeChecked();
+  const second = await lane(page, "now").getByRole("heading", { level: 3 }).nth(1).innerText();
+  await box(second).uncheck();
+  await picker.locator("summary").tap();
+  const extra = picker.locator("details").getByRole("checkbox").first();
+  const addBox = await picker.getByRole("button", { name: /^Add \d+ dates$/ }).boundingBox();
+  const chatBox = await page.locator(".chat-launcher").boundingBox();
+  if (addBox && chatBox) expect(addBox.y + addBox.height <= chatBox.y || addBox.y >= chatBox.y + chatBox.height).toBe(true);
+  await expect(extra).not.toBeChecked();
+  await extra.check();
+  const added = (await picker.locator("details li").first().innerText()).split("\n")[0];
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+  const waiting = page.waitForEvent("download");
+  await picker.getByRole("button", { name: /^Add \d+ dates$/ }).tap();
   const file = await waiting;
   expect(file.suggestedFilename()).toBe("ufuqly-plan.ics");
   const ics = (await readFile(await file.path(), "utf8")).replace(/\r\n /g, "");
   expect(ics).toMatch(/^BEGIN:VCALENDAR\r\n/);
   expect(ics).toContain("SUMMARY:Your board result is expected");
   expect(ics).toContain(`SUMMARY:Deadline: ${first.replace(/,/g, "\\,")}`);
-  expect(ics).toContain("SUMMARY:Competition deadline:");
+  expect(ics).toContain(`SUMMARY:Competition deadline: ${added.replace(/,/g, "\\,")}`);
+  expect(ics).not.toContain(second.replace(/,/g, "\\,"));
+  expect(ics.match(/BEGIN:VEVENT/g)?.length).toBeLessThanOrEqual(total);
   for (const alert of ["-P30D", "-P7D", "-P1D"]) expect(ics).toContain(`TRIGGER:${alert}`);
   for (const name of varies) expect(ics).not.toContain(name);
   const today = new Date().toISOString().slice(0, 10).replace(/-/g, "");
   for (const [, date] of ics.matchAll(/DTSTART;VALUE=DATE:(\d{8})/g)) expect(date >= today).toBe(true);
+
+  // with nothing chosen there is nothing to add
+  for (const title of [t.scholarships, t.competitions]) {
+    await picker.getByRole("button", { name: `${t.all}: ${title}` }).or(picker.getByRole("button", { name: `${t.none}: ${title}` })).tap();
+    const clear = picker.getByRole("button", { name: `${t.none}: ${title}` });
+    if (await clear.isVisible()) await clear.tap();
+  }
+  await extra.uncheck();
+  await box(messages.calendar.result).uncheck();
+  await expect(picker.getByRole("button", { name: t.add(0) })).toBeDisabled();
 });
 
 test("extra 6, sharing: the WhatsApp link opens in a fresh browser, with no profile fields in the response", async ({ page, browser }) => {

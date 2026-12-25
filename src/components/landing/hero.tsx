@@ -55,6 +55,9 @@ export async function Hero() {
           <a href="#dates" className="land-button land-button-quiet">
             {t.dates}
           </a>
+          <Link href="/example" className="hero-example">
+            {t.example}
+          </Link>
         </div>
         {/* all the room left between the buttons and the chat's launcher: the book turns inside it, whatever the screen */}
         <div className="hero-stage">

@@ -7,6 +7,7 @@ import {
   laneGroup,
   noUpfrontCost,
   sharedPlan,
+  moreToAdd,
   whileYouWait,
   withRecords,
   type PlanCompetition,
@@ -180,6 +181,11 @@ describe("extra 8: while you wait", () => {
     expect(whileYouWait(hacks, profile, TODAY).map((c) => c.id)).toEqual(["care"]);
     expect(whileYouWait(hacks, { ...profile, student_group: "ics", fields: [] }, TODAY)).toHaveLength(2);
     expect(whileYouWait(Array.from({ length: 9 }, (_, i) => comp(String(i), "All")), profile, TODAY)).toHaveLength(6);
+
+    // the calendar also offers the others that fit, and only those
+    const nine = [...Array.from({ length: 8 }, (_, i) => comp(`fits${i}`, "All", { subject: "Biology" })), comp("essay", "All", { subject: "Essay writing" }), comp("old", "All", { subject: "Biology", deadline: "2026-01-01" })];
+    expect(whileYouWait(nine, profile, TODAY).map((c) => c.id)).toEqual(["fits0", "fits1", "fits2", "fits3", "fits4", "fits5"]);
+    expect(moreToAdd(nine, profile, TODAY).map((c) => c.id)).toEqual(["fits6", "fits7"]);
   });
 });
 

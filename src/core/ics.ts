@@ -37,7 +37,7 @@ export type CalendarInput = {
   competitions: readonly { id: string; name: string; deadline: IsoDate; official_url: string | null }[];
 };
 
-type CalendarEvent = {
+export type CalendarEvent = {
   uid: string;
   date: IsoDate;
   title: string;
@@ -121,6 +121,11 @@ export function calendarEvents(input: Omit<CalendarInput, "now">): CalendarEvent
     }
   }
   return events.sort((a, b) => a.date.localeCompare(b.date) || a.uid.localeCompare(b.uid));
+}
+
+/** The calendar with only what the student chose: "result", or the id of a scholarship or competition. */
+export function pickCalendar<T extends Omit<CalendarInput, "now">>(input: T, picked: (key: string) => boolean): T {
+  return { ...input, result: picked("result") ? input.result : null, scholarships: input.scholarships.filter((s) => picked(s.id)), competitions: input.competitions.filter((c) => picked(c.id)) };
 }
 
 export function buildIcs(input: CalendarInput): string {

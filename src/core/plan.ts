@@ -117,6 +117,10 @@ export function readiness(record: Pick<PlanRecord, "tests_needed">, tests: Stude
   return parseTests(record.tests_needed).map((requirement) => ({ requirement, status: testStatus(requirement, tests) }));
 }
 
+/** The plan's items as its cards show them. */
+export const planCards = (items: readonly SavedItem[], records: readonly PlanRecord[], tests: StudentTests) =>
+  withRecords(items, records).map((item) => ({ ...item, readiness: readiness(item.record, tests), free: noUpfrontCost(item.record, tests) }));
+
 /** Free to apply, and no test to pay for: "none", or only tests the student already has. "Not stated" doesn't count. */
 export function noUpfrontCost(record: Pick<PlanRecord, "free_to_apply" | "tests_needed">, tests: StudentTests): boolean {
   if (record.free_to_apply !== true || !record.tests_needed) return false;
@@ -166,15 +170,25 @@ export const WAIT_CARDS = 3;
 /** What the choice of competitions needs from the profile. */
 export type WaitProfile = Pick<PlanProfile, "stage" | "birth_year" | "student_group" | "fields">;
 
-/** The competitions for the Next cycle cards: the student's fields and group first, then the tier, then the deadline. Hackathons only if they fit. */
-export function whileYouWait(all: readonly PlanCompetition[], profile: WaitProfile, today: IsoDate): PlanCompetition[] {
-  const fits = (c: PlanCompetition) => fitsOf(c, { group: profile.student_group, fields: profile.fields });
+const fitsFor = (profile: WaitProfile) => (c: PlanCompetition) => fitsOf(c, { group: profile.student_group, fields: profile.fields });
+
+/** What the student can still enter: their fields and group first, then the tier, then the deadline. Hackathons only if they fit. */
+function stillOpen(all: readonly PlanCompetition[], profile: WaitProfile, today: IsoDate): PlanCompetition[] {
+  const fits = fitsFor(profile);
   const rank = (c: PlanCompetition) => [-fitScore(fits(c), profile.student_group), "SABC".indexOf(c.tier)];
   return all
     .filter((c) => c.deadline >= today && canEnter(c, profile) && (!isHackathon(c) || fits(c).length > 0))
-    .sort((a, b) => rank(a)[0] - rank(b)[0] || rank(a)[1] - rank(b)[1] || byDate(a.deadline, b.deadline))
-    .slice(0, WAIT_PER_CARD * WAIT_CARDS);
+    .sort((a, b) => rank(a)[0] - rank(b)[0] || rank(a)[1] - rank(b)[1] || byDate(a.deadline, b.deadline));
 }
+
+/** The competitions for the Next cycle cards. */
+export const whileYouWait = (all: readonly PlanCompetition[], profile: WaitProfile, today: IsoDate): PlanCompetition[] => stillOpen(all, profile, today).slice(0, WAIT_PER_CARD * WAIT_CARDS);
+
+/** The others that fit the student, which they can add to their calendar. */
+export const moreToAdd = (all: readonly PlanCompetition[], profile: WaitProfile, today: IsoDate): PlanCompetition[] =>
+  stillOpen(all, profile, today)
+    .slice(WAIT_PER_CARD * WAIT_CARDS)
+    .filter((c) => fitsFor(profile)(c).length > 0);
 
 // ---------- Extra 6, the shared plan ----------
 

@@ -37,6 +37,7 @@ export const messages = {
       lead: "Ufuqly works out when your board result will arrive, then plans the funded study and competitions you still have time for.",
       start: "Start planning",
       dates: "See result dates",
+      example: "See an example plan",
       book: "The Ufuqly book. Drag it, or use the arrow keys, to turn it around",
     },
     // The first Class 12 result each board gave out in 2026: the hssc_part2 rows of board_result_history.
@@ -147,6 +148,7 @@ export const messages = {
       next: { title: "Next cycle", text: "You can't make this year's deadline for these. Be ready for the next one." },
       varies: { title: "Deadline set by each university" },
       empty: "Nothing here right now.",
+      emptyAfter: "Nothing in this plan is waiting for a final result yet. We add new deadlines as they are announced.",
       emptyFiltered: "Nothing here without an upfront cost.",
       more: (n: number) => `Show all ${n}`,
     },
@@ -523,6 +525,19 @@ export const messages = {
     },
   },
   admin: admin,
+  example: {
+    title: "Example plan",
+    text: "This is an example student: Federal Board, Pre-Engineering, Class 12, 85%. The scholarships and dates are real.",
+  },
+  calendarPanel: {
+    text: "Choose what goes in. You get one file: open it and the dates go into your calendar, with alerts 30, 7 and 1 days before each deadline.",
+    scholarships: "Scholarships",
+    competitions: "Competitions",
+    more: (n: number) => `${n} more that ${n === 1 ? "fits" : "fit"} you`,
+    all: "Choose all",
+    none: "Clear all",
+    add: (n: number) => (n === 0 ? "Choose something first" : `Add ${n} ${n === 1 ? "date" : "dates"}`),
+  },
   calendar: {
     name: "Ufuqly plan",
     result: "Your board result is expected",

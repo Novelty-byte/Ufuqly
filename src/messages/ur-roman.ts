@@ -37,6 +37,7 @@ export const messages: Messages = {
       lead: "Ufuqly andaza lagata hai ke aap ka board result kab aayega, phir funded study aur competitions plan karta hai jin ke liye aap ke paas abhi time hai.",
       start: "Plan shuru karein",
       dates: "Result ki dates dekhein",
+      example: "Example plan dekhein",
       book: "Ufuqly ki kitaab. Ghumane ke liye drag karein ya arrow keys use karein",
     },
     dates: {
@@ -145,6 +146,7 @@ export const messages: Messages = {
       next: { title: "Agla cycle", text: "In ki is saal ki deadline tak aap nahi pohanch sakte. Agli baar ke liye tayyar rahein." },
       varies: { title: "Har university apni deadline deti hai" },
       empty: "Abhi yahan kuch nahi.",
+      emptyAfter: "Is plan mein abhi koi scholarship final result ka intezar nahi kar rahi. Nayi deadlines announce hote hi hum add karte hain.",
       emptyFiltered: "Bina pehle kharche wali koi cheez yahan nahi.",
       more: (n: number) => `Sab ${n} dikhayein`,
     },
@@ -508,6 +510,19 @@ export const messages: Messages = {
     },
   },
   admin: admin,
+  example: {
+    title: "Example plan",
+    text: "Yeh ek example student hai: Federal Board, Pre-Engineering, Class 12, 85%. Scholarships aur dates asli hain.",
+  },
+  calendarPanel: {
+    text: "Chunein ke calendar mein kya jaye. Aap ko ek file milegi: file kholein to dates aap ke calendar mein aa jayengi, aur har deadline se 30, 7 aur 1 din pehle alert aayega.",
+    scholarships: "Scholarships",
+    competitions: "Competitions",
+    more: (n: number) => `${n} aur jo aap ke liye munasib hain`,
+    all: "Sab chunein",
+    none: "Sab hatayein",
+    add: (n: number) => (n === 0 ? "Pehle kuch chunein" : `${n} ${n === 1 ? "date" : "dates"} add karein`),
+  },
   calendar: {
     name: "Ufuqly plan",
     result: "Aap ka board result expected hai",

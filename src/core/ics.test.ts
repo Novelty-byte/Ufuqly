@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { messages } from "@/messages/en";
-import { buildIcs, calendarEvents, foldLine, type CalendarInput } from "./ics";
+import { buildIcs, calendarEvents, foldLine, pickCalendar, type CalendarInput } from "./ics";
 
 // Test fixtures only: made-up records.
 const input: CalendarInput = {
@@ -30,6 +30,13 @@ describe(".ics calendar", () => {
       "2027-07-31 result",
       "2027-08-31 upload-upload",
     ]);
+  });
+
+  it("holds only what the student chose, with every date of it", () => {
+    const uids = (picked: (key: string) => boolean) => calendarEvents(pickCalendar(input, picked)).map((e) => e.uid);
+    expect(uids((key) => key === "upload")).toEqual(["scholarship-upload", "upload-upload"]);
+    expect(uids((key) => key !== "result" && key !== "open")).toEqual(["competition-c1", "scholarship-upload", "upload-upload"]);
+    expect(uids(() => false)).toEqual([]);
   });
 
   it("leaves out deadline_varies records, Next cycle records and passed deadlines", () => {
