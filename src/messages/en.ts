@@ -310,6 +310,30 @@ export const messages = {
     nextCycle: "You can't make this deadline. Be ready for the next one.",
     withdrawn: { scholarship: "A scholarship we took off our list", competition: "A competition we took off our list" },
     withdrawnText: "You can only remove it.",
+    calendar: {
+      button: "Add all to calendar",
+      name: "Ufuqly saved",
+      text: "These dates go in. Untick any you don't want. You get one file: open it and the dates go into your calendar, with alerts 30, 7 and 1 days before each deadline.",
+      file: "ufuqly-saved.ics",
+      why: {
+        varies: "Each university sets its own deadline.",
+        unannounced: "The next date isn't announced yet.",
+        closed: "Its deadline has passed.",
+        next_cycle: "You can't make this deadline.",
+        withdrawn: "It has no dates any more.",
+      },
+    },
+    pdf: {
+      button: "Export as PDF",
+      making: "Making the PDF",
+      failed: "The PDF couldn't be made. Check your internet and try again.",
+      file: "ufuqly-saved.pdf",
+      title: "Saved scholarships and competitions",
+      made: (date: string) => `Made with Ufuqly on ${date}. Dates can change after that.`,
+      check: "Check the official page before you apply.",
+      dates: "Dates ahead",
+      page: (n: number, all: number) => `Page ${n} of ${all}`,
+    },
   },
   competition: {
     back: "All competitions",
@@ -667,6 +691,8 @@ export const messages = {
     all: "Choose all",
     none: "Clear all",
     saving: { idle: "Your choices are saved with your plan, and reminder emails follow them.", saving: "Saving your choices", saved: "Saved. Reminder emails will follow these choices.", failed: "Your choices couldn't be saved. They still count for this file." },
+    left: "Not added",
+    failed: "The file couldn't be made. Try again.",
     add: (n: number) => (n === 0 ? "Choose something first" : `Add ${n} ${n === 1 ? "date" : "dates"}`),
   },
   calendar: {
@@ -675,6 +701,8 @@ export const messages = {
     deadline: (name: string) => `Deadline: ${name}`,
     uploadBy: (name: string) => `Upload your result: ${name}`,
     competition: (name: string) => `Competition deadline: ${name}`,
+    opens: (name: string) => `Registration opens: ${name}`,
+    contest: (name: string) => `Contest day: ${name}`,
     reminder: (title: string, days: number) => `${days} ${days === 1 ? "day" : "days"} left. ${title}`,
     resultNote: {
       announced: "The date your board announced.",

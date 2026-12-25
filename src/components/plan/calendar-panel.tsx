@@ -8,21 +8,22 @@ import { formatDate } from "@/core/chat/format";
 import { buildIcs, calendarEvents, isPicked, pickCalendar, type CalendarChoices, type CalendarInput } from "@/core/ics";
 import type { PlanCompetition } from "@/core/plan";
 import type { IsoDate } from "@/core/types";
+import { download } from "@/lib/download";
 import { useMessages } from "@/messages/client/context";
 
 type Row = { key: string; name: string; dates: IsoDate[] };
 
 const SAVE_AFTER_MS = 500;
 
-/** "Add to calendar" on the plan page: the student ticks what goes in, and the file holds only that. The ticks are saved with the plan. */
-export function CalendarPanel({ plan, more, saved, className }: { /** Ticked to start with. */ plan: Omit<CalendarInput, "now">; /** Other competitions that fit the student, not ticked to start with. */ more: PlanCompetition[]; /** The choices saved with the plan. */ saved: CalendarChoices; /** The plan's action buttons. */ className: string }) {
+/** "Add to calendar" on the plan page and the saved page: the student ticks what goes in, and the file holds only that. The plan keeps the ticks. */
+export function CalendarPanel({ plan, more, saved, className, words, left = [] }: { /** Ticked to start with. */ plan: Omit<CalendarInput, "now">; /** Other competitions that fit the student, not ticked to start with. */ more: PlanCompetition[]; /** The choices saved with the plan; null where they aren't kept. */ saved: CalendarChoices | null; /** The page's action buttons. */ className: string; /** Where the plan's own words don't fit. */ words?: { button: string; text: string; file: string }; /** What has no date to add, and why. */ left?: { id: string; name: string; why: string }[] }) {
   const messages = useMessages();
   const t = messages.calendarPanel;
   const [open, setOpen] = useState(false);
-  const [choices, setChoices] = useState(saved);
+  const [choices, setChoices] = useState(saved ?? {});
   const [saving, setSaving] = useState<"idle" | "saving" | "saved" | "failed">("idle");
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
-  const [downloaded, setDownloaded] = useState(false);
+  const [file, setFile] = useState<"idle" | "made" | "failed">("idle");
 
   const all = { ...plan, competitions: [...plan.competitions, ...more] };
   const picked = isPicked(choices, more);
@@ -41,6 +42,7 @@ export function CalendarPanel({ plan, more, saved, className }: { /** Ticked to 
   function choose(changes: CalendarChoices) {
     const next = { ...choices, ...changes };
     setChoices(next);
+    if (!saved) return;
     setSaving("saving");
     clearTimeout(timer.current);
     timer.current = setTimeout(async () => {
@@ -49,12 +51,15 @@ export function CalendarPanel({ plan, more, saved, className }: { /** Ticked to 
     }, SAVE_AFTER_MS);
   }
 
-  function download() {
-    const url = URL.createObjectURL(new Blob([buildIcs({ ...chosen, now: new Date() })], { type: "text/calendar;charset=utf-8" }));
-    Object.assign(document.createElement("a"), { href: url, download: messages.plan.share.file }).click();
-    setTimeout(() => URL.revokeObjectURL(url), 10_000);
-    setDownloaded(true);
-    setTimeout(() => setDownloaded(false), 2500);
+  /** The file is made whole before it is handed over, so nothing is ever half added. */
+  function add() {
+    try {
+      download(new Blob([buildIcs({ ...chosen, now: new Date() })], { type: "text/calendar;charset=utf-8" }), words?.file ?? messages.plan.share.file);
+      setFile("made");
+      setTimeout(() => setFile("idle"), 2500);
+    } catch {
+      setFile("failed");
+    }
   }
 
   const list = (group: Map<string, Row>) => (
@@ -102,13 +107,15 @@ export function CalendarPanel({ plan, more, saved, className }: { /** Ticked to 
     <>
       <button type="button" aria-expanded={open} aria-controls="calendar-panel" onClick={() => setOpen(!open)} className={cn(className, "bg-secondary hover:bg-foreground/12")}>
         <CalendarPlus aria-hidden className="size-5" />
-        {messages.plan.share.calendar}
+        {words?.button ?? messages.plan.share.calendar}
       </button>
       <div id="calendar-panel" hidden={!open} className="rounded-card border bg-card p-4 sm:order-last sm:basis-full sm:p-5">
-        <p className="max-w-prose text-small text-muted-foreground">{t.text}</p>
-        <p role="status" className={cn("mt-2 text-small font-medium", saving === "failed" ? "text-destructive" : "text-link")}>
-          {t.saving[saving]}
-        </p>
+        <p className="max-w-prose text-small text-muted-foreground">{words?.text ?? t.text}</p>
+        {saved && (
+          <p role="status" className={cn("mt-2 text-small font-medium", saving === "failed" ? "text-destructive" : "text-link")}>
+            {t.saving[saving]}
+          </p>
+        )}
         {rows.result.size > 0 && <div className="mt-2">{list(rows.result)}</div>}
         <div className="grid gap-x-8 @2xl:grid-cols-2">
           <div className="min-w-0">{section(t.scholarships, rows.scholarship)}</div>
@@ -125,15 +132,33 @@ export function CalendarPanel({ plan, more, saved, className }: { /** Ticked to 
             )}
           </div>
         </div>
-        {/* stays in reach while the list scrolls by; on a phone it stands above the chat's button */}
-        <div className="sticky bottom-22 mt-4 w-full sm:bottom-4 sm:w-fit">
-          <button type="button" disabled={count === 0} onClick={download} className={cn(className, "w-full bg-primary text-primary-foreground shadow-[0_10px_24px_-10px_rgb(14_21_48/55%)] disabled:cursor-default disabled:bg-secondary disabled:text-muted-foreground disabled:shadow-none")}>
+        {left.length > 0 && (
+          <section aria-labelledby="calendar-left" className="mt-5">
+            <h3 id="calendar-left" className="border-b pb-2 font-sans text-body font-medium">
+              {t.left}
+            </h3>
+            <ul className="divide-y">
+              {left.map(({ id, name, why }) => (
+                <li key={id} className="py-2.5">
+                  {name}
+                  <span className="block text-small text-muted-foreground">{why}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+        {/* stays in reach while the list scrolls by; on a phone it stands above the plan page's chat button */}
+        <div className={cn("sticky mt-4 w-full sm:bottom-4 sm:w-fit", saved ? "bottom-22" : "bottom-4")}>
+          <button type="button" disabled={count === 0} onClick={add} className={cn(className, "w-full bg-primary text-primary-foreground shadow-[0_10px_24px_-10px_rgb(14_21_48/55%)] disabled:cursor-default disabled:bg-secondary disabled:text-muted-foreground disabled:shadow-none")}>
             <span aria-hidden className="relative size-5">
-              <CalendarPlus className={cn("swap-icon size-5", downloaded && "swap-out")} />
-              <Check className={cn("swap-icon size-5", !downloaded && "swap-out")} />
+              <CalendarPlus className={cn("swap-icon size-5", file === "made" && "swap-out")} />
+              <Check className={cn("swap-icon size-5", file !== "made" && "swap-out")} />
             </span>
             {t.add(count)}
           </button>
+          <p role="alert" className="mt-2 text-small text-destructive empty:hidden">
+            {file === "failed" && t.failed}
+          </p>
         </div>
       </div>
     </>

@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
+import { messages } from "@/messages/en";
 import type { CompetitionRecord } from "./chat/records";
+import { calendarEvents } from "./ics";
 import type { PlanRecord, SavedEstimate } from "./plan";
-import { byMonth, savedPage, type SavedKind, type SavedRow } from "./saved";
+import { byMonth, savedCalendar, savedPage, type SavedKind, type SavedRow } from "./saved";
 
 const TODAY = "2026-12-26";
 
@@ -150,5 +152,28 @@ describe("what the saved page shows", () => {
     expect([p.scholarships.length, p.competitions.length, p.timetable.length]).toEqual([half, n - half, n]);
     expect(p.timetable.map((d) => d.date)).toEqual(p.timetable.map((d) => d.date).sort());
     expect(byMonth(p.timetable).flatMap((m) => m.dates)).toEqual(p.timetable);
+  });
+});
+
+describe("the calendar of the saved items", () => {
+  const events = (p: ReturnType<typeof page>) => {
+    const { result, left, ...items } = savedCalendar(p);
+    return { left, events: calendarEvents({ today: TODAY, labels: messages.calendar, result: result && { date: result.date, note: "" }, ...items }) };
+  };
+
+  it("has every date of the timetable and no other, with the plan's own ids so nothing is added twice", () => {
+    const p = page([scholarship("a"), scholarship("up", { result_rule: "upload_by:2027-10-30" })], [contest("c", { openDate: "2027-01-10", contestDates: "2027-02-20" })], { plan: estimate });
+    const got = events(p);
+    expect(got.events.map((e) => e.date)).toEqual(p.timetable.map((d) => d.date));
+    expect(got.events.map((e) => e.uid)).toEqual(["opens-c", "competition-c", "contest-c", "scholarship-a", "scholarship-up", "result", "upload-up"]);
+    expect(got.left).toEqual([]);
+  });
+
+  it("says what isn't added, and why", () => {
+    const records = [scholarship("varies", { deadline_varies: true, deadline: null }), scholarship("none", { deadline: null }), scholarship("past", { deadline: "2026-11-01" }), scholarship("late", { result_rule: "final_required" })];
+    const p = page(records, [contest("old", { deadline: "2026-12-01" })], { plan: estimate, rows: [...records.map((x) => row("scholarship", x.id)), row("scholarship", "gone"), row("competition", "old")] });
+    const got = events(p);
+    expect(got.events.map((e) => e.uid)).toEqual(["result"]);
+    expect(Object.fromEntries(got.left.map((i) => [i.id, i.state]))).toEqual({ late: "next_cycle", varies: "varies", none: "unannounced", past: "closed", gone: "withdrawn", old: "closed" });
   });
 });

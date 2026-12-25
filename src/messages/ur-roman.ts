@@ -300,6 +300,30 @@ export const messages: Messages = {
     nextCycle: "Is deadline tak aap nahi pohanch sakte. Agli baar ke liye tayyar rahein.",
     withdrawn: { scholarship: "Ek scholarship jo hum ne apni list se hata di", competition: "Ek competition jo hum ne apni list se hata diya" },
     withdrawnText: "Aap ise sirf hata sakte hain.",
+    calendar: {
+      button: "Sab calendar mein dalein",
+      name: "Ufuqly saved",
+      text: "Yeh dates calendar mein jayengi. Jo nahi chahiye us ka tick hata dein. Aap ko ek file milegi: file kholein to dates aap ke calendar mein aa jayengi, aur har deadline se 30, 7 aur 1 din pehle alert aayega.",
+      file: "ufuqly-saved.ics",
+      why: {
+        varies: "Har university apni deadline khud rakhti hai.",
+        unannounced: "Agli date abhi announce nahi hui.",
+        closed: "Is ki deadline guzar chuki hai.",
+        next_cycle: "Is deadline tak aap nahi pohanch sakte.",
+        withdrawn: "Is ki ab koi date nahi hai.",
+      },
+    },
+    pdf: {
+      button: "PDF banayein",
+      making: "PDF ban rahi hai",
+      failed: "PDF nahi ban saki. Internet check karein aur dobara koshish karein.",
+      file: "ufuqly-saved.pdf",
+      title: "Saved scholarships aur competitions",
+      made: (date: string) => `Ufuqly se ${date} ko banayi gayi. Is ke baad dates badal sakti hain.`,
+      check: "Apply karne se pehle official page zaroor dekhein.",
+      dates: "Aane wali dates",
+      page: (n: number, all: number) => `Page ${n} / ${all}`,
+    },
   },
   competition: {
     back: "Sab competitions",
@@ -645,6 +669,8 @@ export const messages: Messages = {
     all: "Sab chunein",
     none: "Sab hatayein",
     saving: { idle: "Aap ki choices plan ke saath save hoti hain, aur reminder emails inhi ke hisaab se aati hain.", saving: "Aap ki choices save ho rahi hain", saved: "Save ho gaya. Reminder emails ab inhi ke hisaab se aayengi.", failed: "Aap ki choices save nahi ho sakin. Is file mein phir bhi yehi hongi." },
+    left: "Yeh add nahi hongi",
+    failed: "File nahi ban saki. Dobara koshish karein.",
     add: (n: number) => (n === 0 ? "Pehle kuch chunein" : `${n} ${n === 1 ? "date" : "dates"} add karein`),
   },
   calendar: {
@@ -653,6 +679,8 @@ export const messages: Messages = {
     deadline: (name: string) => `Deadline: ${name}`,
     uploadBy: (name: string) => `Apna result upload karein: ${name}`,
     competition: (name: string) => `Competition deadline: ${name}`,
+    opens: (name: string) => `Registration khulegi: ${name}`,
+    contest: (name: string) => `Contest ka din: ${name}`,
     reminder: (title: string, days: number) => `${days} din baqi. ${title}`,
     resultNote: {
       announced: "Yeh date aap ke board ne announce ki hai.",
