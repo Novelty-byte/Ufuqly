@@ -16,9 +16,9 @@ async function tap(target: ReturnType<Page["getByRole"]>) {
   await target.tap();
 }
 
-async function fitsPhone(page: Page) {
+async function fitsPhone(page: Page, links = "") {
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
-  for (const target of await main(page).locator("button:visible, a:visible").all()) expect((await target.boundingBox())?.height, await target.innerText()).toBeGreaterThanOrEqual(44);
+  for (const target of await main(page).locator(`button:visible, a${links}:visible`).all()) expect((await target.boundingBox())?.height, await target.innerText()).toBeGreaterThanOrEqual(44);
 }
 
 async function deleteAll(page: Page) {
@@ -58,6 +58,20 @@ test("a scholarship from the plan: saved, still there after a reload, removed, a
   await tap(main(page).getByRole("button", { name: t.undo }));
   await expect(saveButton(page)).toHaveText(t.saved);
 
+  // the saved page: its row and its dates; removed, the dates go at once and the row waits for Undo
+  const name = await main(page).getByRole("heading", { level: 1 }).innerText();
+  await page.goto("/saved");
+  const list = main(page).getByRole("region", { name: messages.saved.scholarships });
+  const timetable = main(page).getByRole("region", { name: messages.saved.timetable, exact: true });
+  await expect(list.getByRole("link", { name })).toHaveAttribute("href", path);
+  await expect(timetable.getByRole("link").filter({ hasText: name }).first()).toBeVisible();
+  await fitsPhone(page, ":not(h3 a)"); // a row's link covers the whole row
+  await tap(list.getByRole("button", { name: t.removeName(name) }));
+  await expect(list.getByText(t.removed)).toBeVisible();
+  await expect(timetable.getByRole("link").filter({ hasText: name })).toHaveCount(0);
+  await tap(list.getByRole("button", { name: t.undo }));
+  await expect(timetable.getByRole("link").filter({ hasText: name }).first()).toBeVisible();
+
   // nobody else can open it by its address
   const stranger = await (await browser.newContext()).newPage();
   await stranger.goto(path);
@@ -83,6 +97,15 @@ test("a visitor without a plan saves a competition from its card, and finds it s
   await expect(saveButton(page)).toHaveText(t.saved);
   await fitsPhone(page);
 
+  await page.goto("/saved");
+  await expect(main(page).getByRole("region", { name: messages.saved.competitions }).getByRole("link", { name })).toBeVisible();
+  const remove = main(page).getByRole("button", { name: t.removeName(name) });
+  await tap(remove);
+  await expect(main(page).getByText(t.removed)).toBeVisible(); // also for the only saved item
+  await tap(main(page).getByRole("button", { name: t.undo }));
+  await expect(remove).toBeVisible();
+  await page.goBack();
+
   await page.context().addCookies([{ name: "lang", value: "ur", url: page.url() }]);
   await page.reload();
   await expect(main(page).getByRole("button", { name: urdu.save.savedName(name) })).toHaveText(urdu.save.saved);
@@ -97,6 +120,8 @@ test("a save that fails changes back and says so; an unknown competition says so
   await tap(saveButton(page));
   await expect(main(page).getByText(t.failed)).toBeVisible();
   await expect(saveButton(page)).toHaveText(t.save);
+  await page.goto("/saved");
+  await expect(main(page).getByText(messages.saved.empty)).toBeVisible();
   await page.goto("/c/00000000-0000-4000-8000-000000000000");
   await expect(page.getByRole("heading", { name: messages.competition.missing })).toBeVisible();
 });

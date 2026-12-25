@@ -15,7 +15,7 @@ const lineClass = "inline-flex min-h-11 cursor-pointer items-center font-medium 
  * Saves a scholarship or a competition, or takes it off again. The words change at once, and change back if it
  * couldn't be saved. The line that says what happened takes a row of its own, so the parent must be a wrapping flex row.
  */
-export function SaveButton({ kind, id, name, saved, className }: { kind: SavedKind; id: string; name: string; /** As the server has it. */ saved: boolean; className?: string }) {
+export function SaveButton({ kind, id, name, saved, here }: { kind: SavedKind; id: string; name: string; /** As the server has it. */ saved: boolean; /** On the saved page itself: everything there is saved, so the button says "Remove", and no link leads to it. */ here?: boolean }) {
   const t = useMessages().save;
   const [on, setOn] = useOptimistic(saved);
   const [said, setSaid] = useState<"added" | "removed" | "failed" | null>(null);
@@ -41,21 +41,20 @@ export function SaveButton({ kind, id, name, saved, className }: { kind: SavedKi
     <>
       <button
         type="button"
-        aria-pressed={on}
-        aria-label={(on ? t.savedName : t.saveName)(name)}
+        aria-pressed={here ? undefined : on}
+        aria-label={(!on ? t.saveName : here ? t.removeName : t.savedName)(name)}
         onClick={() => save(!on)}
         className={cn(
           "inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-2 rounded-full border px-4 py-2 text-small font-medium transition-[background-color,border-color,scale] duration-(--motion-fast) active:scale-97",
-          on ? "border-transparent bg-primary text-primary-foreground" : "bg-card hover:border-link",
-          className,
+          on && !here ? "border-transparent bg-primary text-primary-foreground" : "bg-card hover:border-link",
         )}
       >
         <Bookmark aria-hidden className={cn("size-4 transition-[fill] duration-(--motion-fast)", on ? "fill-current" : "fill-transparent")} />
-        {on ? t.saved : t.save}
+        {!on ? t.save : here ? t.remove : t.saved}
       </button>
       <p role="status" className="basis-full text-small">
         {said === "failed" && <span className="text-destructive">{t.failed}</span>}
-        {said === "added" && (
+        {said === "added" && !here && (
           <Link href="/saved" className={lineClass}>
             {t.see}
           </Link>

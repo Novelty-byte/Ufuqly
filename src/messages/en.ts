@@ -283,6 +283,8 @@ export const messages = {
     saveName: (name: string) => `Save ${name}`,
     savedName: (name: string) => `Saved: ${name}`,
     see: "Saved. See everything you saved",
+    remove: "Remove",
+    removeName: (name: string) => `Remove ${name}`,
     removed: "Removed.",
     undo: "Undo",
     failed: "That didn't work. Try again.",

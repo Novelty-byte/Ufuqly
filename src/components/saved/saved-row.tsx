@@ -29,7 +29,7 @@ export function SavedRow({ item, saved, today, onPress }: { item: SavedLine; /**
       </h3>
       {item.state === "withdrawn" ? <p className="text-muted-foreground">{t.withdrawnText}</p> : <Dates item={item} today={today} />}
       <div onClick={onPress} className="relative z-1 mt-3 flex w-fit flex-wrap">
-        <SaveButton kind={item.kind} id={item.id} name={name} saved={saved} />
+        <SaveButton kind={item.kind} id={item.id} name={name} saved={saved} here />
       </div>
     </li>
   );

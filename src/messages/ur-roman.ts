@@ -274,6 +274,8 @@ export const messages: Messages = {
     saveName: (name: string) => `Save karein: ${name}`,
     savedName: (name: string) => `Save ho gaya: ${name}`,
     see: "Save ho gaya. Apni saved cheezein dekhein",
+    remove: "Hatayein",
+    removeName: (name: string) => `Hatayein: ${name}`,
     removed: "Hata diya.",
     undo: "Wapas layein",
     failed: "Yeh nahi ho saka. Dobara koshish karein.",
