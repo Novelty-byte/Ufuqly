@@ -445,6 +445,7 @@ export const messages = {
   },
   legal: {
     updated: "Updated 26 December 2026",
+    contact: { title: "Contact us", text: "Questions about your data? Write to either address." },
     privacy: {
       title: "Privacy",
       lead: "What Ufuqly keeps about you, who else sees it, and how to delete it.",

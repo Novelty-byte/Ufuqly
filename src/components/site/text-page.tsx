@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { getMessages } from "@/messages/server";
 
 /** A page that is only text: Privacy and Terms. */
-export async function TextPage({ of, children }: { of: "privacy" | "terms"; children?: ReactNode }) {
+export async function TextPage({ of, emails, children }: { of: "privacy" | "terms"; emails?: readonly string[]; children?: ReactNode }) {
   const { legal } = await getMessages();
   const t = legal[of];
   return (
@@ -20,6 +20,21 @@ export async function TextPage({ of, children }: { of: "privacy" | "terms"; chil
           ))}
         </section>
       ))}
+      {emails && (
+        <section className="mt-10">
+          <h2 className="text-h3">{legal.contact.title}</h2>
+          <p className="mt-3 max-w-[62ch]">{legal.contact.text}</p>
+          <ul className="mt-1">
+            {emails.map((email) => (
+              <li key={email}>
+                <a href={`mailto:${email}`} className="inline-flex min-h-11 items-center font-medium break-all text-link underline decoration-link/40 hover:decoration-link">
+                  {email}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       <div className="mt-10 flex flex-wrap gap-x-6">{children}</div>
     </main>
   );

@@ -434,6 +434,7 @@ export const messages: Messages = {
   },
   legal: {
     updated: "26 December 2026 ko update hua",
+    contact: { title: "Hum se rabta karein", text: "Apne data ke baare mein kuch poochna ho to in mein se kisi bhi address par email karein." },
     privacy: {
       title: "Privacy",
       lead: "Ufuqly aap ke baare mein kya rakhta hai, aur kaun dekhta hai, aur aap ise kaise delete kar sakte hain.",

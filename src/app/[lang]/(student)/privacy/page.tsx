@@ -8,12 +8,13 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: `${legal.privacy.title} | ${site.name}`, description: legal.privacy.lead };
 }
 
+const CONTACT = ["muhammadhuzaifa@noveltybyte.xyz", "muhammadhuzaifakhan.pk@gmail.com"];
 const linkClass = "inline-flex min-h-11 items-center font-medium text-link underline decoration-link/40 hover:decoration-link";
 
 export default async function PrivacyPage() {
   const messages = await getMessages();
   return (
-    <TextPage of="privacy">
+    <TextPage of="privacy" emails={CONTACT}>
       <Link href="/settings" className={linkClass}>
         {messages.settings.link}
       </Link>
