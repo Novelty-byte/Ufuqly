@@ -163,7 +163,7 @@ test("two boards: the days run to the deadline, one student gets through the gat
   await expect.poll(() => race(page)).toEqual(["waiting below", "waiting below"]); // wound back before it's seen
   const scene = page.locator(".boards-scene");
   await scene.evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }));
-  await expect.poll(() => race(page), { timeout: 15_000 }).toEqual(["ready above", "waiting below"]);
+  await expect.poll(() => race(page), { timeout: 15_000, intervals: [100] }).toEqual(["ready above", "waiting below"]); // for a moment only
   await expect.poll(() => race(page), { timeout: 15_000 }).toEqual(["ready above", "late below"]);
   await expect(page.locator(".boards-date")).toHaveText("6 October");
   await page.locator("#boards").getByRole("button", { name: t.boards.again }).click();
