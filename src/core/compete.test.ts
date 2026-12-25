@@ -73,6 +73,7 @@ describe("what fits the student", () => {
     expect(fits("Genetics (essay)", { group: "pre_medical", fields: ["law"] })).toEqual(["pre_medical", "law"]);
     expect(fits("Investing and finance", { group: "commerce", fields: ["economics"] })).toEqual(["commerce", "economics"]);
     expect(fits("Photography")).toEqual([]);
+    expect(fits("Entrepreneurship, Business Innovation, Social Innovation")).toEqual([]);
   });
 
   it("puts what they want to study first, then their group, then the rest they can enter", () => {

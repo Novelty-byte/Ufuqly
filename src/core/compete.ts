@@ -61,7 +61,7 @@ const TOPICS = {
   biology: /\bbiolog|\bgenetic|\bhealth|\bmedic/i,
   science: /(?<!(computer|data|social|political) )\bsciences?\b(?! communication)|\bscientific\b|\bSTEM\b/i,
   computing: /\bcomput|\binformatic|\brobot|\bdata science|\bapp\b|\bapps\b|\bsoftware|\btechnology|\bcoding|\bhack|\bAI\b/i,
-  engineering: /\bengineer|\brobot|\bhardware|\binnovation|\bSTEM\b/i,
+  engineering: /\bengineer|\brobot|\bhardware|\bSTEM\b/i,
   business: /\bbusiness|\bentrepreneur|\binvest|\bfinanc|\beconomic/i,
   writing: /\bessay|\bwriting|\benglish|\bliterature|\bphilosophy|\bhistory/i,
   debate: /\bdebate|\bmodel united|\bpublic policy|\bpublic speaking|\bpolitic|\blaw\b/i,
