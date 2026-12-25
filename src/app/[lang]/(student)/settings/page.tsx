@@ -7,6 +7,7 @@ import { DeleteForm, ForgetChat, StopForm, TurnOffForm } from "@/components/sett
 import { serverEnv } from "@/lib/env";
 import { loadReminderEmail } from "@/lib/plan/data";
 import { readStopToken } from "@/lib/reminders/run";
+import { loadSaved } from "@/lib/saved/data";
 import { currentUserId, supabaseServer } from "@/lib/supabase/server";
 import { Scene } from "@/components/site/scene";
 import { getMessages } from "@/messages/server";
@@ -50,8 +51,8 @@ async function Settings({ searchParams }: Pick<PageProps<"/[lang]/settings">, "s
 
   const db = await supabaseServer();
   const student = await currentUserId(db);
-  const saved = student ? await loadReminderEmail(db, student) : null;
-  if (!saved) {
+  const [reminders, items] = student ? await Promise.all([loadReminderEmail(db, student), loadSaved(db, student)]) : [null, []];
+  if (!reminders && items.length === 0) {
     const deleted = done === "deleted";
     return (
       <HoldingPage title={deleted ? t.data.done : t.nothing} text={deleted ? t.data.doneText : t.nothingText}>
@@ -64,20 +65,25 @@ async function Settings({ searchParams }: Pick<PageProps<"/[lang]/settings">, "s
   }
   return (
     <main className="mx-auto max-w-3xl px-5 pt-6 pb-16 sm:px-6 sm:pt-10">
-      <Link href={`/plan/${student}`} className={linkClass}>
-        <ArrowLeft aria-hidden className="size-4" />
-        {t.back}
-      </Link>
+      {reminders && (
+        <Link href={`/plan/${student}`} className={linkClass}>
+          <ArrowLeft aria-hidden className="size-4" />
+          {t.back}
+        </Link>
+      )}
       <h1 className="mt-3 text-h2">{t.title}</h1>
-      <Block title={messages.reminders.title}>
-        <p>{saved.email ? messages.reminders.on(saved.email) : t.reminders.off}</p>
-        {saved.email && (
-          <>
-            <p className="mt-1 mb-4 text-small text-muted-foreground">{t.reminders.note}</p>
-            <TurnOffForm />
-          </>
-        )}
-      </Block>
+      {/* a visitor who only saved competitions has no plan, so no reminders */}
+      {reminders && (
+        <Block title={messages.reminders.title}>
+          <p>{reminders.email ? messages.reminders.on(reminders.email) : t.reminders.off}</p>
+          {reminders.email && (
+            <>
+              <p className="mt-1 mb-4 text-small text-muted-foreground">{t.reminders.note}</p>
+              <TurnOffForm />
+            </>
+          )}
+        </Block>
+      )}
       <Block title={t.data.title}>
         <p className="mb-4">{t.data.text}</p>
         <DeleteForm />

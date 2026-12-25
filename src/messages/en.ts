@@ -375,13 +375,13 @@ export const messages = {
     },
     data: {
       title: "Delete my data",
-      text: "Deletes your answers, your plan, its shared link, your reminders and your email address. This can't be undone.",
+      text: "Deletes your answers, your plan, its shared link, everything you saved, your reminders and your email address. This can't be undone.",
       button: "Delete my data",
       confirm: "Yes, delete everything",
       cancel: "Keep my data",
       deleting: "Deleting",
       done: "Your data is deleted",
-      doneText: "Your answers, plan and reminders are gone from Ufuqly.",
+      doneText: "Your answers, plan, saved items and reminders are gone from Ufuqly.",
     },
     stop: {
       title: "Stop reminder emails?",

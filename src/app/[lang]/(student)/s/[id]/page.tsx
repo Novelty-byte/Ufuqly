@@ -5,18 +5,20 @@ import { Suspense, type ReactNode } from "react";
 import { HoldingPage } from "@/components/holding-page";
 import { coveredList, OfficialLink } from "@/components/plan/plan-card";
 import { TodoList } from "@/components/plan/todo-list";
+import { SaveButton } from "@/components/saved/save-button";
 import { GapFigure, GapWords } from "@/components/us/gap";
 import { formatDate } from "@/core/chat/format";
 import { ruleText } from "@/core/chat/reply";
 import { daysBetween, karachiToday } from "@/core/dates";
 import { placeRecord, type LaneResult } from "@/core/lanes";
-import type { ScoreParts } from "@/core/matcher";
-import { fullyFunded, readiness, withRecords, type PlanProfile, type PlanRecord } from "@/core/plan";
+import { scoreRecord, type ScoreParts } from "@/core/matcher";
+import { fullyFunded, readiness, toMatchProfile, withRecords, type PlanProfile, type PlanRecord } from "@/core/plan";
 import { todoSteps } from "@/core/todo";
 import { COVERAGE_ITEMS, type CoverageValue, type IsoDate } from "@/core/types";
 import { serverEnv } from "@/lib/env";
 import { studentCost } from "@/lib/gradbuddy/store";
 import { loadPlan, loadProfile } from "@/lib/plan/data";
+import { isSaved, loadSaved, savedOutsidePlan } from "@/lib/saved/data";
 import { currentUserId, supabaseServer } from "@/lib/supabase/server";
 import { Scene } from "@/components/site/scene";
 import { getMessages } from "@/messages/server";
@@ -43,7 +45,7 @@ export default async function ScholarshipPage({ params }: PageProps<"/[lang]/s/[
 
 const linkClass = "inline-flex min-h-11 items-center gap-1.5 font-medium text-link underline decoration-link/40 hover:decoration-link";
 
-/** A scholarship opens only from the student's own plan: there is no page that lists or opens the others. */
+/** A scholarship opens only from the student's own plan, or because they saved it from there: there is no page that lists or opens the others. */
 async function Scholarship({ params }: Pick<PageProps<"/[lang]/s/[id]">, "params">) {
   const messages = await getMessages();
   const t = messages.scholarship;
@@ -51,9 +53,10 @@ async function Scholarship({ params }: Pick<PageProps<"/[lang]/s/[id]">, "params
   const db = await supabaseServer();
   const student = await currentUserId(db);
   const at = { db, serverKey: serverEnv().SERVER_RECORDS_KEY };
-  const [profile, plan] = student ? await Promise.all([loadProfile(db, student), loadPlan(at, student)]) : [null, null];
+  const [profile, plan, rows] = student ? await Promise.all([loadProfile(db, student), loadPlan(at, student), loadSaved(db, student)]) : [null, null, []];
   const item = plan && withRecords(plan.items, plan.records).find((i) => i.id === id);
-  if (!profile || !plan || !item) {
+  const record = item?.record ?? (plan && (await savedOutsidePlan(at, rows.filter((r) => r.id === id), plan))[0]);
+  if (!profile || !plan || !record) {
     return (
       <HoldingPage title={t.missing} text={t.missingText}>
         <Link href={plan ? `/plan/${student}` : "/start"} className={linkClass}>
@@ -63,7 +66,7 @@ async function Scholarship({ params }: Pick<PageProps<"/[lang]/s/[id]">, "params
     );
   }
 
-  const { record, parts } = item;
+  const parts = item?.parts ?? scoreRecord(toMatchProfile(profile), record).parts;
   const today = karachiToday();
   const ctx = { ...plan.estimate.lanes, today };
   const lane = placeRecord(record, ctx);
@@ -77,6 +80,10 @@ async function Scholarship({ params }: Pick<PageProps<"/[lang]/s/[id]">, "params
       <p className="mt-2 text-lead text-muted-foreground">
         {record.provider}, {record.country}
       </p>
+      <div className="mt-4 flex flex-wrap items-center gap-x-3">
+        <SaveButton kind="scholarship" id={record.id} name={record.name} saved={isSaved(rows, "scholarship", record.id)} />
+      </div>
+      {!item && <p className="mt-4 rounded-card bg-secondary p-5">{t.outside}</p>}
 
       <Deadline record={record} lane={lane} today={today} resultDate={plan.estimate.clock.resultDate} degree={plan.estimate.clock.hecReminder} />
 
@@ -118,13 +125,15 @@ async function Scholarship({ params }: Pick<PageProps<"/[lang]/s/[id]">, "params
         </ul>
       </Section>
 
-      <Section title={t.why}>
-        <ul className="list-disc space-y-1.5 pl-5 marker:text-horizon">
-          {reasons(record, parts, messages).map((reason) => (
-            <li key={reason}>{reason}</li>
-          ))}
-        </ul>
-      </Section>
+      {item && (
+        <Section title={t.why}>
+          <ul className="list-disc space-y-1.5 pl-5 marker:text-horizon">
+            {reasons(record, parts, messages).map((reason) => (
+              <li key={reason}>{reason}</li>
+            ))}
+          </ul>
+        </Section>
+      )}
 
       <div className="mt-10 flex flex-wrap items-center gap-x-6 gap-y-2 border-t pt-5">
         <OfficialLink href={record.official_url}>{t.official}</OfficialLink>
@@ -215,7 +224,7 @@ function readyLines(record: PlanRecord, profile: PlanProfile, parts: ScoreParts,
 
   const min = record.min_pct;
   if (min === null) lines.push({ text: t.marks.none, ok: "check" });
-  else if (profile.marks_pct !== null) lines.push({ text: t.marks.met(profile.marks_pct, min), ok: "yes" });
+  else if (profile.marks_pct !== null) lines.push(profile.marks_pct < min ? { text: t.marks.below(profile.marks_pct, min), ok: "no" } : { text: t.marks.met(profile.marks_pct, min), ok: "yes" });
   else if (parts.marks.check === "skipped_cgpa") lines.push({ text: t.marks.skipped_cgpa, ok: "check" });
   else lines.push({ text: t.marks[parts.marks.check === "skipped_no_estimate" ? "skipped_no_estimate" : "not_given"](min), ok: "check" });
 

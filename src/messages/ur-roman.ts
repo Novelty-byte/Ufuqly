@@ -365,13 +365,13 @@ export const messages: Messages = {
     },
     data: {
       title: "Mera data delete karein",
-      text: "Is se aap ke jawab, plan, us ka shared link, reminders aur email address delete ho jate hain. Yeh wapas nahi ho sakta.",
+      text: "Is se aap ke jawab, plan, us ka shared link, aap ki saved cheezein, reminders aur email address delete ho jate hain. Yeh wapas nahi ho sakta.",
       button: "Mera data delete karein",
       confirm: "Haan, sab delete karein",
       cancel: "Mera data rehne dein",
       deleting: "Delete ho raha hai",
       done: "Aap ka data delete ho gaya",
-      doneText: "Aap ke jawab, plan aur reminders Ufuqly se hata diye gaye hain.",
+      doneText: "Aap ke jawab, plan, saved cheezein aur reminders Ufuqly se hata diye gaye hain.",
     },
     stop: {
       title: "Reminder emails band karein?",

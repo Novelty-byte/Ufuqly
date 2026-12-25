@@ -9,6 +9,7 @@ import { isALevelBoard } from "@/core/result-clock";
 import { karachiToday } from "@/core/dates";
 import { loadCompetitions } from "@/lib/compete/data";
 import { loadProfile } from "@/lib/plan/data";
+import { loadSaved } from "@/lib/saved/data";
 import { currentUserId, supabaseServer } from "@/lib/supabase/server";
 import { Scene } from "@/components/site/scene";
 import { getMessages } from "@/messages/server";
@@ -39,7 +40,7 @@ async function Compete() {
   const t = messages.compete;
   const db = await supabaseServer();
   const [student, all] = await Promise.all([currentUserId(db), loadCompetitions()]);
-  const profile = student ? await loadProfile(db, student) : null;
+  const [profile, rows] = student ? await Promise.all([loadProfile(db, student), loadSaved(db, student)]) : [null, []];
   const schoolClass = classOf(profile?.stage);
   const own = profile && studentOf(profile);
   const names = profile && [
@@ -58,7 +59,7 @@ async function Compete() {
       <Link href="/start" className="inline-block min-h-11 content-center font-medium text-link underline decoration-link/40 hover:decoration-link">
         {names ? t.changeDetails : t.addDetails}
       </Link>
-      <CompetitionList first={competitionPage(all, { tier: null, schoolClass, page: 0, student: own }, today)} schoolClass={schoolClass} mine={own !== null} today={today} />
+      <CompetitionList first={competitionPage(all, { tier: null, schoolClass, page: 0, student: own }, today)} schoolClass={schoolClass} mine={own !== null} today={today} saved={rows.filter((r) => r.kind === "competition" && !r.removed).map((r) => r.id)} />
       <Link href="/check" className="mt-10 inline-block min-h-11 content-center font-medium text-link underline decoration-link/40 hover:decoration-link">
         {t.checkLink}
       </Link>
