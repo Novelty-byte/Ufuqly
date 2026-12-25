@@ -295,9 +295,12 @@ no gloss, no new library, and CSS does the moving. Reduced motion turns the move
   window, with its launcher and panel (section 7), is on the plan page only. The button looks and widens the same
   (`chat-launcher.tsx`).
 - **One thing to look at (26 Dec, a designer's advice):** the landing page's sizes go 13, 21, 34, 55. "Start planning" is the
-  only large button on the first screen (55 high, the header's off-white with a light grey ring); the example plan and the result dates are links beside it. The chat
+  only large button on the first screen (55 high, the header's off-white with a light grey ring and an amber marker's scribble); the example plan and the result dates are links beside it. The chat
   button leads to the same place, so it comes up once the first screen is left (`.chat-dock`, a scroll timeline; browsers
   without one show it from the start). Each section has one short sentence.
+- **To-do list (26 Dec):** first thing on a scholarship's page after its deadline (`todo-list.tsx`, rules in
+  `src/core/todo.ts`). What can be done today comes first, then date order. The result and the IBCC papers are one tick for
+  every scholarship. The plan's cards have one line for it, a link beside "Official page".
 - **Two boards (25 Dec):** two marksheets with the same marks, a gate, and the days ticking to 6 October (`boards.tsx`,
   `board-race.tsx`). A marksheet turns over when that board's result is out and goes up through the gate when the papers
   are ready; then the gate shuts. Everything on the screen follows from one number, the days left. The words take the half

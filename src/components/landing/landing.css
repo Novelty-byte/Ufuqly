@@ -64,6 +64,39 @@
 .land-button-main:hover {
   background: #e4e7ed;
 }
+/* a marker's scribble behind the hero's own button, from its top left to its bottom right. Amber is the opposite of the
+   hero's blue, and the words keep 10:1 on it (coral 7:1, charcoal 1.3:1) */
+.scribbled {
+  position: relative;
+  overflow: clip;
+}
+.scribbled svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.scribbled path {
+  fill: none;
+  stroke: #ffb42e;
+  stroke-width: 10;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1.02;
+  animation: scribble 0.9s calc(var(--intro) + 2.1s) ease-in-out backwards;
+}
+.scribbled span {
+  position: relative;
+}
+@keyframes scribble {
+  from {
+    stroke-dashoffset: 1.02;
+    opacity: 0;
+  }
+  2% {
+    opacity: 1;
+  }
+}
 #landing .text-h2 {
   font-size: clamp(2.125rem, 1.6rem + 2vw, 3.4375rem);
 }

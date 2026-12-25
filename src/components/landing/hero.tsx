@@ -49,8 +49,14 @@ export async function Hero() {
         </h1>
         <p className="hero-lead">{t.lead}</p>
         <div className="hero-actions">
-          <Link href="/start" className="land-button land-button-main">
-            {t.start}
+          <Link href="/start" className="land-button land-button-main scribbled">
+            <svg aria-hidden viewBox="0 0 200 58" preserveAspectRatio="none">
+              <path
+                pathLength="1"
+                d="M27 5C21 14 14 23 10 33C26 25 44 14 60 6C52 19 41 32 34 44C54 33 76 19 95 9C86 23 74 38 66 51C88 39 110 25 130 15C121 27 109 41 101 54C121 44 143 32 161 23C153 33 143 45 136 55C152 49 171 41 188 34"
+              />
+            </svg>
+            <span>{t.start}</span>
           </Link>
           <Link href="/example" className="hero-link">
             {t.example}
