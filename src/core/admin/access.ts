@@ -12,7 +12,8 @@ export function isAdminEmail(email: string | null | undefined, list: string | un
 /** The admin's address, or null for everyone else. The claims must come from a checked token. */
 export function adminOf(claims: Claims, list: string | undefined): string | null {
   if (!claims || claims.is_anonymous || (claims.app_metadata as { role?: unknown } | undefined)?.role !== "admin" || !isAdminEmail(claims.email, list)) return null;
-  // Emailed links only: anyone can sign up with someone else's address and a password of their own.
-  if (JSON.stringify(claims.amr ?? "password").includes("password")) return null;
+  // Emailed links only. Anyone can sign up with someone else's address and a password of their own, and the
+  // Google button is for students: it never opens /admin, also not for an admin's own Google account.
+  if (/password|oauth/.test(JSON.stringify(claims.amr ?? "password"))) return null;
   return (claims.email as string).toLowerCase();
 }

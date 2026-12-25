@@ -18,6 +18,8 @@ describe("who is an admin", () => {
       { ...claims, email: undefined },
       { ...claims, is_anonymous: true },
       { ...claims, amr: [{ method: "password" }] },
+      { ...claims, amr: [{ method: "oauth", provider: "google" }] },
+      { ...claims, amr: [{ method: "otp" }, { method: "oauth" }] },
       { ...claims, amr: undefined },
     ]) expect(adminOf(no, list)).toBeNull();
     expect(adminOf(claims, undefined)).toBeNull();
