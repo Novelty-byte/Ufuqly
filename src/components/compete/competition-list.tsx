@@ -10,19 +10,20 @@ import { closesSoon, daysBetween } from "@/core/dates";
 import type { IsoDate } from "@/core/types";
 import { useMessages } from "@/messages/client/context";
 
-const GROUPS: CompetitionGroup[] = ["open", "closed", "other"];
+const GROUPS: CompetitionGroup[] = ["you", "open", "closed", "other"];
 
 const chipClass =
   "inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-full border px-4 py-2 text-small font-medium transition-[background-color,border-color,scale] duration-(--motion-fast) active:scale-97";
 const chipOn = "border-transparent bg-primary text-primary-foreground";
 const chipOff = "bg-card hover:border-link";
 
-type Filter = { tier: Tier | null; schoolClass: SchoolClass | null };
+type Filter = { tier: Tier | null; schoolClass: SchoolClass | null; hackathons: boolean };
 
-export function CompetitionList({ first, schoolClass, today }: { first: CompetitionPage; schoolClass: SchoolClass | null; today: IsoDate }) {
+/** `mine`: this browser has a profile, so the server puts what fits it first. */
+export function CompetitionList({ first, schoolClass, mine, today }: { first: CompetitionPage; schoolClass: SchoolClass | null; mine: boolean; today: IsoDate }) {
   const messages = useMessages();
   const t = messages.compete;
-  const [filter, setFilter] = useState<Filter>({ tier: null, schoolClass });
+  const [filter, setFilter] = useState<Filter>({ tier: null, schoolClass, hackathons: false });
   const [list, setList] = useState({ ...first, page: 0 });
   const [state, setState] = useState<"idle" | "loading" | "failed">("idle");
   const retry = useRef<() => void>(() => {});
@@ -35,7 +36,7 @@ export function CompetitionList({ first, schoolClass, today }: { first: Competit
     retry.current = () => void load(next, page);
     setFilter(next);
     setState("loading");
-    const query = new URLSearchParams({ page: String(page), ...(next.tier && { tier: next.tier }), ...(next.schoolClass && { class: String(next.schoolClass) }) });
+    const query = new URLSearchParams({ page: String(page), ...(next.tier && { tier: next.tier }), ...(next.schoolClass && { class: String(next.schoolClass) }), ...(next.hackathons && { hackathons: "1" }), ...(mine && { mine: "1" }) });
     try {
       const response = await fetch(`/api/competitions?${query}`, { signal: request.signal });
       if (!response.ok) throw new Error(String(response.status));
@@ -49,7 +50,14 @@ export function CompetitionList({ first, schoolClass, today }: { first: Competit
 
   return (
     <section aria-label={t.title} className="mt-8">
-      <div className="grid gap-4 sm:flex sm:gap-10">
+      <div className="grid gap-4 sm:flex sm:flex-wrap sm:gap-x-10">
+        <Chips label={t.typeLabel}>
+          {[false, true].map((hackathons) => (
+            <button key={String(hackathons)} type="button" aria-label={hackathons ? undefined : t.types.allLabel} aria-pressed={filter.hackathons === hackathons} onClick={() => load({ ...filter, hackathons }, 0)} className={cn(chipClass, filter.hackathons === hackathons ? chipOn : chipOff)}>
+              {hackathons ? t.types.hackathons : t.types.all}
+            </button>
+          ))}
+        </Chips>
         <Chips label={t.classLabel}>
           {CLASSES.map((n) => (
             <button key={n} type="button" aria-label={t.className(n)} aria-pressed={filter.schoolClass === n} onClick={() => load({ ...filter, schoolClass: filter.schoolClass === n ? null : n }, 0)} className={cn(chipClass, filter.schoolClass === n ? chipOn : chipOff)}>
@@ -67,7 +75,7 @@ export function CompetitionList({ first, schoolClass, today }: { first: Competit
       </div>
       <p className="mt-3 text-small text-muted-foreground">{t.tiers[filter.tier ?? "all"]}</p>
       <p role="status" className="mt-1 text-small text-muted-foreground">
-        {state === "loading" ? t.loading : t.count(list.total)}
+        {state === "loading" ? t.loading : list.total === 0 ? t.none : t.count(list.total)}
       </p>
 
       <div aria-busy={state === "loading"} className={cn("transition-opacity duration-(--motion-base)", state === "loading" && list.page === 0 && "opacity-60")}>
@@ -76,7 +84,7 @@ export function CompetitionList({ first, schoolClass, today }: { first: Competit
           if (items.length === 0) return null;
           return (
             <section key={group} data-group={group} className="mt-7">
-              <h2 className="text-h3">{group === "open" ? t.groups.open(filter.schoolClass) : t.groups[group]}</h2>
+              <h2 className="text-h3">{group !== "open" ? t.groups[group] : list.items.some((c) => c.group === "you") ? t.groups.more : t.groups.open(filter.schoolClass)}</h2>
               {group === "closed" && <p className="mt-1 text-small text-muted-foreground">{t.closedText}</p>}
               <ul className="mt-4 grid items-start gap-3 md:grid-cols-2">
                 {items.map((c) => (
@@ -122,6 +130,7 @@ function Chips({ label, children }: { label: string; children: React.ReactNode }
 function CompetitionCard({ c, today }: { c: CompetitionItem; today: IsoDate }) {
   const messages = useMessages();
   const t = messages.compete;
+  const names = { ...messages.chat.groups, ...messages.chat.fields };
   const open = c.deadline >= today;
   const rows: [string, string | null][] = [
     [t.card.who, whoText(c, messages)],
@@ -137,6 +146,7 @@ function CompetitionCard({ c, today }: { c: CompetitionItem; today: IsoDate }) {
         <span className={cn("grid h-7 shrink-0 place-items-center rounded-full px-2.5 text-label", c.tier === "S" ? "bg-foreground text-background" : "bg-secondary")}>{t.tier(c.tier)}</span>
       </div>
       <p className="text-muted-foreground">{[c.runBy, c.country].filter(Boolean).join(", ")}</p>
+      {c.group === "you" && <p className="mt-1 font-medium text-link">{t.card.fits(c.fits.map((f) => names[f]).join(", "))}</p>}
       <p className="mt-2 flex flex-wrap items-baseline justify-between gap-x-3">
         <span>
           {open ? `${t.card.deadline} ` : ""}

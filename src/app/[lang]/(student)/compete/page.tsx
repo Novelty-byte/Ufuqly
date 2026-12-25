@@ -4,7 +4,8 @@ import { Suspense } from "react";
 import { CompetitionList } from "@/components/compete/competition-list";
 import { NstcRouteCard } from "@/components/compete/nstc-route";
 import { HoldingPage } from "@/components/holding-page";
-import { classOf, competitionPage, nstcRoute } from "@/core/compete";
+import { classOf, competitionPage, nstcRoute, studentOf } from "@/core/compete";
+import { isALevelBoard } from "@/core/result-clock";
 import { karachiToday } from "@/core/dates";
 import { loadCompetitions } from "@/lib/compete/data";
 import { loadProfile } from "@/lib/plan/data";
@@ -32,7 +33,7 @@ export default async function CompetePage() {
   );
 }
 
-/** The student's class comes from their profile, if this browser has one. */
+/** The class, age, group and fields come from the student's profile, if this browser has one. */
 async function Compete() {
   const messages = await getMessages();
   const t = messages.compete;
@@ -40,6 +41,12 @@ async function Compete() {
   const [student, all] = await Promise.all([currentUserId(db), loadCompetitions()]);
   const profile = student ? await loadProfile(db, student) : null;
   const schoolClass = classOf(profile?.stage);
+  const own = profile && studentOf(profile);
+  const names = profile && [
+    (isALevelBoard(profile.board) ? messages.chat.stagesALevel : messages.chat.stages)[profile.stage],
+    ...(profile.student_group ? [messages.chat.groups[profile.student_group]] : []),
+    ...profile.fields.map((f) => messages.chat.fields[f]),
+  ];
   const today = karachiToday();
   const route = nstcRoute(all);
   return (
@@ -47,7 +54,11 @@ async function Compete() {
       <h1 className="text-h2">{t.title}</h1>
       <p className="mt-2 max-w-[56ch] text-lead text-muted-foreground">{t.lead}</p>
       {route && <NstcRouteCard route={route} today={today} />}
-      <CompetitionList first={competitionPage(all, { tier: null, schoolClass, page: 0 }, today)} schoolClass={schoolClass} today={today} />
+      <p className="mt-8 max-w-[64ch]">{names ? t.pickedFor(names.join(", ")) : t.notPicked}</p>
+      <Link href="/start" className="inline-block min-h-11 content-center font-medium text-link underline decoration-link/40 hover:decoration-link">
+        {names ? t.changeDetails : t.addDetails}
+      </Link>
+      <CompetitionList first={competitionPage(all, { tier: null, schoolClass, page: 0, student: own }, today)} schoolClass={schoolClass} mine={own !== null} today={today} />
       <Link href="/check" className="mt-10 inline-block min-h-11 content-center font-medium text-link underline decoration-link/40 hover:decoration-link">
         {t.checkLink}
       </Link>

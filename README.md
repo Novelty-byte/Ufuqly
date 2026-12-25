@@ -14,7 +14,7 @@ Made for Cosmo Hacks 2026.
 |---|---|
 | `/start` | A chat that asks for board, group, class, marks, budget and countries |
 | `/plan` | The expected result date with how sure we are, and three lanes: apply now, after your result, next cycle. Calendar file, WhatsApp sharing, email reminders, and a "what if my result is late?" switch |
-| `/compete` | Contests for the student's class, by difficulty, and the NSTC route to the olympiads |
+| `/compete` | Contests and hackathons that fit the student's class, age, group and fields first, and the NSTC route to the olympiads |
 | `/check` | Paste a scholarship message and see warning signs, our own record of the programme and what the web says |
 | `/us` | What a US college would really cost, with costs from GradBuddy |
 | `/settings` | Turn reminders off, or delete everything |

@@ -234,6 +234,33 @@ async function levelsIn(planId: string): Promise<string[]> {
   return (data ?? []).map((r) => r.level as string);
 }
 
+test("/compete puts what fits the student first, says why, and forgets it for another class", async ({ page }) => {
+  const t = messages.compete;
+  await page.goto("/compete");
+  await page.waitForFunction(() => Object.keys(document.querySelector("main [aria-pressed]") ?? {}).some((k) => k.startsWith("__reactProps")));
+  const main = page.locator("main").filter({ visible: true });
+  await expect(main.getByText(`${messages.chat.stages.class_12}, ${messages.chat.groups.pre_medical}, ${messages.chat.fields.medicine}`)).toBeVisible();
+  await expect(main.getByRole("heading", { name: t.groups.you })).toBeVisible();
+  const first = main.locator("[data-group=you]").getByRole("article");
+  expect(await first.count()).toBeGreaterThan(0);
+  for (const card of await first.all()) await expect(card).toContainText(t.card.fits(messages.chat.groups.pre_medical));
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+
+  // the next pages come from the same student's list, and the address says nothing about them
+  const [next] = await Promise.all([page.waitForRequest(/\/api\/competitions/), main.getByRole("button", { name: t.more }).tap()]);
+  expect(Object.fromEntries(new URL(next.url()).searchParams)).toEqual({ page: "1", class: "12", mine: "1" });
+  await expect(main.getByRole("heading", { name: t.groups.more })).toBeVisible();
+  const names = await main.getByRole("article").getByRole("heading").allInnerTexts();
+  expect(new Set(names).size).toBe(names.length);
+
+  await main.getByRole("button", { name: "Class 10" }).tap();
+  await expect(main.getByRole("heading", { name: t.groups.open(10) })).toBeVisible();
+  await expect(main.locator("[data-group=you]")).toHaveCount(0);
+
+  await main.getByRole("button", { name: t.types.hackathons }).tap();
+  await expect.poll(async () => (await main.getByRole("article").allInnerTexts()).every((text) => /hack/i.test(text))).toBe(true);
+});
+
 test("the Master's path: only Master's and Both records, in degree words; everyone else never gets a Master's-only one", async ({ browser }) => {
   const made = await makePlan(browser, {
     birthYear: 2004, stage: "bachelors", resultMonth: addDays(karachiToday(), 200).slice(0, 7), cgpa: 3.4,

@@ -1,15 +1,20 @@
-// /compete: contests for the student's class first, with tier filters, a page at a time
+// /compete: contests that fit the student first (class, age, group and fields), with filters, a page at a time
 // (UFUQLY_BUILD_NOTES.md section 1), and the NSTC route to the olympiads.
 import type { Messages } from "@/messages/en";
 import { formatDate } from "./chat/format";
 import type { CompetitionRecord } from "./chat/records";
-import type { IsoDate, Stage } from "./types";
+import { yearOf } from "./dates";
+import type { FieldKey } from "./requirements";
+import type { IsoDate, Stage, StudentGroup } from "./types";
 
 export const TIERS = ["S", "A", "B", "C"] as const;
 export type Tier = (typeof TIERS)[number];
 export const CLASSES = [9, 10, 11, 12] as const;
 export type SchoolClass = (typeof CLASSES)[number];
 export const PAGE_SIZE = 8;
+
+/** The student as the list needs them, from the saved profile. */
+export const studentOf = (p: { stage: Stage; birth_year: number | null; student_group: StudentGroup | null; fields: FieldKey[] }): CompetitionStudent => ({ stage: p.stage, birthYear: p.birth_year, group: p.student_group, fields: p.fields });
 
 /** The chat asks for the class; a student who has finished picks one here, or sees every contest. */
 export const classOf = (stage: Stage | null | undefined): SchoolClass | null => (stage === "class_11" ? 11 : stage === "class_12" ? 12 : null);
@@ -21,9 +26,13 @@ export const dateText = (dates: string | null): string => (dates && /^\d{4}-\d{2
 export const whoText = ({ classes, maxAge }: Pick<CompetitionRecord, "classes" | "maxAge">, messages: Messages): string =>
   [classes, maxAge && !classes?.includes(String(maxAge)) && messages.compete.card.maxAge(maxAge)].filter(Boolean).join(", ");
 
-/** `other`: for other classes. The other two are for the student's class, still open or closed for this round. */
-export type CompetitionGroup = "open" | "closed" | "other";
-export type CompetitionItem = CompetitionRecord & { group: CompetitionGroup };
+/** What the list needs from the profile. The board isn't here: no contest takes only some boards. */
+export type CompetitionStudent = { stage: Stage; birthYear: number | null; group: StudentGroup | null; fields: readonly FieldKey[] };
+
+/** `you`: open, and about the student's group or fields. `other`: for other classes or ages. */
+export type CompetitionGroup = "you" | "open" | "closed" | "other";
+/** `fits`: the student's group and fields the contest is about. */
+export type CompetitionItem = CompetitionRecord & { group: CompetitionGroup; fits: (StudentGroup | FieldKey)[] };
 export type CompetitionPage = { items: CompetitionItem[]; total: number; more: boolean };
 
 /** Text that names classes decides by them ("Class 9-12"); ages, "All" and "Pre-college" all include Class 9 to 12. */
@@ -32,15 +41,79 @@ export function forClass(classes: string | null, schoolClass: SchoolClass): bool
   return range ? schoolClass >= Number(range[1]) && schoolClass <= Number(range[2]) : classes !== null;
 }
 
-export function competitionPage(all: readonly CompetitionRecord[], filter: { tier: Tier | null; schoolClass: SchoolClass | null; page: number }, today: IsoDate): CompetitionPage {
-  const { tier, schoolClass, page } = filter;
-  const order: CompetitionGroup[] = ["open", "closed", "other"];
-  const groupOf = (c: CompetitionRecord): CompetitionGroup => (schoolClass && !forClass(c.classes, schoolClass) ? "other" : c.deadline >= today ? "open" : "closed");
+/** After Class 12: contests that go by age, take everyone or name university students. */
+const afterSchool = (classes: string | null): boolean => /\buniversity students\b/i.test(classes ?? "") || (/\bages?\b|^all$/i.test(classes ?? "") && !/\bclass|\bschool students\b/i.test(classes ?? ""));
+
+/** Only the birth year is known, so an age limit rules a student out only when they can't meet it. */
+export function ageFits(classes: string | null, maxAge: number | null, deadline: IsoDate, birthYear: number | null): boolean {
+  if (birthYear === null) return true;
+  const oldest = yearOf(deadline) - birthYear;
+  const range = /\bages? (\d+)\s*(?:-|–|to)\s*(\d+)/i.exec(classes ?? "");
+  return oldest - 1 <= Math.min(maxAge ?? Infinity, range ? Number(range[2]) : Infinity) && !(range && oldest < Number(range[1]));
+}
+
+export const isHackathon = (c: Pick<CompetitionRecord, "name" | "subject">): boolean => /\bhack/i.test(`${c.name} ${c.subject ?? ""}`) || /hacks?\b/i.test(c.name);
+
+const TOPICS = {
+  maths: /\bmath/i,
+  physics: /\bphysic|\bastro/i,
+  chemistry: /\bchemi/i,
+  biology: /\bbiolog|\bgenetic|\bhealth|\bmedic/i,
+  science: /(?<!(computer|data|social|political) )\bsciences?\b(?! communication)|\bscientific\b|\bSTEM\b/i,
+  computing: /\bcomput|\binformatic|\brobot|\bdata science|\bapp\b|\bapps\b|\bsoftware|\btechnology|\bcoding|\bhack|\bAI\b/i,
+  engineering: /\bengineer|\brobot|\bhardware|\binnovation|\bSTEM\b/i,
+  business: /\bbusiness|\bentrepreneur|\binvest|\bfinanc|\beconomic/i,
+  writing: /\bessay|\bwriting|\benglish|\bliterature|\bphilosophy|\bhistory/i,
+  debate: /\bdebate|\bmodel united|\bpublic policy|\bpublic speaking|\bpolitic|\blaw\b/i,
+  arts: /\barts?\b|\bphotograph|\bfilm|\bdesign|\bmusic/i,
+  environment: /\benvironment|\bconservation|\bsustainab/i,
+} as const;
+type Topic = keyof typeof TOPICS;
+
+/** The contest subjects each group studies and each field starts from. */
+const ABOUT: Record<StudentGroup | FieldKey, readonly Topic[]> = {
+  pre_medical: ["biology", "chemistry", "physics", "science"],
+  pre_engineering: ["maths", "physics", "chemistry", "engineering", "science"],
+  ics: ["computing", "maths", "physics"],
+  commerce: ["business"],
+  humanities: ["writing", "debate", "arts"],
+  general_science: ["maths", "computing", "science"],
+  engineering: ["engineering", "maths", "physics"],
+  computer_science: ["computing"],
+  medicine: ["biology", "chemistry", "science"],
+  natural_sciences: ["maths", "physics", "chemistry", "biology", "science", "environment"],
+  business: ["business"],
+  economics: ["business"],
+  law: ["debate", "writing"],
+  social_sciences: ["debate", "writing", "environment"],
+  humanities_arts: ["arts", "writing", "debate"],
+  architecture_design: ["arts", "engineering"],
+};
+
+/** Which of the student's group and fields the contest is about. */
+export function fitsOf(subject: string | null, { group, fields }: Pick<CompetitionStudent, "group" | "fields">): (StudentGroup | FieldKey)[] {
+  return [...(group ? [group] : []), ...fields].filter((key) => ABOUT[key].some((topic) => TOPICS[topic].test(subject ?? "")));
+}
+
+export type CompetitionFilter = { tier: Tier | null; schoolClass: SchoolClass | null; hackathons?: boolean; page: number; student?: CompetitionStudent | null };
+
+export function competitionPage(all: readonly CompetitionRecord[], filter: CompetitionFilter, today: IsoDate): CompetitionPage {
+  const { tier, schoolClass, hackathons, page } = filter;
+  // Someone who picks another class isn't looking for themselves, so the profile doesn't count then.
+  const student = filter.student && classOf(filter.student.stage) === schoolClass ? filter.student : null;
+  const order: CompetitionGroup[] = ["you", "open", "closed", "other"];
+  const canEnter = (c: CompetitionRecord): boolean =>
+    (schoolClass ? forClass(c.classes, schoolClass) : !student || afterSchool(c.classes)) && (!student || ageFits(c.classes, c.maxAge, c.deadline, student.birthYear));
   const rank = (t: string) => (TIERS as readonly string[]).indexOf(t);
+  // What the student wants to study counts more than the group they are in.
+  const score = (fits: CompetitionItem["fits"]) => (fits.some((f) => f !== student?.group) ? 2 : 0) + (fits.some((f) => f === student?.group) ? 1 : 0);
   const items = all
-    .filter((c) => tier === null || c.tier === tier)
-    .map((c) => ({ ...c, group: groupOf(c) }))
-    .sort((a, b) => order.indexOf(a.group) - order.indexOf(b.group) || rank(a.tier) - rank(b.tier) || a.deadline.localeCompare(b.deadline) || a.name.localeCompare(b.name));
+    .filter((c) => (tier === null || c.tier === tier) && (!hackathons || isHackathon(c)))
+    .map((c): CompetitionItem => {
+      const fits = student ? fitsOf(c.subject, student) : [];
+      return { ...c, fits, group: !canEnter(c) ? "other" : c.deadline < today ? "closed" : fits.length ? "you" : "open" };
+    })
+    .sort((a, b) => order.indexOf(a.group) - order.indexOf(b.group) || score(b.fits) - score(a.fits) || rank(a.tier) - rank(b.tier) || a.deadline.localeCompare(b.deadline) || a.name.localeCompare(b.name));
   const end = (page + 1) * PAGE_SIZE;
   return { items: items.slice(page * PAGE_SIZE, end), total: items.length, more: items.length > end };
 }

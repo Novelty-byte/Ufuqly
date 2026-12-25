@@ -1,7 +1,7 @@
 import { messages } from "@/messages/en";
 import { describe, expect, it } from "vitest";
 import type { CompetitionRecord } from "./chat/records";
-import { classOf, competitionPage, forClass, nstcRoute, PAGE_SIZE, whoText } from "./compete";
+import { ageFits, classOf, competitionPage, fitsOf, forClass, isHackathon, nstcRoute, PAGE_SIZE, whoText, type CompetitionStudent } from "./compete";
 
 const TODAY = "2026-12-23";
 let n = 0;
@@ -54,6 +54,66 @@ describe("the list", () => {
     const pages = [0, 1, 2, 3].map((page) => competitionPage(many, { tier: null, schoolClass: 11, page }, TODAY));
     expect(pages.map((p) => [p.items.length, p.more, p.total])).toEqual([[8, true, 19], [8, true, 19], [3, false, 19], [0, false, 19]]);
     expect(new Set(pages.flatMap((p) => p.items.map((c) => c.id))).size).toBe(19);
+  });
+});
+
+describe("what fits the student", () => {
+  const engineer: CompetitionStudent = { stage: "class_12", birthYear: 2008, group: "pre_engineering", fields: ["computer_science"] };
+  const groups = (all: CompetitionRecord[], student: CompetitionStudent | null, schoolClass: 11 | 12 | null = 12) =>
+    competitionPage(all, { tier: null, schoolClass, page: 0, student }, TODAY).items.map((c) => [c.name, c.group]);
+
+  it("knows a contest's subjects from its own words", () => {
+    const fits = (subject: string, over: Partial<CompetitionStudent> = {}) => fitsOf(subject, { ...engineer, ...over });
+    expect(fits("Mathematics, Computer Science")).toEqual(["pre_engineering", "computer_science"]);
+    expect(fits("Mathematics")).toEqual(["pre_engineering"]);
+    expect(fits("App development")).toEqual(["computer_science"]);
+    expect(fits("Physics")).toEqual(["pre_engineering"]);
+    expect(fits("Hackathon: Health")).toEqual(["computer_science"]);
+    expect(fits("Computer Science", { group: "pre_medical", fields: [] })).toEqual([]);
+    expect(fits("Genetics (essay)", { group: "pre_medical", fields: ["law"] })).toEqual(["pre_medical", "law"]);
+    expect(fits("Investing and finance", { group: "commerce", fields: ["economics"] })).toEqual(["commerce", "economics"]);
+    expect(fits("Photography")).toEqual([]);
+  });
+
+  it("puts what they want to study first, then their group, then the rest they can enter", () => {
+    const all = [
+      contest({ name: "essay", subject: "Essay writing", tier: "S" }),
+      contest({ name: "physics", subject: "Physics", tier: "S" }),
+      contest({ name: "coding", subject: "Computer Science", tier: "C" }),
+      contest({ name: "maths", subject: "Mathematics", tier: "C" }),
+      contest({ name: "closed maths", subject: "Mathematics", deadline: "2026-12-01" }),
+      contest({ name: "too old", subject: "Mathematics", classes: "Ages 13-17", maxAge: 17 }),
+    ];
+    expect(groups(all, { ...engineer, birthYear: 2006 })).toEqual([["coding", "you"], ["physics", "you"], ["maths", "you"], ["essay", "open"], ["closed maths", "closed"], ["too old", "other"]]);
+  });
+
+  it("leaves school contests out for a student who has finished, and keeps those that go by age or take everyone", () => {
+    const all = [contest({ name: "class", classes: "Class 9-12" }), contest({ name: "pupils", classes: "School students, ages 13-19", maxAge: 19 }), contest({ name: "ages", classes: "Ages 13 and over" }), contest({ name: "all", classes: "All" }), contest({ name: "both", classes: "Class 9-12 (university students also eligible)" })];
+    const got = Object.fromEntries(groups(all, { ...engineer, stage: "finished" }, null));
+    expect(got).toEqual({ class: "other", pupils: "other", ages: "open", all: "open", both: "open" });
+  });
+
+  it("forgets the profile when the student looks at another class", () => {
+    expect(groups([contest({ name: "maths", subject: "Mathematics" })], engineer, 11)).toEqual([["maths", "open"]]);
+    expect(groups([contest({ name: "maths", subject: "Mathematics" })], null)).toEqual([["maths", "open"]]);
+  });
+
+  it("reads age limits with only a birth year", () => {
+    expect(ageFits("Ages 13-18", 18, "2027-01-18", 2008)).toBe(true);
+    expect(ageFits("Ages 13-18", 18, "2027-01-18", 2007)).toBe(false);
+    expect(ageFits("Ages 13 and over", null, "2027-01-18", 1999)).toBe(true);
+    expect(ageFits("Ages 13-18", 18, "2027-01-18", null)).toBe(true);
+  });
+});
+
+describe("hackathons", () => {
+  it("knows one by its name or subject", () => {
+    expect([{ name: "Syntax Hacks 2026", subject: null }, { name: "SunnyHacks", subject: null }, { name: "checkpoint 01", subject: "Hackathon: games" }].every(isHackathon)).toBe(true);
+    expect(isHackathon({ name: "Euclid Mathematics Contest", subject: "Mathematics" })).toBe(false);
+  });
+
+  it("filters to them", () => {
+    expect(names([contest({ name: "Cosmo Hacks" }), contest({ name: "maths" })], { hackathons: true })).toEqual(["Cosmo Hacks"]);
   });
 });
 

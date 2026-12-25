@@ -5,7 +5,8 @@ import { laneContext, placeRecord, type LaneContext, type LaneResult, type Place
 import { matchScholarships, type MatchProfile, type MatchRecord, type ScoreParts } from "./matcher";
 import { fieldFit, parseTests, testStatus, type FieldKey, type StudentTests, type TestRequirement, type TestStatus } from "./requirements";
 import { isALevelBoard, resultClock, type ResultClock } from "./result-clock";
-import { byDate, yearOf } from "./dates";
+import { ageFits } from "./compete";
+import { byDate } from "./dates";
 import type { BoardResultRow, Confidence, IsoDate, MarksBasis, Stage, StudentGroup } from "./types";
 
 /** The `profiles` columns a plan is built from. */
@@ -150,13 +151,7 @@ const SCHOOL_CLASS: Partial<Record<Stage, number>> = { class_11: 11, class_12: 1
 export function canEnter(c: PlanCompetition, student: Pick<PlanProfile, "stage" | "birth_year">): boolean {
   const text = c.classes ?? "";
   const schoolClass = SCHOOL_CLASS[student.stage] ?? null;
-  if (student.birth_year !== null) {
-    // Only the birth year is known, so an age limit rules her out only when she can't meet it.
-    const oldest = yearOf(c.deadline) - student.birth_year;
-    const range = /\bages? (\d+)\s*(?:-|–|to)\s*(\d+)/i.exec(text);
-    const max = Math.min(c.max_age ?? Infinity, range ? Number(range[2]) : Infinity);
-    if (oldest - 1 > max || (range && oldest < Number(range[1]))) return false;
-  }
+  if (!ageFits(c.classes, c.max_age, c.deadline, student.birth_year)) return false;
   const classes = /\bclass(?:es)? (\d+)\s*(?:-|–|to)\s*(\d+)/i.exec(text);
   if (classes) return schoolClass !== null && schoolClass >= Number(classes[1]) && schoolClass <= Number(classes[2]);
   if (/\bages?\b/i.test(text) && !/^all classes\b/i.test(text)) return schoolClass !== null || student.birth_year !== null;
