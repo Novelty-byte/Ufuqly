@@ -131,7 +131,9 @@ const AT_UNIVERSITY = "at_university";
 export type Chip = { value: string; label: string; group?: string };
 export type QuestionView = { id: QuestionId; text: string; chips: Chip[]; multi: boolean; max?: number };
 export type BoardOption = { name: string; region: string };
-export type ViewContext = FlowContext & { boards: readonly BoardOption[]; today: IsoDate; messages: Messages };
+/** The questions about a test, which a student can answer with "yes" before giving the score. */
+export type TestQuestion = "english" | "sat";
+export type ViewContext = FlowContext & { boards: readonly BoardOption[]; today: IsoDate; messages: Messages; /** They said yes to this test, so its score is asked. */ taken?: TestQuestion };
 
 function months(today: IsoDate): string[] {
   const start = yearOf(today) * 12 + Number(today.slice(5, 7)) - 1;
@@ -202,13 +204,17 @@ export function questionView(q: QuestionId, facts: Facts, ctx: ViewContext): Que
       });
     case "budget":
       return view(t.questions.budget, BUDGET_BAND_IDS.map((b) => ({ value: b, label: t.budget[b] })));
-    case "english":
-      return view(t.questions.english, [
-        { value: "not_yet", label: t.chips.notYet },
-        ...[6, 6.5, 7, 7.5].map((s) => ({ value: `ielts:${s}`, label: t.chips.ielts(s) })),
-      ]);
+    case "english": {
+      const scores = [6, 6.5, 7, 7.5].map((s) => ({ value: `ielts:${s}`, label: t.chips.ielts(s) }));
+      if (ctx.taken === q) return view(t.questions.englishScore, [...scores, { value: "not_yet", label: t.chips.noScore }]);
+      return view(t.questions.english, [{ value: "not_yet", label: t.chips.notYet }, ...scores, { value: "yes", label: t.chips.otherScore }]);
+    }
     case "sat":
-      return view(t.questions.sat, [{ value: "not_yet", label: t.chips.notYet }]);
+      if (ctx.taken === q) return view(t.questions.satScore, [{ value: "not_yet", label: t.chips.noScore }]);
+      return view(t.questions.sat, [
+        { value: "yes", label: t.chips.yes },
+        { value: "not_yet", label: t.chips.notYet },
+      ]);
     case "summary":
       return view(t.questions.summary, [
         { value: "looks_right", label: t.chips.looksRight },
@@ -277,6 +283,8 @@ export type ChipResult = {
   label: string;
   complete?: boolean;
   fix?: FactId;
+  /** "Yes" to a test: nothing to store yet, its score is asked next. */
+  taken?: TestQuestion;
 };
 
 /** A tapped chip sets its fact directly, through the same checks as a typed answer (no Gemini call). */
@@ -324,8 +332,10 @@ export function applyChip(q: QuestionId, value: string | readonly string[], fact
       return isBudgetBand(one) ? ok({ budget: one }) : invalid;
     case "english":
       if (one === "not_yet") return ok({ english: null });
+      if (one === "yes" && ctx.taken !== q) return ok({}, { taken: q });
       return /^ielts:\d(\.5)?$/.test(one) ? fromRaw({ ielts: Number(one.slice(6)) }) : invalid;
     case "sat":
+      if (one === "yes" && ctx.taken !== q) return ok({}, { taken: q });
       return one === "not_yet" ? ok({ sat: null }) : invalid;
     case "summary": {
       if (one === "looks_right") return ok({}, { complete: true });

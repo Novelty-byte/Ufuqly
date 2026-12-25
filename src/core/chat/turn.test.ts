@@ -302,3 +302,62 @@ describe("beside a finished plan", () => {
     expect(r.question?.chips.length).toBeGreaterThan(5);
   });
 });
+
+describe("yes to a test", () => {
+  const facts: ChatState["facts"] = { birthYear: 2008, isPakistani: true, board: "Test Board", group: "pre_engineering", stage: "class_12", resultMonth: "2027-08", marks: { basis: "part1", pct: 80, grades: null, unknown: false }, countries: ["US"], fields: [], budget: "none" };
+  const atSat: ChatState = { ...newChatState(), turns: 9, facts: { ...facts, english: null } };
+  const never = deps("error");
+
+  it("a tap on Yes asks for the SAT score, and the score is stored", async () => {
+    const yes = await runTurn(atSat, { type: "chip", question: "sat", value: "yes" }, never, opts);
+    expect(yes.message).toBe("What was your SAT score, out of 1600?");
+    expect(yes.question?.chips.map((c) => c.label)).toEqual(["No score yet"]);
+    expect(yes.state.facts.sat).toBeUndefined();
+    const scored = await runTurn(yes.state, text("1450"), deps({ facts: { sat: 1450 } }), opts);
+    expect(scored.state.facts.sat).toBe(1450);
+    expect(scored.state.taken).toBeUndefined();
+    expect(scored.question?.id).toBe("summary");
+  });
+
+  it.each(["yes", "Yes!", "haan", "ji haan", "main ne diya hai", "I have"])("typing %s is the same as tapping Yes, without Gemini", async (said) => {
+    const r = await runTurn(atSat, text(said), never, opts);
+    expect(r.question?.text).toBe("What was your SAT score, out of 1600?");
+    expect(r.trace.call1).toBe("skipped");
+  });
+
+  it.each(["yes, 1450", "ji nahi", "nahi diya", "yes but no score yet", "haan lekin score nahi aaya", "yes?"])("%s says more than yes: Gemini reads it", async (said) => {
+    const r = await runTurn(atSat, text(said), deps({ facts: { no_sat: true } }), opts);
+    expect(r.trace.call1).toBe("ok");
+    expect(r.state.facts.sat).toBeNull();
+  });
+
+  it("no score yet ends the question, and an impossible score asks for the score again", async () => {
+    const yes = await runTurn(atSat, text("yes"), never, opts);
+    const none = await runTurn(yes.state, { type: "chip", question: "sat", value: "not_yet" }, never, opts);
+    expect(none.state.facts.sat).toBeNull();
+    expect(none.question?.id).toBe("summary");
+    expect(none.question?.chips.map((c) => c.label)).toContain("SAT: no SAT score yet");
+    const wrong = await runTurn(atSat, text("sat 2400"), deps({ facts: { sat: 2400 } }), opts);
+    expect(wrong.question?.text).toBe("SAT scores go from 400 to 1600. What was your SAT score, out of 1600?");
+  });
+
+  it("an unclear answer keeps asking for the score, and fixing it later starts from the first question", async () => {
+    const yes = await runTurn(atSat, text("yes"), never, opts);
+    const lost = await runTurn(yes.state, text("hmm"), deps({ kind: "unclear" }), opts);
+    expect(lost.question?.text).toBe("What was your SAT score, out of 1600?");
+    const shown = await runTurn(lost.state, { type: "show" }, never, opts);
+    expect(shown.question?.text).toBe("What was your SAT score, out of 1600?");
+    const none = await runTurn(lost.state, { type: "chip", question: "sat", value: "not_yet" }, never, opts);
+    const fix = await runTurn(none.state, { type: "chip", question: "summary", value: "fix:sat" }, never, opts);
+    expect(fix.question?.chips.map((c) => c.label)).toEqual(["Yes", "Not yet"]);
+  });
+
+  it("the English test works the same way", async () => {
+    const atEnglish = { ...atSat, facts };
+    for (const input of [text("yes"), { type: "chip" as const, question: "english" as const, value: "yes" }]) {
+      const r = await runTurn(atEnglish, input, never, opts);
+      expect(r.question?.text).toBe("Which test was it, and what was your score?");
+      expect(r.question?.chips.at(-1)?.label).toBe("No score yet");
+    }
+  });
+});

@@ -112,7 +112,7 @@ describe("storing facts", () => {
     expect(describeFact("marks", facts, messages)).toBe("grades A* A B (about 83.33%)");
     expect(describeFact("countries", facts, messages)).toBe("United Kingdom and Türkiye");
     expect(describeFact("budget", facts, messages)).toBe("Nothing, I need full funding");
-    expect(describeFact("english", facts, messages)).toBe("no English test yet");
+    expect(describeFact("english", facts, messages)).toBe("no English test score yet");
     expect(describeFact("sat", facts, messages)).toBeNull();
     expect(describeFact("marks", { marks: { basis: "part1", pct: 88, grades: null, unknown: false } }, messages)).toBe("88% in Part I");
   });

@@ -151,7 +151,7 @@ facts: a list of {name, value} pairs, one value each, only for what the student 
 - country: one ISO code per pair (UK is GB, Turkey is TR, USA is US, Europe is EU). any_country "true" if anywhere is fine.
 - field: one per pair, from ${FIELD_KEYS.join(", ")}. any_field "true" if they aren't sure.
 - budget_band: what the family can pay each year: none (nothing, needs full funding), 1_to_5_lakh, 5_to_15_lakh or 15_lakh_plus (PKR).
-- ielts, toefl, pte, duolingo, sat: a score the student says they got, as written. no_english_test or no_sat "true" when they say they haven't taken it. A number is only a test score if the student names the test.
+- ielts, toefl, pte, duolingo, sat: a score the student says they got, as written. no_english_test or no_sat "true" when they say they haven't taken it, or took it and have no score yet. A number is only a test score if the student names the test.
 
 asks_about: none unless kind is question; then result_date (when the result comes out), scholarships_or_competitions, ufuqly (what this app is, whether it is free or safe), other.
 confidence: low when you aren't sure what the student means.

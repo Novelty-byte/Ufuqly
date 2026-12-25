@@ -78,6 +78,7 @@ const stateSchema = z.object({
   sideRun: z.number().int().min(0).max(1_000),
   focus: enumOf(FACT_IDS).nullable(),
   planned: z.boolean().optional(),
+  taken: z.enum(["english", "sat"]).optional(),
   history: z
     .array(z.object({ role: z.enum(["student", "ufuqly"]), text: z.string().max(TURN_TEXT_MAX * 4) }))
     .max(HISTORY_TURNS * 4),

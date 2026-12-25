@@ -7,7 +7,7 @@ import { allowedLevels } from "../matcher";
 import { resultClock, type ResultClock } from "../result-clock";
 import type { BoardResultRow, IsoDate } from "../types";
 import { applyFacts, checkFacts, describeFact, FACT_IDS, OTHER_BOARD, type FactCheck, type FactId, type Facts, type RawFacts } from "./facts";
-import { applyChip, nextQuestion, questionView, QUESTION_FOR, reAskView, reasonText, type BoardOption, type FlowContext, type QuestionId, type QuestionView, type ViewContext } from "./flow";
+import { applyChip, nextQuestion, questionView, QUESTION_FOR, reAskView, reasonText, type BoardOption, type FlowContext, type QuestionId, type QuestionView, type TestQuestion, type ViewContext } from "./flow";
 import { MESSAGE_MAX } from "./limits";
 import { keepRecordIds, lookupQuery, type ChatRecord } from "./records";
 import { checkReply, type ReplyFailure } from "./reply-check";
@@ -28,6 +28,10 @@ export const SIDE_RUN_LIMIT = 2;
 const CONFIRMS =
   /^(yes|yeah|yep|ok|okay|correct|right|all good|(yes,? )?((it|that|this|all) )?looks (right|good|fine|correct)|(ji|jee)( ha+n)?|ha+n( ji)?|bilkul|((ji|jee|ha+n|sab),? )?(th?ee?k|sahi)( (hai|he|h|hy))?)[\s.!]*$/i;
 
+/** "Yes", "haan ji", "main ne diya hai" to "Have you taken the SAT?". With a number, a "no" or a "but" in it, call 1 reads it. */
+const SAYS_TAKEN = /^(yes|yeah|yep|yup|ji|jee|ha+n|i (have|did|took|gave)|i've|taken|done)\b|\b(diya|de chuk[aie])\b/i;
+const SAYS_MORE = /\d|\?|n't|\b(no|not|never|nah?in?|nai|nhi|but|lekin|magar)\b/i;
+
 export type ChatState = {
   v: 1;
   facts: Facts;
@@ -37,6 +41,8 @@ export type ChatState = {
   history: Turn[];
   /** The student's plan is built from exactly these facts. A changed fact brings the summary card back. */
   planned?: boolean;
+  /** They said yes to this test, and its score is still open. */
+  taken?: TestQuestion;
 };
 export const newChatState = (): ChatState => ({ v: 1, facts: {}, turns: 0, sideRun: 0, focus: null, history: [] });
 
@@ -185,10 +191,10 @@ export async function runTurn(previous: ChatState | null, input: TurnInput, deps
   const boardNames = boards.map((b) => b.name);
 
   const clockFor = (facts: Facts) => clockForFacts(facts, deps.getHistory, today);
-  const viewCtx = (turns: number, clock: ResultClock | null): ViewContext => ({ turns, clockKind: clock?.kind ?? null, boards, today, messages });
+  const viewCtx = (turns: number, clock: ResultClock | null, taken?: TestQuestion): ViewContext => ({ turns, clockKind: clock?.kind ?? null, boards, today, messages, taken });
 
   const prevClock = await clockFor(state.facts);
-  const prevCtx = viewCtx(state.turns, prevClock);
+  const prevCtx = viewCtx(state.turns, prevClock, state.taken);
   const ask = (facts: Facts, ctx: FlowContext, focus: FactId | null, planned: boolean | undefined): QuestionId => {
     const next = nextQuestion(facts, ctx, focus);
     return next === "summary" && planned ? "plan" : next;
@@ -199,19 +205,22 @@ export async function runTurn(previous: ChatState | null, input: TurnInput, deps
   const trace: TurnResponse["trace"] = { kind: "chip", call1: "skipped", call2: "skipped", ms: { call1: 0, call2: 0 }, failures: [], accepted: [], refused: [], steerBack: false };
 
   /** Stores checked facts and works out the next question (a refused value is asked again first). */
-  async function settle(check: FactCheck, focus: FactId | null) {
+  async function settle(check: FactCheck & { taken?: TestQuestion }, focus: FactId | null) {
     const applied = applyFacts(state.facts, check.accepted);
     const accepted = Object.keys(check.accepted) as FactId[];
     const nextFocus = focus && accepted.includes(focus) ? null : focus;
     const clock = await clockFor(applied.facts);
-    const ctx = viewCtx(turns, clock);
+    // an impossible score is still a yes
+    const scored = check.refused.find((r) => r.reason === "score_range")?.fact as TestQuestion | undefined;
+    const taken = check.taken ?? scored ?? (state.taken && accepted.includes(state.taken) ? undefined : state.taken);
+    const ctx = viewCtx(turns, clock, taken);
     const planned = state.planned && JSON.stringify(applied.facts) === JSON.stringify(state.facts);
     const view = check.refused.length
       ? reAskView(check.refused[0], applied.facts, ctx)
       : questionView(ask(applied.facts, ctx, nextFocus, planned), applied.facts, ctx);
     trace.accepted = accepted;
     trace.refused = check.refused.map((r) => r.reason);
-    return { ...applied, accepted, focus: nextFocus, clock, view, planned };
+    return { ...applied, accepted, focus: nextFocus, clock, view, planned, taken };
   }
 
   if (input.type === "show") {
@@ -240,18 +249,21 @@ export async function runTurn(previous: ChatState | null, input: TurnInput, deps
     }
     if (chip.fix) {
       const ctx = viewCtx(turns, prevClock);
-      return done(t.templates.fix, questionView(QUESTION_FOR[chip.fix], state.facts, ctx), { focus: chip.fix });
+      return done(t.templates.fix, questionView(QUESTION_FOR[chip.fix], state.facts, ctx), { focus: chip.fix, taken: undefined });
     }
     if (input.question === "plan") return done("", questionView("summary", state.facts, viewCtx(turns, prevClock)), { planned: false });
     const s = await settle(chip, state.focus);
     const reply = s.changed.length ? t.templates.correction(t.list(s.changed.map((id) => describeFact(id, s.facts, messages) ?? ""))) : "";
-    return done(reply, s.view, { facts: s.facts, focus: s.focus, planned: s.planned });
+    return done(reply, s.view, { facts: s.facts, focus: s.focus, planned: s.planned, taken: s.taken });
   }
 
   // ---------- A typed message ----------
   const text = input.text.trim().slice(0, MESSAGE_MAX);
   if (pending === "summary" && CONFIRMS.test(text)) {
     return runTurn(previous, { type: "chip", question: "summary", value: "looks_right" }, deps, opts);
+  }
+  if ((pending === "sat" || pending === "english") && state.taken !== pending && SAYS_TAKEN.test(text) && !SAYS_MORE.test(text)) {
+    return runTurn(previous, { type: "chip", question: pending, value: "yes" }, deps, opts);
   }
   const recent = state.history.slice(-4);
   const asked: Call1Input = { message: text, questionId: pending, question: pendingView.text, recent, boards: boardNames, today };
@@ -372,6 +384,7 @@ export async function runTurn(previous: ChatState | null, input: TurnInput, deps
       focus: s.focus,
       history: addTurns(state.history, text, message),
       planned: s.planned,
+      taken: s.taken,
     },
     reply,
     question: s.view,
