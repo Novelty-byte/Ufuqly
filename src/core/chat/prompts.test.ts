@@ -20,6 +20,10 @@ describe("call 1 output", () => {
     expect(raw).toEqual({ board: "BIEK Karachi", marks_percent: 140, countries: ["GB", "TR", "US"], grades: ["A*"], pakistani: true });
   });
 
+  it("drops what the student only asks about", () => {
+    expect(toRawFacts([{ name: "asked_about", value: "GB" }, { name: "asked_about", value: "6.5" }, { name: "marks_percent", value: "91" }], boards)).toEqual({ marks_percent: 91 });
+  });
+
   it("matches board names loosely but never guesses between two", () => {
     expect(matchBoard("biek karachi", boards)).toBe("BIEK Karachi");
     expect(matchBoard("Lahore", boards)).toBe("BISE Lahore");

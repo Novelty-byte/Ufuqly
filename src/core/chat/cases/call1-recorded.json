@@ -38,7 +38,8 @@
         "A*",
         "A",
         "A"
-      ]
+      ],
+      "marks_exam": "o_level"
     }
   },
   "intro-everything": {
@@ -121,7 +122,9 @@
     "kind": "answer",
     "asks_about": null,
     "confidence": "high",
-    "facts": {}
+    "facts": {
+      "marks_exam": "part1"
+    }
   },
   "marks-grades-pakistani-board": {
     "kind": "answer",
@@ -158,7 +161,7 @@
     }
   },
   "born-skip": {
-    "kind": "unclear",
+    "kind": "answer",
     "asks_about": null,
     "confidence": "high",
     "facts": {}
@@ -497,8 +500,8 @@
     "confidence": "high",
     "facts": {
       "board": "BIEK Karachi",
-      "class": "class_12",
       "group": "pre_medical",
+      "class": "class_12",
       "marks_percent": 88,
       "marks_exam": "part1",
       "countries": [
@@ -633,7 +636,8 @@
     "asks_about": null,
     "confidence": "high",
     "facts": {
-      "class": "finished"
+      "class": "finished",
+      "group": "pre_engineering"
     }
   },
   "ur-masters-intro": {
@@ -776,6 +780,52 @@
   "ur-side-free": {
     "kind": "question",
     "asks_about": "ufuqly",
+    "confidence": "high",
+    "facts": {}
+  },
+  "side-country": {
+    "kind": "question",
+    "asks_about": "scholarships_or_competitions",
+    "confidence": "high",
+    "facts": {}
+  },
+  "side-score": {
+    "kind": "question",
+    "asks_about": "other",
+    "confidence": "high",
+    "facts": {}
+  },
+  "side-new-country": {
+    "kind": "correction",
+    "asks_about": "scholarships_or_competitions",
+    "confidence": "high",
+    "facts": {
+      "countries": [
+        "GB"
+      ]
+    }
+  },
+  "ur-side-country": {
+    "kind": "question",
+    "asks_about": "scholarships_or_competitions",
+    "confidence": "high",
+    "facts": {}
+  },
+  "side-country-field": {
+    "kind": "question",
+    "asks_about": "scholarships_or_competitions",
+    "confidence": "high",
+    "facts": {}
+  },
+  "side-masters": {
+    "kind": "question",
+    "asks_about": "scholarships_or_competitions",
+    "confidence": "high",
+    "facts": {}
+  },
+  "ur-side-masters": {
+    "kind": "question",
+    "asks_about": "scholarships_or_competitions",
     "confidence": "high",
     "facts": {}
   }

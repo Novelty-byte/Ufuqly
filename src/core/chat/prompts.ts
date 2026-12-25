@@ -38,6 +38,8 @@ export const CALL1_FACT_NAMES = [
   "sat",
   "no_english_test",
   "no_sat",
+  // What a question is about ("which ones in the UK?"). Code drops it: it says nothing about the student.
+  "asked_about",
 ] as const;
 
 // Every property is required and the facts are name/value pairs: Gemini refuses schemas with long runs
@@ -72,6 +74,8 @@ export function toRawFacts(pairs: Call1Output["facts"], boards: readonly string[
   };
   for (const { name, value } of pairs) {
     switch (name) {
+      case "asked_about":
+        break;
       case "board": {
         const board = matchBoard(value, boards);
         if (board) raw.board = board;
@@ -137,6 +141,7 @@ kind:
 - unclear: you can't tell what it means, or the student says they don't know.
 
 facts: a list of {name, value} pairs, one value each, only for what the student states about themselves. Never guess, never fill in a default, leave out anything not stated. Write every value as text.
+- asked_about: a country, field, level, test score or mark the student only asks about, not one they say is theirs or say they want. "Which ones in the UK?" is asked_about "GB", never country. "Anything for medicine in Germany?", "Can I study in Turkey for free?", "Germany mein free hai kya?", "Do I need SAT 1400?" and "Any Master's scholarships?" give only asked_about too. But "I got 91%, can I apply?" gives marks_percent, and "I want to go to Germany, is it free?" gives country.
 - board: a name exactly as written in the boards list. "Federal board" is FBISE, "Karachi board" is BIEK Karachi, "Lahore board" is BISE Lahore; Cambridge, O/A-levels or CAIE is "CAIE (Cambridge)". A board not in the list is "Other".
 - class: class_11 (1st year, first year, Part I, 11th, AS year), class_12 (2nd year, Part II, 12th, A2 year), finished (Class 12 or A-levels done, university not started) or bachelors (studying for or done with a bachelor's degree: BS, BSc, BA, BBA, BE, MBBS, "at university", or wants a Master's).
 - group: pre_medical (FSc pre-medical, biology), pre_engineering (FSc pre-engineering), ics (computer science), commerce (I.Com), humanities (FA, arts) or general_science.
@@ -150,8 +155,8 @@ facts: a list of {name, value} pairs, one value each, only for what the student 
 - result_month: YYYY-MM, only if they say when they expect their result, or when their bachelor's degree finishes. Use today's date for "next July".
 - country: one ISO code per pair (UK is GB, Turkey is TR, USA is US, Europe is EU). any_country "true" if anywhere is fine.
 - field: one per pair, from ${FIELD_KEYS.join(", ")}. any_field "true" if they aren't sure.
-- budget_band: what the family can pay each year: none (nothing, needs full funding), 1_to_5_lakh, 5_to_15_lakh or 15_lakh_plus (PKR).
-- ielts, toefl, pte, duolingo, sat: a score the student says they got, as written. no_english_test or no_sat "true" when they say they haven't taken it, or took it and have no score yet. A number is only a test score if the student names the test.
+- budget_band: what the family can pay each year: none (nothing, needs full funding), 1_to_5_lakh, 5_to_15_lakh or 15_lakh_plus (PKR). Asking what is free or fully funded says nothing about their budget.
+- ielts, toefl, pte, duolingo, sat: a score the student says they got, as written. no_english_test or no_sat "true" when they say they haven't taken it, or took it and have no score yet. A number is only a test score if the student names the test. "Is IELTS 6.5 enough for Oxford?" doesn't say they got 6.5: that is asked_about "IELTS 6.5", not ielts.
 
 asks_about: none unless kind is question; then result_date (when the result comes out), scholarships_or_competitions, ufuqly (what this app is, whether it is free or safe), other.
 confidence: low when you aren't sure what the student means.
