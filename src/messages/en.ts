@@ -47,6 +47,20 @@ export const messages = {
       chart: "First Class 12 result of 2026, by board",
       boards: boardDates,
     },
+    // Real dates of 2026 (src/core/last-round.ts). Pre-Medical, because Karachi's and Hyderabad's dates are that group's.
+    boards: {
+      title: "Same marks. Same class. Different boards.",
+      lead: "Five Saudi university scholarships closed on 6 October 2026. Each one needed the final result, and IBCC papers take about 3 to 6 weeks after it. Pick two boards to compare.",
+      pick: ["First board", "Second board"],
+      result: "Result came out",
+      papers: "IBCC papers ready",
+      range: (from: string, to: string) => `${from} to ${to}`,
+      verdicts: { ready: "Ready in time", tight: "Cutting it close", late: "Too late" },
+      closed: "6 October: all five closed",
+      note: "Result dates are for Pre-Medical students. In Karachi the other groups got theirs later. The weeks for the papers are an estimate.",
+      list: "See the five scholarships",
+      women: "Women only",
+    },
     pitch: {
       others: "Other apps tell you which scholarships exist",
       title: "Ufuqly tells you which ones you can still make",
@@ -170,6 +184,11 @@ export const messages = {
       lastDeadline: (date: string) => `Last deadline: ${date}`,
       thisDeadline: (date: string) => `This year's deadline: ${date}`,
       nextUnknown: "Next date not announced yet",
+      lastRound: {
+        ready: (date: string) => `Your board's last result came out on ${date}. Your papers would have been ready in time.`,
+        tight: (date: string) => `Your board's last result came out on ${date}. Your papers might not have been ready in time.`,
+        late: (date: string) => `Your board's last result came out on ${date}. Your papers would have been too late.`,
+      },
       varies: "Each university sets its own deadline. Check the one you apply to.",
       result: (date: string) => `Your result is expected around ${date}.`,
       tight: "Tight: your IBCC-attested papers may not be ready by this date",

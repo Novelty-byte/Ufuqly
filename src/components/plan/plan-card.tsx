@@ -4,6 +4,7 @@ import { formatDate } from "@/core/chat/format";
 import { ruleText } from "@/core/chat/reply";
 import { closesSoon, daysBetween } from "@/core/dates";
 import type { LaneResult } from "@/core/lanes";
+import { closedRound } from "@/core/last-round";
 import type { PlanCompetition, PlanRecord, Readiness, SavedItem } from "@/core/plan";
 import { COVERAGE_ITEMS, type CoverageValue, type IsoDate } from "@/core/types";
 import { useMessages } from "@/messages/client/context";
@@ -40,16 +41,18 @@ export function OfficialLink({ href, label, note, children }: { href: string; /*
   );
 }
 
-function DeadlineLine({ record, lane, today }: { record: PlanRecord; lane: LaneResult; today: IsoDate }) {
+function DeadlineLine({ record, lane, today, lastResult }: { record: PlanRecord; lane: LaneResult; today: IsoDate; lastResult?: IsoDate }) {
   const messages = useMessages();
   const t = messages.plan.card;
   if (!record.deadline) return null;
   const date = formatDate(record.deadline);
   if (lane.placement === "next_cycle") {
+    const last = closedRound(record, lastResult, today);
     return (
       <p className="text-small text-muted-foreground">
         {record.deadline < today ? t.lastDeadline(date) : t.thisDeadline(date)}
         <span className="block">{t.nextUnknown}</span>
+        {last && lastResult && <span className="mt-1.5 block text-foreground">{t.lastRound[last](formatDate(lastResult))}</span>}
       </p>
     );
   }
@@ -70,6 +73,7 @@ export function PlanCard({
   movedFrom,
   degree = false,
   own = true,
+  lastResult,
 }: {
   item: PlanItem;
   lane: LaneResult;
@@ -83,6 +87,8 @@ export function PlanCard({
   degree?: boolean;
   /** Our own pages about a scholarship open only from the student's own plan, so the example plan has just the official links. */
   own?: boolean;
+  /** The board's newest real result date, for students whose papers go through IBCC. */
+  lastResult?: IsoDate;
 }) {
   const messages = useMessages();
   const t = messages.plan.card;
@@ -96,7 +102,7 @@ export function PlanCard({
   return (
     <article className="card-line group/card rounded-card border bg-card p-4 text-small transition-[border-color,box-shadow] duration-(--motion-base) focus-within:border-link hover:border-link/60 hover:shadow-[0_10px_24px_-16px_rgb(14_21_48/45%)]">
       {movedFrom && <p className="mb-2 w-fit rounded-full bg-primary px-2.5 py-0.5 text-label text-primary-foreground">{messages.plan.clock.whatIf.moved(movedFrom)}</p>}
-      <DeadlineLine record={record} lane={lane} today={today} />
+      <DeadlineLine record={record} lane={lane} today={today} lastResult={lastResult} />
       <h3 className="mt-1.5 font-sans text-body leading-snug font-medium text-balance">
         {/* the link covers the whole card; the links below sit above it */}
         {own ? (

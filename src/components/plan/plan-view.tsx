@@ -57,7 +57,7 @@ export function PlanView({ today, clock, ctx, items, wait, own }: { today: IsoDa
 
   const card = ({ item, lane }: Placed<PlanItem>, competitions?: PlanCompetition[]) => (
     <li key={item.record.id} className="rise">
-      <PlanCard item={item} lane={lane} today={today} resultDate={late ? lateCtx.resultDate : ctx.resultDate} wait={competitions} movedFrom={movedFrom.get(item.record.id)} degree={degree !== null} own={own !== null} />
+      <PlanCard item={item} lane={lane} today={today} resultDate={late ? lateCtx.resultDate : ctx.resultDate} wait={competitions} movedFrom={movedFrom.get(item.record.id)} degree={degree !== null} own={own !== null} lastResult={clock.papersReadyTo ? clock.target?.lastResult : undefined} />
     </li>
   );
 

@@ -36,6 +36,8 @@ export type Estimate = {
   method: EstimateMethod;
   /** What the estimate was built from, for the card's "how we worked this out" line. */
   basis: { examEnd?: IsoDate; gapDays?: number; gapYear?: number; otherGapDays?: number; movedFromYear?: number };
+  /** The newest real result date before that year. Plans saved before 25 December 2026 don't have it. */
+  lastResult?: IsoDate;
 };
 
 export type ResultClockKind =
@@ -106,11 +108,6 @@ export function estimateResult(
   const rows = history.filter((r) => r.board === board && r.exam === exam);
   const y = yearData(rows, year, group);
 
-  // Row 1: the board has announced this year's official date.
-  if (y.announced && y.resultDate) {
-    return { exam, year, resultDate: y.resultDate, confidence: "high", method: "announced", basis: {} };
-  }
-
   // The latest known result date, moved to this year.
   const latest = [...new Set(rows.map((r) => r.year))]
     .filter((yr) => yr < year)
@@ -118,6 +115,12 @@ export function estimateResult(
     .map((yr) => ({ yr, date: yearData(rows, yr, group).resultDate }))
     .find((d) => d.date !== null);
   const sameDate = latest?.date ? moveToYear(latest.date, year) : null;
+  const lastResult = latest?.date ? { lastResult: latest.date } : {};
+
+  // Row 1: the board has announced this year's official date.
+  if (y.announced && y.resultDate) {
+    return { exam, year, resultDate: y.resultDate, confidence: "high", method: "announced", basis: {}, ...lastResult };
+  }
 
   // Rows 2 and 3: halfway between this year's exam end + last year's gap and the latest date. Boards move their
   // result by less than they move their exams: on 2024 to 2026 this misses by less than either date alone.
@@ -135,13 +138,14 @@ export function estimateResult(
         confidence: agree ? "medium" : "low",
         method: "exams_and_last_date",
         basis: { examEnd: y.examEnd, gapDays: used, gapYear: last !== null ? year - 1 : year - 2, ...(before !== null && last !== null ? { otherGapDays: before } : {}) },
+        ...lastResult,
       };
     }
   }
 
   // Row 4: no exam end (or no past gap to add to it): the latest date alone.
   if (latest && sameDate) {
-    return { exam, year, resultDate: sameDate, confidence: "low", method: "latest_date_moved", basis: { movedFromYear: latest.yr } };
+    return { exam, year, resultDate: sameDate, confidence: "low", method: "latest_date_moved", basis: { movedFromYear: latest.yr }, ...lastResult };
   }
 
   // Row 5: no past data for this board.

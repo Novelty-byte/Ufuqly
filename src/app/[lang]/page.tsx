@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { ChatLauncher } from "@/components/chat/chat-launcher";
+import { Boards } from "@/components/landing/boards";
 import { Close } from "@/components/landing/close";
 import { Dates } from "@/components/landing/dates";
 import { Hero } from "@/components/landing/hero";
@@ -31,6 +32,7 @@ export default function Home() {
       <main id="landing">
         <Hero />
         <Dates />
+        <Boards />
         <Pitch />
         <Suspense>
           <Services />

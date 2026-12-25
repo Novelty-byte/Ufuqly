@@ -10,6 +10,7 @@
 
 /* below the first screen nothing is laid out until it's near, or until LandingMotion gets to it */
 .dates,
+.boards,
 .pitch,
 .services,
 .close {
@@ -547,6 +548,178 @@ html[data-intro] .wordmark-bottom {
     left: 1rem;
     writing-mode: horizontal-tb;
     font-size: 1.125rem;
+  }
+}
+
+/* ---------- Boards: the same marks, two result dates ---------- */
+.boards {
+  --ready: #a9d7e8;
+  --tight: #e9c46a;
+  --late: #e8998d;
+  padding-block: calc(var(--site-header) + 2.5rem) 7rem;
+  background: #0a1a2f;
+  color: var(--foreground);
+}
+.boards-lead {
+  max-width: 42rem;
+  margin-top: 0.875rem;
+}
+.boards-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+  margin-top: 2rem;
+}
+.boards-one {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.boards [data-verdict="ready"] {
+  --verdict: var(--ready);
+}
+.boards [data-verdict="tight"] {
+  --verdict: var(--tight);
+}
+.boards [data-verdict="late"] {
+  --verdict: var(--late);
+}
+.boards-one select {
+  min-height: 2.75rem;
+  width: 100%;
+  max-width: 18rem;
+  margin-top: 0.375rem;
+  padding-inline: 0.75rem;
+  border: 1px solid rgb(169 215 232 / 45%);
+  border-radius: 0.75rem;
+  background: #14273f;
+  color: var(--foreground);
+  font-weight: 500;
+  color-scheme: dark;
+  cursor: pointer;
+}
+.boards-verdict {
+  margin-top: 1.25rem;
+  color: var(--verdict);
+}
+.boards-one dt {
+  margin-top: 0.625rem;
+}
+/* the same marks as on the timeline below */
+.boards-one dt::before {
+  content: "";
+  display: inline-block;
+  width: 0.625rem;
+  height: 0.625rem;
+  margin-right: 0.5rem;
+  border-radius: 50%;
+  background: var(--foreground);
+}
+.boards-one dt:last-of-type::before {
+  width: 1rem;
+  border-radius: 0.1875rem;
+  background: var(--verdict);
+}
+.boards-chart {
+  position: relative;
+  margin-top: 2.5rem;
+  padding-top: 2.25rem;
+}
+/* the day they closed, through both boards */
+.boards-closed {
+  position: absolute;
+  inset: 0 auto 1.75rem var(--closed);
+  width: 2px;
+  background: var(--foreground);
+}
+.boards-closed > span {
+  position: absolute;
+  top: 0;
+  right: 0.625rem;
+  font-size: var(--text-small);
+  font-weight: 500;
+  white-space: nowrap;
+}
+.boards-row {
+  position: relative;
+  height: 4.75rem;
+}
+.boards-name {
+  position: absolute;
+  top: 0.375rem;
+  left: 0;
+  font-size: var(--text-small);
+  font-weight: 500;
+}
+.boards-row > :not(.boards-name) {
+  position: absolute;
+  top: 2.5rem;
+  transition:
+    left var(--motion-slow, 0.5s) cubic-bezier(0.22, 1, 0.36, 1),
+    width var(--motion-slow, 0.5s) cubic-bezier(0.22, 1, 0.36, 1),
+    background-color var(--motion-base);
+}
+.boards-wait {
+  left: 0;
+  width: 100%;
+  height: 1px;
+  margin-top: 0.4375rem;
+  background: rgb(140 190 214 / 30%);
+}
+.boards-result {
+  left: calc(var(--at) - 0.5rem);
+  width: 1rem;
+  height: 1rem;
+  border-radius: 50%;
+  background: var(--foreground);
+}
+.boards-papers {
+  left: var(--from);
+  width: var(--wide);
+  height: 1rem;
+  border-radius: 0.25rem;
+  background: var(--verdict);
+}
+.boards-months {
+  position: relative;
+  height: 1.75rem;
+  border-top: 1px solid rgb(140 190 214 / 30%);
+  font-family: var(--font-mono);
+  font-size: var(--text-label);
+  color: var(--muted-foreground);
+}
+.boards-months > span {
+  position: absolute;
+  top: 0.5rem;
+}
+.boards-note {
+  max-width: 42rem;
+  margin-top: 1.5rem;
+}
+.boards-list {
+  margin-top: 0.5rem;
+}
+.boards-list > summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  cursor: pointer;
+  font-weight: 500;
+  text-decoration: underline;
+  text-decoration-color: rgb(169 215 232 / 55%);
+  text-underline-offset: 0.25em;
+}
+@media (prefers-reduced-motion: reduce) {
+  .boards-row > :not(.boards-name) {
+    transition: none;
+  }
+}
+@media (width >= 48rem) {
+  .boards-pair {
+    gap: 2rem;
+  }
+  .boards-one > div {
+    max-width: 24rem;
   }
 }
 

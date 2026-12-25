@@ -12,6 +12,7 @@ Made for Cosmo Hacks 2026.
 
 | Page | What a student gets |
 |---|---|
+| `/` | The idea in one picture: pick two boards and see which one's 2026 result came in time for five Saudi scholarships that closed on 6 October |
 | `/start` | A chat that asks for board, group, class, marks, budget and countries |
 | `/plan` | The expected result date with how sure we are, and three lanes: apply now, after your result, next cycle. A calendar file with only what the student chooses, WhatsApp sharing, email reminders that follow the same choices, and a "what if my result is late?" switch |
 | `/example` | A finished plan for a made-up student, with the real scholarships and dates: no sign-in, and nothing is saved |

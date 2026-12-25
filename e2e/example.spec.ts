@@ -15,6 +15,9 @@ test("the example plan opens from the landing page as a real plan, and nothing i
   await expect(main.getByText(en.example.text)).toBeVisible();
   expect(await main.locator("[data-lane=now]").getByRole("article").count()).toBeGreaterThan(0);
 
+  // a closed round that needed the final result says what this board's real 2026 date would have meant
+  await expect(main.locator("[data-lane=next]").getByText(en.plan.card.lastRound.tight("9 September 2026")).first()).toBeAttached();
+
   // only official links on the cards: our own pages about a scholarship need the student's own plan
   const cards = main.getByRole("article");
   for (const href of await cards.getByRole("link").evaluateAll((all) => all.map((a) => a.getAttribute("href")))) expect(href).toMatch(/^https?:\/\//);

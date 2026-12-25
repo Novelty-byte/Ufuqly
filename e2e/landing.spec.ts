@@ -147,6 +147,32 @@ test("each board's name stays inside its own bar when the screen changes width a
   }
 });
 
+test("two boards: every pair gives both answers, and nothing runs off the screen", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  const section = page.locator("#boards");
+  await section.scrollIntoViewIfNeeded();
+  const [first, second] = [section.getByLabel(t.boards.pick[0]), section.getByLabel(t.boards.pick[1])];
+  const answers = section.locator(".boards-verdict");
+  const { ready, tight, late } = t.boards.verdicts;
+  await expect(answers).toHaveText([ready, late]); // Karachi and Punjab
+  const expected: Record<string, string> = { Quetta: ready, Karachi: ready, Hyderabad: ready, Federal: tight, Peshawar: late, Punjab: late };
+  const names = Object.keys(expected);
+  expect(await first.locator("option").allInnerTexts()).toEqual(names);
+  for (const one of names) {
+    for (const other of names.filter((name) => name !== one)) {
+      // the board on the other side can't be picked twice, so step aside first
+      if ((await second.inputValue()) === one) await second.selectOption(names.find((n) => n !== one && n !== other) as string);
+      if ((await first.inputValue()) !== one) await first.selectOption(one);
+      if ((await second.inputValue()) !== other) await second.selectOption(other);
+      await expect(answers, `${one} and ${other}`).toHaveText([expected[one], expected[other]]);
+    }
+  }
+  const outside = await section.locator("*").evaluateAll((all) => all.filter((el) => { const b = el.getBoundingClientRect(); return b.width > 0 && (b.left < -1 || b.right > innerWidth + 1); }).map((el) => el.className));
+  expect(outside).toEqual([]);
+  for (const select of [first, second]) expect((await select.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+});
+
 test("the book stands in the middle, clear of the buttons and the chat's launcher, on every screen", async ({ page, context, isMobile, baseURL }) => {
   const sizes = isMobile ? [[360, 640], [390, 844], [412, 915]] : [[1280, 600], [1366, 650], [1440, 900], [1920, 1080]];
   for (const value of ["en", "ur"]) {
