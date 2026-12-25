@@ -335,17 +335,30 @@ the visitor is going.
 | Arboresens, SAFDS | The new page slides over while the old one steps back | the page changes out of sight |
 
 **Ours:** "ufuq" is the horizon, and the logo is cut by one. Two halves of a sky close over the page and meet along a
-curve from the bottom left corner to the top right. A plane in Ufuqly's colours flies along it, comes in, levels out and
-banks away. Its trail is the horizon: the six letters unfold from it as the plane goes by. Then the sky opens along the
+curve that rises from the left to the right. A plane in Ufuqly's colours flies along it, comes in, levels out and banks
+away. Its trail is the horizon: the six letters unfold from it as the plane goes by. Then the sky opens along the
 trail, the upper halves of the letters going up and the lower ones down, and the new page is there.
 
-- **Time:** about 3.1 s, and the new page shows from 2.2 s. The times are at the top of `sky.tsx`. At first it was 1.8 s in
+- **Time:** about 3.3 s, and the new page shows from 2.4 s. The times are at the top of `sky.tsx`. At first it was 1.8 s in
   all, which felt rushed. A page that isn't there yet stays behind the sky, for 8 s at the most.
-- **The pictures** are 3D models rendered in Blender: an airliner of an A320's size in 49 positions, a deck of clouds,
-  single clouds, and the logo as solid letters. Matte, no glow. About 400 KB together, fetched after the page has loaded.
+- **The pictures** are 3D models rendered in Blender: an airliner of an A320's size in 112 positions, a deck of clouds,
+  single clouds, and the logo as solid letters. Matte, no glow. About 790 KB together, fetched after the page has loaded.
 - **Smooth on a slow phone:** only `transform` and `opacity` move, worked out before the start, so the new page can start
   up underneath. Painting it does hold up everything that moves, so it waits until the plane has left.
-- **The line comes out of the tail** in every picture (`TAIL` in `sky.tsx`), and the plane flies at one speed along the
-  curve. When the line began under the wings, the body hid more or less of it and it seemed to lag.
+  The plane's pictures are in four sheets: a single large one held up the first moments of the first flight.
+- **One flowing move (26 Dec 2026).** At first the plane climbed stiffly, snapped to level at the name and snapped up again
+  after it. The curve had no roundness where it met the level part, so the nose turned by up to 4° (on a phone 21°) from
+  one frame to the next, and the plane's own three poses knew nothing of the curve. Now everything comes from one curve
+  (`course.ts`):
+  - The slope sets in and fades out by itself. It gets to 35°, and to 45° on a tall screen, not to 55° and 83°. The level
+    part still lies under all the letters.
+  - The nose points where the wings are going. They are ahead of the tail, so it lifts a little before the tail does.
+  - The plane rolls from one side to the other in one slow move, and turns towards the low wing a moment later.
+  - Its size is one curve too, and it looks slower the farther off it is.
+- **The turning is shared:** the pictures have the roll and the turn away from the viewer, and the browser turns the whole
+  picture along the way. So the nose is right on every screen and between two pictures, and a picture needs less room.
+  In Blender the plane is as steep as in the flight and the camera leans with it, so the light is right as well.
+- **The line comes out of the tail:** the end of the tail is at the same place in every picture (`TAIL` in `sky.tsx`). When
+  the line began under the wings, the body hid more or less of it and it seemed to lag.
 - **No flight** with reduced motion or data saving, for a new tab, a place on the same page, or back and forward, or if
   the pictures aren't loaded yet. Then the page changes as before.
