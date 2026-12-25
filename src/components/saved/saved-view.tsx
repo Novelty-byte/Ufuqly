@@ -6,6 +6,7 @@ import { HoldingPage } from "@/components/holding-page";
 import { savedOrder, type SavedLine, type SavedPage } from "@/core/saved";
 import type { IsoDate } from "@/core/types";
 import { useMessages } from "@/messages/client/context";
+import { SavedActions } from "./actions";
 import { SavedRow } from "./saved-row";
 import { Timetable } from "./timetable";
 
@@ -43,6 +44,7 @@ export function SavedView({ page, today }: { page: SavedPage; today: IsoDate }) 
   return (
     <main className="mx-auto max-w-6xl px-4 pt-8 pb-16 sm:px-6 sm:pt-12">
       <h1 className="text-h2">{t.title}</h1>
+      {page.scholarships.length + page.competitions.length > 0 && <SavedActions page={page} today={today} />}
       <div className="mt-7 grid gap-x-14 gap-y-12 lg:grid-cols-[minmax(0,6fr)_minmax(0,5fr)]">
         <Timetable page={page} today={today} />
         <div className="space-y-12">

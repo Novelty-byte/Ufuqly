@@ -1,4 +1,5 @@
 // Saving a scholarship and a competition, at 390px, with the real plan and records. Nothing here calls Gemini.
+import { readFileSync } from "node:fs";
 import { createServerClient } from "@supabase/ssr";
 import { expect, test, type Page } from "@playwright/test";
 import { messages } from "../src/messages/en";
@@ -71,6 +72,37 @@ test("a scholarship from the plan: saved, still there after a reload, removed, a
   await expect(timetable.getByRole("link").filter({ hasText: name })).toHaveCount(0);
   await tap(list.getByRole("button", { name: t.undo }));
   await expect(timetable.getByRole("link").filter({ hasText: name }).first()).toBeVisible();
+
+  // all of it into the calendar, after a look at what goes in, with the ids the plan's own file has
+  await tap(main(page).getByRole("button", { name: messages.saved.calendar.button }));
+  const panel = page.locator("#calendar-panel");
+  const ticks = panel.getByRole("checkbox");
+  for (const tick of await ticks.all()) await expect(tick).toBeChecked();
+  await fitsPhone(page, ":not(h3 a)");
+  const takeIcs = async () => {
+    const [file] = await Promise.all([page.waitForEvent("download"), tap(panel.getByRole("button", { name: /^Add \d/ }))]);
+    expect(file.suggestedFilename()).toBe(messages.saved.calendar.file);
+    return readFileSync(await file.path(), "utf8");
+  };
+  const both = await takeIcs();
+  expect(both).toContain(`UID:scholarship-${id}@ufuqly`);
+  expect(both).toContain("UID:result@ufuqly");
+  await panel.getByRole("checkbox").first().uncheck(); // the result date
+  expect(await takeIcs()).not.toContain("UID:result@ufuqly");
+
+  // the PDF: its font only comes when it is asked for, and without it the student is told and can try again
+  const fonts: string[] = [];
+  page.on("request", (request) => request.url().includes("/fonts/") && fonts.push(request.url()));
+  const pdf = main(page).getByRole("button", { name: messages.saved.pdf.button });
+  await page.route("**/fonts/*", (route) => route.abort());
+  expect(fonts).toEqual([]);
+  await tap(pdf);
+  await expect(main(page).getByText(messages.saved.pdf.failed)).toBeVisible({ timeout: 20_000 });
+  await page.unroute("**/fonts/*");
+  const [planner] = await Promise.all([page.waitForEvent("download"), tap(pdf)]);
+  expect(planner.suggestedFilename()).toBe(messages.saved.pdf.file);
+  expect(readFileSync(await planner.path()).subarray(0, 5).toString()).toBe("%PDF-");
+  await expect(main(page).getByText(messages.saved.pdf.failed)).toHaveCount(0);
 
   // nobody else can open it by its address
   const stranger = await (await browser.newContext()).newPage();
