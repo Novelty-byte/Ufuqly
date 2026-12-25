@@ -4,10 +4,14 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useTransition } from "react";
 import cloud from "./cloud.webp";
+import { course, mix, steps } from "./course";
 import { setPilot } from "./fly";
 import nameSea from "./name-sea.webp";
 import nameSky from "./name-sky.webp";
-import plane from "./plane.webp";
+import plane1 from "./plane-1.webp";
+import plane2 from "./plane-2.webp";
+import plane3 from "./plane-3.webp";
+import plane4 from "./plane-4.webp";
 import sky from "./sky.webp";
 import "./flight.css";
 
@@ -20,8 +24,8 @@ import "./flight.css";
 /** Milliseconds. The sky closes, and the plane sets off a little after it. The new page is painted when the plane has
     left and nothing moves: painting it holds up everything that does. The sky opens when that is done. */
 const CLOSING = 720;
-const TAKEOFF = 220;
-const PLANE = 1550;
+const TAKEOFF = 100;
+const PLANE = 1867; // 112 pictures, 60 a second
 const OPENING = 1000;
 /** The graphics chip needs a moment for the pictures, most of all the first time, and for the new page. The page can't
     see that, so it waits this long, and both moves start slowly: what is still lost then happens out of sight. */
@@ -31,10 +35,15 @@ const HOLD = 200;
 /** A page that doesn't come: the sky opens anyway. */
 const LONGEST = 8000;
 
-/** plane.webp: 49 pictures of the plane, 7 a row, as it comes in, levels out and banks away. */
+/** 112 pictures of the plane, 7 a row, one below the other in four sheets: a single one held up the first moments. In all
+    of them the nose points to the right, so that the browser can turn it along the way, and the end of the tail, where
+    the trail comes out, is at the same place. */
+const SHEETS = [plane1, plane2, plane3, plane4];
 const ROW = 7;
-/** Where the end of the tail is, in every fourth picture, as parts of its width and height. The trail comes out of it. */
-const TAIL = [[0.112, 0.7], [0.092, 0.692], [0.074, 0.683], [0.058, 0.673], [0.045, 0.666], [0.034, 0.662], [0.027, 0.665], [0.023, 0.681], [0.022, 0.712], [0.026, 0.755], [0.034, 0.805], [0.046, 0.856], [0.063, 0.903]];
+const ROWS = 4; // in a sheet
+const PICTURES = SHEETS.length * ROWS * ROW;
+/** That place, as parts of a picture's width and height. */
+const TAIL = [0.0721, 0.5914];
 /** The places between the six letters, as parts of the name's picture. */
 const CUTS = [0, 0.1925, 0.3237, 0.5194, 0.7276, 0.8121, 1];
 /** How far the sky reaches past the screen on either side, in screens, so its ends stay out of sight as it moves. */
@@ -46,29 +55,6 @@ const LETTERS = CUTS.slice(1).map((to, i) => [CUTS[i], to]);
 const EASE_CLOSE = "cubic-bezier(0.35, 0.1, 0.25, 1)";
 const EASE_OPEN = "cubic-bezier(0.42, 0, 0.42, 1)";
 const wait = (ms: number) => new Promise<void>((done) => setTimeout(done, ms));
-const mix = (a: number, b: number, t: number) => a + (b - a) * t;
-const steps = <T,>(n: number, make: (t: number) => T) => Array.from({ length: n + 1 }, (_, i) => make(i / n));
-
-/** The way of the plane's tail over a screen of this size: level under the whole name, so the sky covers no part of it, and climbing at both ends. */
-function course(w: number, h: number, plane: number, name: number) {
-  const climb = Math.min(h, w * 1.9); // from corner to corner, unless the screen is so tall that the plane would stand on its tail
-  const level = name / w;
-  const height = (x: number) => {
-    const side = (2 * x) / w - 1;
-    return h / 2 - Math.sign(side) * (climb / 2) * (Math.max(0, Math.abs(side) - level) / (1 - level)) ** 1.45;
-  };
-  // how far each point is along the way: the plane flies at one speed, also where it climbs
-  const points = steps(300, (t) => mix(-1, 1.6, t) * w);
-  const far = [0];
-  for (let i = 1; i < points.length; i++) far.push(far[i - 1] + Math.hypot(points[i] - points[i - 1], height(points[i]) - height(points[i - 1])));
-  const along = (x: number) => far[points.findIndex((p) => p >= x)];
-  const [from, to] = [along(0) - plane * 0.8, along(w) + plane * 0.12]; // out of sight at both ends
-  const at = (t: number) => {
-    const i = far.findIndex((f) => f >= mix(from, to, t));
-    return mix(points[i - 1], points[i], (mix(from, to, t) - far[i - 1]) / (far[i] - far[i - 1]));
-  };
-  return { height, at };
-}
 
 /** Until the page on the screen is more than its loading message. */
 async function settled() {
@@ -124,6 +110,7 @@ export function Sky() {
     const box = root.current;
     if (!box) return;
     const all = (selector: string) => [...box.querySelectorAll<HTMLElement>(selector)];
+    const decoded = () => [...box.querySelectorAll("img")].map((img) => img.decode());
     let playing: Animation[] = [];
     let flying = false;
     let first = true;
@@ -134,7 +121,7 @@ export function Sky() {
       const [w, h] = [box.clientWidth, box.clientHeight];
       const craft = box.querySelector(".flight-plane") as HTMLElement;
       const name = box.querySelector(".flight-name") as HTMLElement;
-      const { height, at } = course(w, h, craft.offsetWidth, name.offsetWidth);
+      const { height, way } = course(w, h, craft.offsetWidth, name.offsetWidth, PICTURES);
       const line = steps(70, (t) => [mix(-SPARE, 1 + SPARE, t) * w, height(mix(-SPARE, 1 + SPARE, t) * w)]);
       const cut = (dx = 0, dy = 0) => line.map(([x, y]) => `${(x + dx).toFixed(1)} ${(y + dy).toFixed(1)}`).join("L");
       const play = (el: Element, frames: Keyframe[], options: KeyframeAnimationOptions) => {
@@ -154,9 +141,10 @@ export function Sky() {
         });
       for (const path of all(".flight-trail path")) path.setAttribute("d", `M${cut()}`);
 
-      // all of it is drawn once where nobody sees it, so that the first moments of the flight aren't spent on that
+      // all of it is drawn once where nobody sees it, so that the first moments of the flight aren't spent on that. The
+      // browser may have dropped the decoded pictures in the meantime: a slow phone gets the time to decode them again.
       box.style.opacity = "0.01";
-      await Promise.all([drawn(3, 300), wait(first ? FIRST : AGAIN)]);
+      await Promise.all([drawn(3, 300), wait(first ? FIRST : AGAIN), Promise.race([Promise.allSettled(decoded()), wait(600)])]);
       box.style.opacity = "";
       first = false;
 
@@ -170,31 +158,21 @@ export function Sky() {
       const flyBy = { delay: TAKEOFF, duration: PLANE };
       const crossed = play(
         craft,
-        steps(48, (t) => {
-          const x = at(t);
-          const slope = (height(x + 4) - height(x - 4)) / 8;
-          const n = Math.min(TAIL.length - 2, Math.floor(t * (TAIL.length - 1)));
-          const [left, top] = TAIL[n].map((from, i) => -100 * mix(from, TAIL[n + 1][i], t * (TAIL.length - 1) - n));
-          return { transform: `translate(${x}px, ${height(x)}px) rotate(${Math.atan(slope) * 0.62}rad) scale(${mix(t < 0.5 ? 0.74 : 0.6, 1, Math.sin(Math.PI * t))}) translate(${left}%, ${top}%)` };
-        }),
+        way.map(({ x, nose, size }) => ({ transform: `translate(${x}px, ${height(x)}px) rotate(${nose}rad) scale(${size}) translate(${-100 * TAIL[0]}%, ${-100 * TAIL[1]}%)` })),
         flyBy,
       );
-      const count = ROW * ROW;
-      play(
-        craft.firstElementChild as Element,
-        steps(count, (t) => {
-          const n = Math.min(count - 1, Math.round(t * count));
-          return { transform: `translate(${(-100 * (n % ROW)) / ROW}%, ${(-100 * Math.floor(n / ROW)) / ROW}%)`, easing: "step-end" };
-        }),
-        flyBy,
-      );
+      const pictures = steps(PICTURES, (t) => {
+        const n = Math.min(PICTURES - 1, Math.round(t * PICTURES));
+        return { transform: `translate(${(-100 * (n % ROW)) / ROW}%, ${(-100 * Math.floor(n / ROW)) / ROWS}%)`, easing: "step-end" };
+      });
+      for (const sheet of craft.children) play(sheet, pictures, flyBy);
       const trail = box.querySelector(".flight-trail") as HTMLElement;
-      const uncovered = steps(48, (t) => Math.min(0, at(t) - w));
+      const uncovered = way.map(({ x }) => Math.min(0, x - w));
       play(trail, uncovered.map((x) => ({ transform: `translateX(${x}px)` })), flyBy);
       play(trail.firstElementChild as Element, uncovered.map((x) => ({ transform: `translateX(${-x}px)` })), flyBy);
 
       // each letter unfolds from the line when the plane has gone by
-      const passes = (x: number) => TAKEOFF + PLANE * (steps(100, (t) => t).find((t) => at(t) > x) ?? 1);
+      const passes = (x: number) => TAKEOFF + (PLANE * way.findIndex((moment) => moment.x > x)) / PICTURES;
       for (const [half, from] of [[upper, "translateY(102%)"], [lower, "translateY(-102%)"]] as const)
         half.querySelectorAll(".flight-name img").forEach((letter, i) => {
           const x = name.offsetLeft + mix(LETTERS[i][0], LETTERS[i][1], 0.5) * name.offsetWidth;
@@ -238,7 +216,7 @@ export function Sky() {
       return true;
     };
     // ready when every picture is loaded and decoded; if one fails, links go the plain way
-    Promise.all([...box.querySelectorAll("img")].map((img) => img.decode())).then(
+    Promise.all(decoded()).then(
       () => gone || setPilot(pilot),
       () => {},
     );
@@ -259,7 +237,9 @@ export function Sky() {
         </svg>
       </div>
       <div className="flight-plane">
-        <img src={plane.src} alt="" />
+        {SHEETS.map((sheet, i) => (
+          <img key={sheet.src} src={sheet.src} alt="" style={{ top: `${i * ROWS * 100}%` }} />
+        ))}
       </div>
       <img src={cloud.src} alt="" className="flight-near" />
       <img src={cloud.src} alt="" className="flight-near" />

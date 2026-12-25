@@ -8,7 +8,7 @@
   z-index: 80;
   overflow: clip;
   --name: min(60vw, 36rem); /* how wide the name is */
-  --plane: clamp(16rem, 38vw, 36rem);
+  --plane: clamp(14rem, 38vw, 36rem);
 }
 .flight[hidden] {
   display: none;
@@ -96,13 +96,14 @@
   top: 0;
   left: 0;
   width: var(--plane);
-  aspect-ratio: 478 / 167; /* one picture of plane.webp */
+  aspect-ratio: 496 / 196; /* one picture of the plane */
   overflow: hidden;
   will-change: transform;
 }
 .flight-plane > img {
-  width: 700%;
-  height: 700%;
+  position: absolute;
+  width: 700%; /* 7 across and 4 down in a sheet */
+  height: 400%;
 }
 .flight-near {
   position: absolute;
