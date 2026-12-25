@@ -30,6 +30,7 @@ export const CALL1_FACT_NAMES = [
   "any_country",
   "field",
   "any_field",
+  "adds",
   "budget_band",
   "ielts",
   "toefl",
@@ -101,6 +102,7 @@ export function toRawFacts(pairs: Call1Output["facts"], boards: readonly string[
       case "degree_finished":
       case "any_country":
       case "any_field":
+      case "adds":
       case "no_english_test":
       case "no_sat": {
         const b = toBool(value);
@@ -155,6 +157,7 @@ facts: a list of {name, value} pairs, one value each, only for what the student 
 - result_month: YYYY-MM, only if they say when they expect their result, or when their bachelor's degree finishes. Use today's date for "next July".
 - country: one ISO code per pair (UK is GB, Turkey is TR, USA is US, Europe is EU). any_country "true" if anywhere is fine.
 - field: one per pair, from ${FIELD_KEYS.join(", ")}. any_field "true" if they aren't sure.
+- adds: "true" next to country or field when the student adds it to what they gave before ("I also want Germany", "Germany bhi", "medicine too"). Leave it out when they change their mind or give the whole list.
 - budget_band: what the family can pay each year: none (nothing, needs full funding), 1_to_5_lakh, 5_to_15_lakh or 15_lakh_plus (PKR). Asking what is free or fully funded says nothing about their budget.
 - ielts, toefl, pte, duolingo, sat: a score the student says they got, as written. no_english_test or no_sat "true" when they say they haven't taken it, or took it and have no score yet. A number is only a test score if the student names the test. "Is IELTS 6.5 enough for Oxford?" doesn't say they got 6.5: that is asked_about "IELTS 6.5", not ielts.
 

@@ -58,6 +58,19 @@ describe("other facts", () => {
     expect(check({ board: "BISE Narnia" }).accepted).toEqual({});
   });
 
+  it("adds a country or subject to the earlier ones when the student says also", () => {
+    const facts = { countries: ["GB", "TR"], fields: ["medicine" as const] };
+    const add = (raw: RawFacts, known: Facts = facts) => checkFacts({ adds: true, ...raw }, { boards: [], today: "2026-12-22", facts: known });
+    expect(add({ countries: ["DE"] }).accepted.countries).toEqual(["GB", "TR", "DE"]);
+    expect(add({ countries: ["GB"] }).accepted.countries).toEqual(["GB", "TR"]);
+    expect(add({ fields: ["engineering"] }).accepted.fields).toEqual(["medicine", "engineering"]);
+    // nothing said before, or anywhere is already fine
+    expect(add({ countries: ["DE"] }, {}).accepted.countries).toEqual(["DE"]);
+    expect(add({ countries: ["DE"] }, { countries: [] }).accepted.countries).toEqual([]);
+    expect(add({ countries: ["DE"] }, { countries: ["US", "GB", "CA", "AU", "TR"] }).refused[0].reason).toBe("countries_max");
+    // without "also" the new list replaces the old one
+    expect(checkFacts({ countries: ["DE"] }, { boards: [], today: "2026-12-22", facts }).accepted.countries).toEqual(["DE"]);
+  });
   it("allows up to 5 countries; any country is an empty list", () => {
     expect(check({ countries: ["gb", "TR", "XX"] }).accepted.countries).toEqual(["GB", "TR"]);
     expect(check({ countries: ["US", "GB", "CA", "AU", "DE", "TR"] }).refused[0].reason).toBe("countries_max");

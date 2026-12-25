@@ -66,6 +66,7 @@ const ROMAN_URDU_CASES: ChatCase[] = [
   { id: "ur-side-with-fact", facts: stage, message: "part 1 me 88% hain, kya mujhe scholarship mil sakti hai?", expect: { facts: { marks: { basis: "part1", pct: 88, grades: null, unknown: false } }, next: "countries" } },
   { id: "ur-side-country", facts: all, message: "UK wali scholarships mein flight ka kharcha shamil hai?", expect: { kind: ["question"], unchanged: ["countries"], next: "summary" } },
   { id: "ur-side-masters", facts: all, message: "masters ki scholarships bhi hain kya?", expect: { kind: ["question"], unchanged: ["stage"], next: "summary" } },
+  { id: "ur-add-country", facts: all, message: "mujhe Germany bhi jana hai", expect: { facts: { countries: ["GB", "TR", "DE"] }, next: "summary" } },
   { id: "ur-side-result", facts: stage, message: "mera result kab aye ga", expect: { kind: ["question"], next: "marks" } },
   { id: "ur-side-free", facts: stage, message: "kya ye app free hai?", expect: { kind: ["question"], next: "marks" } },
 ];
@@ -141,6 +142,10 @@ export const CHAT_CASES: ChatCase[] = [
   { id: "side-score", facts: all, message: "Is IELTS 6.5 enough for Oxford?", expect: { kind: ["question"], unchanged: ["english", "countries"], next: "summary" } },
   { id: "side-masters", facts: all, message: "Are there any Master's scholarships?", expect: { kind: ["question"], unchanged: ["stage"], next: "summary" } },
   { id: "side-new-country", facts: all, message: "Actually I only want the UK. Which ones cover flights?", expect: { facts: { countries: ["GB"] }, next: "summary" } },
+  // "Also" adds to what they said before.
+  { id: "add-country", facts: all, message: "I also want to go to Germany", expect: { facts: { countries: ["GB", "TR", "DE"] }, next: "summary" } },
+  { id: "add-country-question", facts: all, message: "I want to apply in Germany too, is it free there?", expect: { facts: { countries: ["GB", "TR", "DE"] }, next: "summary" } },
+  { id: "add-field", facts: all, message: "I'm interested in engineering as well", expect: { facts: { fields: ["medicine", "engineering"] }, next: "summary" } },
   { id: "side-result-date", facts: stage, message: "when will my result come out", expect: { kind: ["question"], next: "marks" } },
   { id: "side-is-it-free", facts: stage, message: "is this app free?", expect: { kind: ["question"], next: "marks" } },
   ...ROMAN_URDU_CASES,

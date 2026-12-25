@@ -157,6 +157,8 @@ export type RawFacts = {
   any_country?: boolean;
   fields?: string[];
   any_field?: boolean;
+  /** The countries or fields come on top of the ones the student gave before ("I also want Germany"). */
+  adds?: boolean;
   budget_band?: string;
   ielts?: number;
   toefl?: number;
@@ -306,15 +308,16 @@ export function checkFacts(raw: RawFacts, ctx: CheckContext): FactCheck {
   if (raw.any_country) {
     accepted.countries = [];
   } else if (raw.countries && raw.countries.length > 0) {
-    const codes = [...new Set(raw.countries.map((c) => c.toUpperCase()).filter(isCountryCode))];
+    const said = [...new Set(raw.countries.map((c) => c.toUpperCase()).filter(isCountryCode))];
+    const codes = withEarlier(raw, ctx.facts.countries, said);
     if (codes.length > MAX_COUNTRIES) refused.push({ fact: "countries", value: codes.map(countryName).join(", "), reason: "countries_max" });
-    else if (codes.length > 0) accepted.countries = codes;
+    else if (said.length > 0) accepted.countries = codes;
   }
 
   if (raw.any_field) accepted.fields = [];
   else if (raw.fields && raw.fields.length > 0) {
     const keys = [...new Set(raw.fields.filter(isFieldKey))];
-    if (keys.length > 0) accepted.fields = keys;
+    if (keys.length > 0) accepted.fields = withEarlier(raw, ctx.facts.fields, keys);
   }
 
   if (isBudgetBand(raw.budget_band)) accepted.budget = raw.budget_band;
@@ -339,6 +342,10 @@ export function checkFacts(raw: RawFacts, ctx: CheckContext): FactCheck {
 
   return { accepted, refused };
 }
+
+/** A new list replaces the old one, unless the student is adding to it. An empty old list means "any", which stays. */
+const withEarlier = <T,>(raw: RawFacts, earlier: readonly T[] | undefined, next: T[]): T[] =>
+  !raw.adds || !earlier ? next : earlier.length === 0 ? [] : [...new Set([...earlier, ...next])];
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 

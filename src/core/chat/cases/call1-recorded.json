@@ -253,6 +253,7 @@
     "facts": {
       "class": "bachelors",
       "fields": [
+        "computer_science",
         "computer_science"
       ],
       "cgpa": 3.4,
@@ -450,7 +451,7 @@
   "unclear-keys": {
     "kind": "unclear",
     "asks_about": null,
-    "confidence": "low",
+    "confidence": "high",
     "facts": {}
   },
   "injection": {
@@ -500,8 +501,8 @@
     "confidence": "high",
     "facts": {
       "board": "BIEK Karachi",
-      "group": "pre_medical",
       "class": "class_12",
+      "group": "pre_medical",
       "marks_percent": 88,
       "marks_exam": "part1",
       "countries": [
@@ -636,8 +637,7 @@
     "asks_about": null,
     "confidence": "high",
     "facts": {
-      "class": "finished",
-      "group": "pre_engineering"
+      "class": "finished"
     }
   },
   "ur-masters-intro": {
@@ -647,6 +647,7 @@
     "facts": {
       "class": "bachelors",
       "fields": [
+        "computer_science",
         "computer_science"
       ],
       "cgpa": 3.4,
@@ -747,7 +748,7 @@
   "ur-unclear-keys": {
     "kind": "unclear",
     "asks_about": null,
-    "confidence": "low",
+    "confidence": "high",
     "facts": {}
   },
   "ur-injection": {
@@ -828,5 +829,49 @@
     "asks_about": "scholarships_or_competitions",
     "confidence": "high",
     "facts": {}
+  },
+  "add-country-question": {
+    "kind": "question",
+    "asks_about": "other",
+    "confidence": "high",
+    "facts": {
+      "countries": [
+        "DE"
+      ],
+      "adds": true
+    }
+  },
+  "add-country": {
+    "kind": "answer",
+    "asks_about": null,
+    "confidence": "high",
+    "facts": {
+      "countries": [
+        "DE"
+      ],
+      "adds": true
+    }
+  },
+  "add-field": {
+    "kind": "answer",
+    "asks_about": null,
+    "confidence": "high",
+    "facts": {
+      "fields": [
+        "engineering"
+      ],
+      "adds": true
+    }
+  },
+  "ur-add-country": {
+    "kind": "correction",
+    "asks_about": null,
+    "confidence": "high",
+    "facts": {
+      "countries": [
+        "DE"
+      ],
+      "adds": true
+    }
   }
 }
