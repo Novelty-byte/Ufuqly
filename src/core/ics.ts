@@ -123,6 +123,10 @@ export function calendarEvents(input: Omit<CalendarInput, "now">): CalendarEvent
   return events.sort((a, b) => a.date.localeCompare(b.date) || a.uid.localeCompare(b.uid));
 }
 
+/** What the student ticked or unticked, by "result" or a record's id. The rest follows the plan: what it shows is in, what is only offered is out. */
+export type CalendarChoices = Readonly<Record<string, boolean>>;
+export const isPicked = (choices: CalendarChoices, offered: readonly { id: string }[]) => (key: string): boolean => choices[key] ?? !offered.some((o) => o.id === key);
+
 /** The calendar with only what the student chose: "result", or the id of a scholarship or competition. */
 export function pickCalendar<T extends Omit<CalendarInput, "now">>(input: T, picked: (key: string) => boolean): T {
   return { ...input, result: picked("result") ? input.result : null, scholarships: input.scholarships.filter((s) => picked(s.id)), competitions: input.competitions.filter((c) => picked(c.id)) };

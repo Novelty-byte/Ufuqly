@@ -122,7 +122,6 @@ test("extra 4, calendar: the student chooses what goes in, and the .ics has only
   const { data: was } = await own().from("profiles").select("fields").eq("id", studentId()).single();
   await own().from("profiles").update({ fields: ["computer_science"] }).eq("id", studentId());
   await openPlan(page);
-  await own().from("profiles").update({ fields: was?.fields }).eq("id", studentId());
   const varies = await lane(page, "varies").getByRole("heading", { level: 3 }).allInnerTexts();
   const first = await lane(page, "now").getByRole("heading", { level: 3 }).first().innerText();
   await page.getByRole("button", { name: "Add to calendar" }).tap();
@@ -159,6 +158,15 @@ test("extra 4, calendar: the student chooses what goes in, and the .ics has only
   const today = new Date().toISOString().slice(0, 10).replace(/-/g, "");
   for (const [, date] of ics.matchAll(/DTSTART;VALUE=DATE:(\d{8})/g)) expect(date >= today).toBe(true);
 
+  // the choices are saved with the plan: they are still there after a reload
+  await expect(picker.getByRole("status")).toHaveText(t.saving.saved);
+  await openPlan(page);
+  await page.getByRole("button", { name: "Add to calendar" }).tap();
+  await expect(box(first)).toBeChecked();
+  await expect(box(second)).not.toBeChecked();
+  await picker.locator("summary").tap();
+  await expect(extra).toBeChecked();
+
   // with nothing chosen there is nothing to add
   for (const title of [t.scholarships, t.competitions]) {
     await picker.getByRole("button", { name: `${t.all}: ${title}` }).or(picker.getByRole("button", { name: `${t.none}: ${title}` })).tap();
@@ -168,6 +176,9 @@ test("extra 4, calendar: the student chooses what goes in, and the .ics has only
   await extra.uncheck();
   await box(messages.calendar.result).uncheck();
   await expect(picker.getByRole("button", { name: t.add(0) })).toBeDisabled();
+  await expect(picker.getByRole("status")).toHaveText(t.saving.saved);
+  await own().from("plans").update({ calendar_choices: {} }).eq("profile_id", studentId());
+  await own().from("profiles").update({ fields: was?.fields }).eq("id", studentId());
 });
 
 test("extra 6, sharing: the WhatsApp link opens in a fresh browser, with no profile fields in the response", async ({ page, browser }) => {

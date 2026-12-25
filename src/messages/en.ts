@@ -245,7 +245,7 @@ export const messages = {
   reminders: {
     button: "Email me reminders",
     title: "Email reminders",
-    text: "One email 30, 7 and 1 days before each deadline in your plan. Your email is used only for this.",
+    text: "One email 30, 7 and 1 days before each deadline in your plan, except the ones you untick in your calendar list. Your email is used only for this.",
     label: "Your email address",
     submit: "Turn on reminders",
     saving: "Turning on",
@@ -536,6 +536,7 @@ export const messages = {
     more: (n: number) => `${n} more that ${n === 1 ? "fits" : "fit"} you`,
     all: "Choose all",
     none: "Clear all",
+    saving: { idle: "Your choices are saved with your plan, and reminder emails follow them.", saving: "Saving your choices", saved: "Saved. Reminder emails will follow these choices.", failed: "Your choices couldn't be saved. They still count for this file." },
     add: (n: number) => (n === 0 ? "Choose something first" : `Add ${n} ${n === 1 ? "date" : "dates"}`),
   },
   calendar: {

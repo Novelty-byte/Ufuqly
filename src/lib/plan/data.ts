@@ -5,6 +5,7 @@ import { z } from "zod";
 import type { ProfileColumns } from "@/core/chat/profile";
 import type { ScholarshipRecord } from "@/core/chat/records";
 import { sharedPlan, type buildPlan, type PlanCompetition, type PlanRecord, type SavedEstimate, type SavedItem, type SharedPlan } from "@/core/plan";
+import type { CalendarChoices } from "@/core/ics";
 import type { IsoDate } from "@/core/types";
 import { classesText, coverageOf, scholarshipRow } from "@/lib/chat/data";
 
@@ -55,22 +56,23 @@ export async function planCompetitions({ db, serverKey }: PlanDb): Promise<PlanC
   return rows.map(({ eligibility, ...c }) => ({ ...c, classes: classesText(eligibility?.classes), max_age: eligibility?.max_age ?? null }));
 }
 
-/** Saves the plan over the student's last one. The share link stays the same. */
+/** Saves the plan over the student's last one. The share link and the calendar choices stay the same. */
 export async function savePlan(db: SupabaseClient, id: string, plan: ReturnType<typeof buildPlan>): Promise<void> {
   check("plans", await db.from("plans").upsert({ profile_id: id, generated_at: new Date().toISOString(), ...plan }, { onConflict: "profile_id" }));
 }
 
-export type OwnPlan = { shareToken: string; items: SavedItem[]; estimate: SavedEstimate; records: PlanRecord[] };
+export type OwnPlan = { shareToken: string; items: SavedItem[]; estimate: SavedEstimate; records: PlanRecord[]; choices: CalendarChoices };
 
 /** The signed-in student's saved plan with its records as they are now, or null when there is none. */
 export async function loadPlan(at: PlanDb, id: string): Promise<OwnPlan | null> {
-  const row = check("plans", await at.db.from("plans").select("items, result_estimate, share_token").eq("profile_id", id).maybeSingle()) as {
+  const row = check("plans", await at.db.from("plans").select("items, result_estimate, share_token, calendar_choices").eq("profile_id", id).maybeSingle()) as {
     items: SavedItem[];
     result_estimate: SavedEstimate | null;
     share_token: string;
+    calendar_choices: CalendarChoices;
   } | null;
   if (!row?.result_estimate) return null;
-  return { shareToken: row.share_token, items: row.items, estimate: row.result_estimate, records: await planRecords(at, row.items) };
+  return { shareToken: row.share_token, items: row.items, estimate: row.result_estimate, records: await planRecords(at, row.items), choices: row.calendar_choices };
 }
 
 /** What a shared link shows, or null when the token isn't a plan's. */

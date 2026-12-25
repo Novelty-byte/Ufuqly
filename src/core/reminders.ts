@@ -4,8 +4,8 @@ import type { Messages } from "@/messages/en";
 import { HTML_LANG, type Lang } from "../messages/lang";
 import { formatDate } from "./chat/format";
 import { addDays, daysBetween } from "./dates";
-import { ALERT_DAYS, calendarEvents } from "./ics";
-import { groupByLane, whileYouWait, withRecords, type PlanCompetition, type WaitProfile, type PlanRecord, type SavedEstimate, type SavedItem } from "./plan";
+import { ALERT_DAYS, calendarEvents, isPicked, pickCalendar, type CalendarChoices } from "./ics";
+import { groupByLane, moreToAdd, whileYouWait, withRecords, type PlanCompetition, type WaitProfile, type PlanRecord, type SavedEstimate, type SavedItem } from "./plan";
 import type { IsoDate } from "./types";
 
 export type Deadline = { kind: "scholarship" | "competition"; id: string; date: IsoDate; title: string; url: string | null };
@@ -13,23 +13,24 @@ export type Deadline = { kind: "scholarship" | "competition"; id: string; date: 
 export type ReminderRow = { item_kind: Deadline["kind"]; item_id: string; send_on: IsoDate };
 export type SavedReminder = ReminderRow & { id: number; sent: boolean };
 
-/** Every deadline the plan shows as one the student can still make, soonest first. */
+/** Every deadline the student can still make and hasn't taken out of their calendar, with any they added, soonest first. */
 export function planDeadlines(
-  plan: { items: readonly SavedItem[]; estimate: SavedEstimate; records: readonly PlanRecord[] },
+  plan: { items: readonly SavedItem[]; estimate: SavedEstimate; records: readonly PlanRecord[]; choices: CalendarChoices },
   competitions: readonly PlanCompetition[],
   profile: WaitProfile,
   today: IsoDate,
   messages: Messages,
 ): Deadline[] {
   const placed = Object.values(groupByLane(withRecords(plan.items, plan.records), { ...plan.estimate.lanes, today })).flat();
-  const events = calendarEvents({
+  const more = moreToAdd(competitions, profile, today);
+  const all = {
     today,
     labels: { ...messages.calendar, ...messages.email.titles },
     result: null,
     scholarships: placed.map(({ item, lane }) => ({ ...item.record, placement: lane.placement, uploadBy: lane.uploadBy })),
-    competitions: whileYouWait(competitions, profile, today),
-  });
-  return events.flatMap(({ item, date, title, url }) => (item ? [{ ...item, date, title, url: url ?? null }] : []));
+    competitions: [...whileYouWait(competitions, profile, today), ...more],
+  };
+  return calendarEvents(pickCalendar(all, isPicked(plan.choices, more))).flatMap(({ item, date, title, url }) => (item ? [{ ...item, date, title, url: url ?? null }] : []));
 }
 
 const sendDays = (d: Deadline): IsoDate[] => ALERT_DAYS.map((days) => addDays(d.date, -days));

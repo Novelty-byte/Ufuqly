@@ -241,7 +241,7 @@ export const messages: Messages = {
   reminders: {
     button: "Mujhe reminders email karein",
     title: "Email reminders",
-    text: "Aap ke plan ki har deadline se 30, 7 aur 1 din pehle ek email. Aap ki email sirf isi kaam ke liye use hoti hai.",
+    text: "Aap ke plan ki har deadline se 30, 7 aur 1 din pehle ek email. Jo deadline aap calendar ki list se hata dein, us ki email nahi aayegi. Aap ki email sirf isi kaam ke liye use hoti hai.",
     label: "Aap ki email address",
     submit: "Reminders on karein",
     saving: "On ho rahe hain",
@@ -521,6 +521,7 @@ export const messages: Messages = {
     more: (n: number) => `${n} aur jo aap ke liye munasib hain`,
     all: "Sab chunein",
     none: "Sab hatayein",
+    saving: { idle: "Aap ki choices plan ke saath save hoti hain, aur reminder emails inhi ke hisaab se aati hain.", saving: "Aap ki choices save ho rahi hain", saved: "Save ho gaya. Reminder emails ab inhi ke hisaab se aayengi.", failed: "Aap ki choices save nahi ho sakin. Is file mein phir bhi yehi hongi." },
     add: (n: number) => (n === 0 ? "Pehle kuch chunein" : `${n} ${n === 1 ? "date" : "dates"} add karein`),
   },
   calendar: {

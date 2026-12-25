@@ -4,6 +4,7 @@ import { Check } from "lucide-react";
 import { Link } from "@/components/flight/link";
 import { useState } from "react";
 import { cn } from "cn";
+import type { CalendarChoices } from "@/core/ics";
 import { lateContext, whatIfLate, type LaneContext, type Placement } from "@/core/lanes";
 import { groupByLane, LANE_GROUPS, WAIT_PER_CARD, type LaneGroup, type PlanCompetition, type Placed } from "@/core/plan";
 import type { ResultClock } from "@/core/result-clock";
@@ -23,7 +24,7 @@ const actionClass =
   "inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-xl px-5 py-2.5 text-center font-medium transition-[background-color,scale] duration-(--motion-fast) active:scale-97";
 
 /** The plan as the student sees it. The what-if, the filter and the calendar all run here, in the browser. */
-export function PlanView({ today, clock, ctx, items, wait, own }: { today: IsoDate; clock: ResultClock; ctx: LaneContext; items: PlanItem[]; wait: PlanCompetition[]; /** What only the student's own plan can do; null on the example plan. */ own: { more: PlanCompetition[]; shareUrl: string; reminderEmail: string | null } | null }) {
+export function PlanView({ today, clock, ctx, items, wait, own }: { today: IsoDate; clock: ResultClock; ctx: LaneContext; items: PlanItem[]; wait: PlanCompetition[]; /** What only the student's own plan can do; null on the example plan. */ own: { more: PlanCompetition[]; choices: CalendarChoices; shareUrl: string; reminderEmail: string | null } | null }) {
   const messages = useMessages();
   const t = messages.plan;
   const [late, setLate] = useState(false);
@@ -71,7 +72,7 @@ export function PlanView({ today, clock, ctx, items, wait, own }: { today: IsoDa
           <a href={`https://wa.me/?text=${encodeURIComponent(t.share.text(own.shareUrl))}`} target="_blank" rel="noopener noreferrer" className={cn(actionClass, "bg-primary text-primary-foreground hover:bg-primary/85")}>
             {t.share.whatsapp}
           </a>
-          <CalendarPanel plan={calendar} more={own.more} className={actionClass} />
+          <CalendarPanel plan={calendar} more={own.more} saved={own.choices} className={actionClass} />
           <RemindersPanel email={own.reminderEmail} className={actionClass} />
         </div>
       )}

@@ -1,5 +1,6 @@
 import { messages } from "@/messages/en";
 import { describe, expect, it } from "vitest";
+import type { CalendarChoices } from "./ics";
 import type { LaneContext } from "./lanes";
 import type { PlanCompetition, PlanRecord, SavedEstimate } from "./plan";
 import { dueDeadlines, planDeadlines, reminderChanges, reminderEmail, type Deadline, type SavedReminder } from "./reminders";
@@ -31,10 +32,11 @@ const rec = (id: string, extra: Partial<PlanRecord> = {}): PlanRecord => ({
   ...extra,
 });
 const contest: PlanCompetition = { id: "c1", name: "Contest", tier: "A", subject: null, classes: "Class 9-12", max_age: null, deadline: "2027-01-20", official_url: "https://contest.example.org/" };
-const plan = (records: PlanRecord[]) => ({
+const plan = (records: PlanRecord[], choices: CalendarChoices = {}) => ({
   items: records.map((r) => ({ id: r.id, score: 1, parts: { country: { fit: "preferred" } } as never })),
   estimate: { clock: {} as SavedEstimate["clock"], lanes },
   records,
+  choices,
 });
 const deadlinesOf = (records: PlanRecord[], competitions: PlanCompetition[] = [], today = TODAY) => planDeadlines(plan(records), competitions, profile, today, messages);
 const daysFor = (deadlines: Deadline[], today = TODAY) => reminderChanges([], deadlines, today).add.map((r) => `${r.item_id} ${r.send_on}`);
@@ -49,6 +51,20 @@ describe("which deadlines get reminders", () => {
       "2027-08-31 Fixture upload (upload your result)",
     ]);
     expect(daysFor(deadlinesOf([rec("open")]))).toEqual(["open 2027-01-30", "open 2027-02-22", "open 2027-02-28"]);
+  });
+
+  it("only what the student chose for their calendar, with what they added", () => {
+    const biology = { ...profile, fields: ["medicine" as const] };
+    const contests = Array.from({ length: 8 }, (_, i): PlanCompetition => ({ ...contest, id: `c${i}`, name: `Contest ${i}`, subject: "Biology" }));
+    const ids = (choices: CalendarChoices) => planDeadlines(plan([rec("a"), rec("b")], choices), contests, biology, TODAY, messages).map((d) => d.id);
+    expect(ids({})).toEqual(["c0", "c1", "c2", "c3", "c4", "c5", "a", "b"]); // the plan's own six
+    expect(ids({ a: false, c0: false, c7: true, result: false })).toEqual(["c1", "c2", "c3", "c4", "c5", "c7", "b"]);
+
+    // taken out: its unsent rows go; put back: they return
+    const saved: SavedReminder[] = [{ id: 1, item_kind: "scholarship", item_id: "a", send_on: "2027-01-30", sent: false }, { id: 2, item_kind: "scholarship", item_id: "a", send_on: "2027-02-22", sent: true }];
+    const without = reminderChanges(saved, planDeadlines(plan([rec("a")], { a: false }), [], profile, TODAY, messages), TODAY);
+    expect(without).toEqual({ add: [], remove: [1] });
+    expect(reminderChanges([], planDeadlines(plan([rec("a")], { a: true }), [], profile, TODAY, messages), TODAY).add).toHaveLength(3);
   });
 
   it("never a deadline_varies record, a passed deadline or one the student can't make", () => {

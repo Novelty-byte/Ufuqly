@@ -231,6 +231,22 @@ test("changing a detail in the chat keeps the opt-in, and the new plan brings it
   expect((await rows("reminders")).some((r) => !before.has(r.item_id))).toBe(true);
 });
 
+test("a deadline taken out of the calendar gets no reminders, and putting it back brings them back", async ({ page }) => {
+  const { plan } = await reminderState();
+  const id = (await rows("reminders")).find((r) => r.item_kind === "scholarship")?.item_id as string;
+  const name = plan.records.find((r) => r.id === id)?.name as string;
+  const count = async () => (await rows("reminders")).filter((r) => r.item_id === id).length;
+  const before = await count();
+  await tap(await openReady(page, `/plan/${student}`, "Add to calendar"));
+  const box = page.locator("#calendar-panel").getByRole("checkbox", { name });
+  await box.uncheck();
+  await expect.poll(count, { timeout: 20_000 }).toBe(0);
+  expect((await rows("reminders")).length).toBeGreaterThan(0); // the others stay
+  await box.check();
+  await expect.poll(count, { timeout: 20_000 }).toBe(before);
+  await remindersMatchPlan();
+});
+
 test("the daily run: one email a student, never twice, and a failed one is tried again", async () => {
   const at = { db: own(), serverKey };
   const { saved } = await reminderState();

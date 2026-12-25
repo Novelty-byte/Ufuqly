@@ -1,27 +1,31 @@
 "use client";
 
 import { CalendarPlus, Check, ChevronDown } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { cn } from "cn";
+import { saveCalendarChoices } from "@/app/[lang]/(student)/settings/actions";
 import { formatDate } from "@/core/chat/format";
-import { buildIcs, calendarEvents, pickCalendar, type CalendarInput } from "@/core/ics";
+import { buildIcs, calendarEvents, isPicked, pickCalendar, type CalendarChoices, type CalendarInput } from "@/core/ics";
 import type { PlanCompetition } from "@/core/plan";
 import type { IsoDate } from "@/core/types";
 import { useMessages } from "@/messages/client/context";
 
 type Row = { key: string; name: string; dates: IsoDate[] };
 
-/** "Add to calendar" on the plan page: the student ticks what goes in, and the file holds only that. */
-export function CalendarPanel({ plan, more, className }: { /** Ticked to start with. */ plan: Omit<CalendarInput, "now">; /** Other competitions that fit the student, not ticked to start with. */ more: PlanCompetition[]; /** The plan's action buttons. */ className: string }) {
+const SAVE_AFTER_MS = 500;
+
+/** "Add to calendar" on the plan page: the student ticks what goes in, and the file holds only that. The ticks are saved with the plan. */
+export function CalendarPanel({ plan, more, saved, className }: { /** Ticked to start with. */ plan: Omit<CalendarInput, "now">; /** Other competitions that fit the student, not ticked to start with. */ more: PlanCompetition[]; /** The choices saved with the plan. */ saved: CalendarChoices; /** The plan's action buttons. */ className: string }) {
   const messages = useMessages();
   const t = messages.calendarPanel;
   const [open, setOpen] = useState(false);
-  const [changed, setChanged] = useState<Record<string, boolean>>({});
+  const [choices, setChoices] = useState(saved);
+  const [saving, setSaving] = useState<"idle" | "saving" | "saved" | "failed">("idle");
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const [downloaded, setDownloaded] = useState(false);
 
-  const extra = new Set(more.map((c) => c.id));
   const all = { ...plan, competitions: [...plan.competitions, ...more] };
-  const picked = (key: string) => changed[key] ?? !extra.has(key);
+  const picked = isPicked(choices, more);
   const chosen = pickCalendar(all, picked);
   const count = calendarEvents(chosen).length;
 
@@ -29,8 +33,20 @@ export function CalendarPanel({ plan, more, className }: { /** Ticked to start w
   const rows = { result: new Map<string, Row>(), scholarship: new Map<string, Row>(), competition: new Map<string, Row>(), more: new Map<string, Row>() };
   for (const { item, uid, title, date } of calendarEvents(all)) {
     const key = item?.id ?? uid;
-    const group = rows[!item ? "result" : extra.has(key) ? "more" : item.kind];
+    const group = rows[!item ? "result" : more.some((c) => c.id === key) ? "more" : item.kind];
     group.set(key, { key, name: names.get(key) ?? title, dates: [...(group.get(key)?.dates ?? []), date] });
+  }
+
+  /** Saved once the student pauses, so a run of ticks is one save. */
+  function choose(changes: CalendarChoices) {
+    const next = { ...choices, ...changes };
+    setChoices(next);
+    setSaving("saving");
+    clearTimeout(timer.current);
+    timer.current = setTimeout(async () => {
+      const error = await saveCalendarChoices(next).catch(() => "failed");
+      setSaving(error ? "failed" : "saved");
+    }, SAVE_AFTER_MS);
   }
 
   function download() {
@@ -46,7 +62,7 @@ export function CalendarPanel({ plan, more, className }: { /** Ticked to start w
       {[...group.values()].map(({ key, name, dates }) => (
         <li key={key}>
           <label className="flex min-h-11 cursor-pointer items-start gap-3 py-2.5">
-            <input type="checkbox" checked={picked(key)} onChange={(e) => setChanged({ ...changed, [key]: e.target.checked })} className="mt-0.5 size-5 shrink-0 accent-primary" />
+            <input type="checkbox" checked={picked(key)} onChange={(e) => choose({ [key]: e.target.checked })} className="mt-0.5 size-5 shrink-0 accent-primary" />
             <span className="min-w-0">
               {name}
               <span className="block font-mono text-small text-muted-foreground">{dates.map(formatDate).join(", ")}</span>
@@ -71,7 +87,7 @@ export function CalendarPanel({ plan, more, className }: { /** Ticked to start w
           <button
             type="button"
             aria-label={`${every ? t.none : t.all}: ${title}`}
-            onClick={() => setChanged({ ...changed, ...Object.fromEntries(keys.map((key) => [key, !every])) })}
+            onClick={() => choose(Object.fromEntries(keys.map((key) => [key, !every])))}
             className="min-h-11 cursor-pointer text-small font-medium text-link underline decoration-link/40 hover:decoration-link"
           >
             {every ? t.none : t.all}
@@ -90,6 +106,9 @@ export function CalendarPanel({ plan, more, className }: { /** Ticked to start w
       </button>
       <div id="calendar-panel" hidden={!open} className="rounded-card border bg-card p-4 sm:order-last sm:basis-full sm:p-5">
         <p className="max-w-prose text-small text-muted-foreground">{t.text}</p>
+        <p role="status" className={cn("mt-2 text-small font-medium", saving === "failed" ? "text-destructive" : "text-link")}>
+          {t.saving[saving]}
+        </p>
         {rows.result.size > 0 && <div className="mt-2">{list(rows.result)}</div>}
         <div className="grid gap-x-8 @2xl:grid-cols-2">
           <div className="min-w-0">{section(t.scholarships, rows.scholarship)}</div>
