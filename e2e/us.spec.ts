@@ -72,7 +72,7 @@ async function tap(target: ReturnType<Page["getByRole"]>) {
 
 async function fitsPhone(page: Page) {
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
-  for (const target of await page.locator("main button:visible, main a:visible:not(h3 a), main input:visible").all()) {
+  for (const target of await page.locator("main button:visible, main a:visible:not(h3 a), main input:not([type=checkbox]):visible, main label:has([type=checkbox]):visible").all()) {
     expect((await target.boundingBox())?.height, await target.innerText()).toBeGreaterThanOrEqual(44);
   }
 }
@@ -107,7 +107,7 @@ test("chat to plan to a US college: the gap by year, the ways to close it and th
     fields: ["Computer science", "Done"],
     budget: ["PKR 1 to 5 lakh a year"],
     english: ["IELTS 6.5"],
-    sat: ["Not yet"], // asked only for US colleges
+    sat: ["Yes", "No score yet"], // asked only for US colleges; after Yes it asks for the score
   };
   await page.goto("/start");
   for (let i = 0; i < 14; i++) {

@@ -1552,7 +1552,7 @@ html {
     scroll-margin-top: 4.25rem; /* the bar's room */
   }
   @container (width >= 50rem) {
-    .lane-nav {
+    .lane-nav:not(.lane-tabs) {
       display: none;
     }
   }

@@ -50,7 +50,7 @@ async function Plan({ params }: Pick<PageProps<"/[lang]/plan/[id]">, "params">) 
       const shareUrl = `${head.get("x-forwarded-proto") ?? "http"}://${head.get("host")}/share/${plan.shareToken}`;
       return (
         <>
-          <PlanView today={today} clock={plan.estimate.clock} ctx={{ ...plan.estimate.lanes, today }} items={items} wait={whileYouWait(competitions, profile, today)} own={{ more: moreToAdd(competitions, profile, today), choices: plan.choices, todo: plan.todo, shareUrl, reminderEmail: reminders?.email ?? null }} />
+          <PlanView plan={{ today, clock: plan.estimate.clock, ctx: { ...plan.estimate.lanes, today }, items, wait: whileYouWait(competitions, profile, today) }} base={`/plan/${id}`} own={{ more: moreToAdd(competitions, profile, today), choices: plan.choices, todo: plan.todo, shareUrl, reminderEmail: reminders?.email ?? null }} />
           {/* its own boundary, so the plan and the chat start up one after the other */}
           <Suspense>
             <ChatWindow planFacts={toFacts(profile)} />

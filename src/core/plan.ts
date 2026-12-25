@@ -79,6 +79,7 @@ export function buildPlan(
 
 export const LANE_GROUPS = ["now", "after", "next"] as const;
 export type LaneGroup = (typeof LANE_GROUPS)[number];
+export const isLaneGroup = (name: string): name is LaneGroup => (LANE_GROUPS as readonly string[]).includes(name);
 
 /** The timeline's lane for a placement; null for "Deadline set by each university", which has its own group. */
 export function laneGroup(placement: Placement): LaneGroup | null {

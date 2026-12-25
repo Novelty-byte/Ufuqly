@@ -301,6 +301,11 @@ no gloss, no new library, and CSS does the moving. Reduced motion turns the move
 - **To-do list (26 Dec):** first thing on a scholarship's page after its deadline (`todo-list.tsx`, rules in
   `src/core/todo.ts`). What can be done today comes first, then date order. The result and the IBCC papers are one tick for
   every scholarship. The plan's cards have one line for it, a link beside "Official page".
+- **A page for each category (25 Dec, the auditor's advice):** "Show all" on the plan opens `/plan/<id>/now`, `/after` or
+  `/next` (`lane-view.tsx`; the example plan has the same under `/example`). It has every card, the bar that leads to the
+  other categories, and the plan's two switches. They travel in the address (`?free=1&late=1`), so both pages show the same.
+- **Yes to a test (25 Dec, the auditor's find):** "Have you taken the SAT?" takes Yes, tapped or typed ("haan", "I have"), and
+  then asks for the score. "No score yet" is always there. The English test question works the same way.
 - **Two boards (25 Dec):** two marksheets with the same marks, a gate, and the days ticking to 6 October (`boards.tsx`,
   `board-race.tsx`). A marksheet turns over when that board's result is out and goes up through the gate when the papers
   are ready; then the gate shuts. Everything on the screen follows from one number, the days left. The words take the half

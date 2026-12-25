@@ -85,13 +85,71 @@ test("a scholarship opens from the plan, and only from the student's own plan", 
   await expect(page.getByRole("heading", { name: "This scholarship isn't in your plan" })).toBeVisible();
 });
 
-test("extra 1, what-if: a deadline inside the 2 late weeks changes lane, and the saved plan stays", async ({ page }) => {
+test("Show all opens the category on its own page, with every scholarship in it and a way back", async ({ page }) => {
   await openPlan(page);
+  let opened = 0;
+  for (const [group, title] of [["now", "Apply now"], ["next", "Next cycle"]]) {
+    const more = lane(page, group).getByRole("link", { name: new RegExp(`^${title}: Show all \\d+$`) });
+    if ((await more.count()) === 0) continue; // a short category is already complete on the plan
+    opened++;
+    const all = Number((await more.innerText()).match(/\d+/)?.[0]);
+    const first = await lane(page, group).getByRole("article").first().getByRole("heading").innerText();
+    expect(await lane(page, group).getByRole("article").count()).toBeLessThan(all);
+    await more.tap();
+    await page.waitForURL(`**${planPath}/${group}`);
+    // Next keeps the page before in the document, hidden
+    const main = page.locator("main").filter({ visible: true });
+    await expect(main.getByRole("heading", { level: 1 })).toHaveText(`${title}${all}`);
+    await expect(main.getByRole("article")).toHaveCount(all);
+    await expect(main.getByRole("article").first().getByRole("heading")).toHaveText(first.replace(/\s+/g, " "));
+    await expect(page).toHaveTitle(new RegExp(`^${title} \\|`));
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+    for (const target of await main.locator("button:visible, a:visible:not(h3 a)").all()) {
+      expect((await target.boundingBox())?.height, await target.innerText()).toBeGreaterThanOrEqual(44);
+    }
+    await main.getByRole("link", { name: "Your plan" }).tap();
+    await page.waitForURL(`**${planPath}`);
+    await expect(lane(page, group).getByRole("article").first()).toBeVisible();
+  }
+  expect(opened).toBeGreaterThan(0);
+});
+
+test("a category's page keeps the plan's filter, leads to the other categories, and opens only for its own student", async ({ page, browser }) => {
+  await openPlan(page);
+  await page.getByRole("button", { name: "No upfront cost" }).tap();
+  const more = page.locator("main").getByRole("link", { name: /: Show all \d+$/ }).first();
+  if (await more.count()) await expect(more).toHaveAttribute("href", /\?free=1$/);
+
+  await page.goto(`${planPath}/next?free=1`);
+  const main = page.locator("main").filter({ visible: true });
+  const filter = main.getByRole("button", { name: "No upfront cost" });
+  await expect(filter).toHaveAttribute("aria-pressed", "true");
+  const few = await main.getByRole("article").count();
+  await expect.poll(async () => {
+    if ((await filter.getAttribute("aria-pressed")) === "true") await filter.tap();
+    return filter.getAttribute("aria-pressed");
+  }).toBe("false");
+  expect(await main.getByRole("article").count()).toBeGreaterThanOrEqual(few);
+
+  const tabs = main.getByRole("navigation", { name: "Parts of your plan" });
+  await expect(tabs.getByRole("link", { name: /^Next cycle/ })).toHaveAttribute("aria-current", "page");
+  await tabs.getByRole("link", { name: /^Apply now/ }).tap();
+  await page.waitForURL(`**${planPath}/now`);
+  await expect(page.locator("main").filter({ visible: true }).getByRole("heading", { level: 1 })).toHaveText(/^Apply now\d+$/);
+
+  const stranger = await (await browser.newContext()).newPage();
+  await stranger.goto(`${planPath}/now`);
+  await expect(stranger.getByRole("heading", { level: 1 })).toHaveText(messages.plan.missing);
+  await expect(stranger.getByRole("article")).toHaveCount(0);
+  await stranger.context().close();
+});
+
+test("extra 1, what-if: a deadline inside the 2 late weeks changes lane, and the saved plan stays", async ({ page }) => {
+  await page.goto(`${planPath}/next`);
   // A scholarship that needs the final result and still has its deadline ahead. The saved result date is
   // moved to 5 days before it, so a result 2 weeks later misses it.
-  const more = lane(page, "next").getByRole("button", { name: /^Show all/ });
-  if (await more.count()) await more.tap();
-  const waiting = lane(page, "next").getByRole("article").filter({ hasText: "This year's deadline:" }).first();
+  await expect(page.getByRole("article").first()).toBeVisible();
+  const waiting = page.getByRole("article").filter({ hasText: "This year's deadline:" }).first();
   test.skip((await waiting.count()) === 0, "no open scholarship in the plan needs the final result today");
   const name = await waiting.getByRole("heading").innerText();
   const deadline = new Date(`${(await waiting.innerText()).match(/This year's deadline: (.+)/)?.[1]} UTC`).toISOString().slice(0, 10);
