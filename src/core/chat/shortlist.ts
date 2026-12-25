@@ -35,8 +35,12 @@ export function pickFromShortlist(query: string, message: string, shortlist: rea
   const inCountry = (r: ScholarshipRecord) => countryMatches(r.country, shortNames) || words(r.country).some((w) => w !== "multiple" && asked.has(w));
   const items = COVERAGE_ITEMS.filter((item) => COVERAGE_WORDS[item].test(message));
   const covers = (r: ScholarshipRecord) => items.every((item) => r.coverage[item] === "yes" || r.coverage[item] === "partly");
+  // Full cover goes before partial cover, or three partial ones with early deadlines would hide it.
+  const coverRank = (r: ScholarshipRecord) => dueRank(r, today)[0] + (items.every((item) => r.coverage[item] === "yes") ? "0" : "1");
   const located = soonest.filter(inCountry);
-  if (located.length || items.length) return (located.length ? located : soonest).filter(covers).slice(0, MAX_RECORDS);
+  if (located.length || items.length) {
+    return (located.length ? located : soonest).filter(covers).sort((a, b) => coverRank(a).localeCompare(coverRank(b))).slice(0, MAX_RECORDS);
+  }
   return ABOUT_PLAN.test(message) ? soonest.slice(0, MAX_RECORDS) : [];
 }
 

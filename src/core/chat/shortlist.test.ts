@@ -46,6 +46,16 @@ describe("side questions about the student's own shortlist", () => {
     expect(ask("who pays for flights?")).toEqual(["Beta"]);
     expect(ask("can you tell us more?")).toEqual([]);
   });
+  it("puts full cover before partial cover, even when its deadline is later", () => {
+    const partly = ["2027-01-01", "2027-01-05", "2027-01-10"].map((deadline, i) => rec(`Partly${i + 1}`, { deadline, coverage: { flights: "partly" } }));
+    const full = [rec("FullLate", { deadline: "2027-02-20", coverage: { flights: "yes" } }), rec("FullSoon", { deadline: "2027-01-26", coverage: { flights: "yes" } })];
+    const message = "Which of my scholarships cover flights?";
+    expect(pickFromShortlist(lookupQuery(message), message, [...partly, ...full], TODAY).map((r) => r.id)).toEqual(["FullSoon", "FullLate", "Partly1"]);
+  });
+  it("a passed deadline never goes before an open one, whatever it covers", () => {
+    const list = [rec("Passed", { deadline: "2026-11-01", coverage: { flights: "yes" } }), rec("Open", { deadline: "2027-01-05", coverage: { flights: "partly" } })];
+    expect(pickFromShortlist("flights", "who pays for flights?", list, TODAY).map((r) => r.id)).toEqual(["Open", "Passed"]);
+  });
   it("answers about the plan with the next deadlines, passed ones last", () => {
     expect(ask("what is my next deadline?")).toEqual(["Beta", "Alpha", "Delta"]);
   });
