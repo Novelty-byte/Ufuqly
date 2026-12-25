@@ -1,4 +1,4 @@
-import { ArrowUpRight, CircleAlert, TriangleAlert } from "lucide-react";
+import { ArrowUpRight, CircleAlert, ListChecks, TriangleAlert } from "lucide-react";
 import { Link } from "@/components/flight/link";
 import { formatDate } from "@/core/chat/format";
 import { ruleText } from "@/core/chat/reply";
@@ -6,6 +6,7 @@ import { closesSoon, daysBetween } from "@/core/dates";
 import type { LaneResult } from "@/core/lanes";
 import { closedRound } from "@/core/last-round";
 import type { PlanCompetition, PlanRecord, Readiness, SavedItem } from "@/core/plan";
+import type { TodoCount } from "@/core/todo";
 import { COVERAGE_ITEMS, type CoverageValue, type IsoDate } from "@/core/types";
 import { useMessages } from "@/messages/client/context";
 import type { Messages } from "@/messages/en";
@@ -73,6 +74,7 @@ export function PlanCard({
   movedFrom,
   degree = false,
   own = true,
+  todo,
   lastResult,
 }: {
   item: PlanItem;
@@ -87,6 +89,8 @@ export function PlanCard({
   degree?: boolean;
   /** Our own pages about a scholarship open only from the student's own plan, so the example plan has just the official links. */
   own?: boolean;
+  /** How far the student is with its to-do list, on their own plan. */
+  todo?: TodoCount;
   /** The board's newest real result date, for students whose papers go through IBCC. */
   lastResult?: IsoDate;
 }) {
@@ -144,6 +148,12 @@ export function PlanCard({
         <OfficialLink href={record.official_url} label={t.officialFor(record.name)}>
           {t.official}
         </OfficialLink>
+        {todo && (
+          <Link href={`/s/${record.id}#todo`} aria-label={messages.todo.linkFor(record.name, todo.done, todo.total)} className="inline-flex min-h-11 items-center gap-1.5 font-medium text-link underline decoration-link/40 hover:decoration-link">
+            <ListChecks aria-hidden className="size-4 shrink-0" />
+            {messages.todo.link(todo.done, todo.total)}
+          </Link>
+        )}
         {record.college_unitid && !degree && own && (
           <Link href={`/us/${record.college_unitid}`} aria-label={messages.us.planLinkFor(record.name)} className="inline-flex min-h-11 items-center font-medium text-link underline decoration-link/40 hover:decoration-link">
             {messages.us.planLink}

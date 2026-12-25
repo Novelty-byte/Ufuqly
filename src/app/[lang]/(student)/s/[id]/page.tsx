@@ -4,6 +4,7 @@ import { Link } from "@/components/flight/link";
 import { Suspense, type ReactNode } from "react";
 import { HoldingPage } from "@/components/holding-page";
 import { coveredList, OfficialLink } from "@/components/plan/plan-card";
+import { TodoList } from "@/components/plan/todo-list";
 import { GapFigure, GapWords } from "@/components/us/gap";
 import { formatDate } from "@/core/chat/format";
 import { ruleText } from "@/core/chat/reply";
@@ -11,6 +12,7 @@ import { daysBetween, karachiToday } from "@/core/dates";
 import { placeRecord, type LaneResult } from "@/core/lanes";
 import type { ScoreParts } from "@/core/matcher";
 import { fullyFunded, readiness, withRecords, type PlanProfile, type PlanRecord } from "@/core/plan";
+import { todoSteps } from "@/core/todo";
 import { COVERAGE_ITEMS, type CoverageValue, type IsoDate } from "@/core/types";
 import { serverEnv } from "@/lib/env";
 import { studentCost } from "@/lib/gradbuddy/store";
@@ -63,7 +65,8 @@ async function Scholarship({ params }: Pick<PageProps<"/[lang]/s/[id]">, "params
 
   const { record, parts } = item;
   const today = karachiToday();
-  const lane = placeRecord(record, { ...plan.estimate.lanes, today });
+  const ctx = { ...plan.estimate.lanes, today };
+  const lane = placeRecord(record, ctx);
   return (
     <main className="mx-auto max-w-3xl px-5 pt-6 pb-16 sm:px-6 sm:pt-10">
       <Link href={`/plan/${student}`} className={linkClass}>
@@ -76,6 +79,10 @@ async function Scholarship({ params }: Pick<PageProps<"/[lang]/s/[id]">, "params
       </p>
 
       <Deadline record={record} lane={lane} today={today} resultDate={plan.estimate.clock.resultDate} degree={plan.estimate.clock.hecReminder} />
+
+      <Section id="todo" title={messages.todo.title}>
+        <TodoList steps={todoSteps({ record, lane, ctx, readiness: readiness(record, profile.tests), degree: plan.estimate.clock.hecReminder }, messages)} saved={plan.todo} />
+      </Section>
 
       <Section title={t.covers}>
         <ul className="divide-y rounded-card border bg-card">
@@ -146,9 +153,9 @@ async function CollegeCostCard({ student, unitid, fields }: { student: string; u
   );
 }
 
-function Section({ title, children }: { title: string; children: ReactNode }) {
+function Section({ id, title, children }: { id?: string; title: string; children: ReactNode }) {
   return (
-    <section className="rise mt-10">
+    <section id={id} className="rise mt-10">
       <h2 className="mb-4 text-h3">{title}</h2>
       {children}
     </section>

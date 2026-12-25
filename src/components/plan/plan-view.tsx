@@ -9,6 +9,7 @@ import { lateContext, whatIfLate, type LaneContext, type Placement } from "@/cor
 import { groupByLane, LANE_GROUPS, WAIT_PER_CARD, type LaneGroup, type PlanCompetition, type Placed } from "@/core/plan";
 import type { ResultClock } from "@/core/result-clock";
 import type { IsoDate } from "@/core/types";
+import { todoCount, todoSteps, type TodoDone } from "@/core/todo";
 import { useMessages } from "@/messages/client/context";
 import { CalendarPanel } from "./calendar-panel";
 import { LaneNav } from "./lane-nav";
@@ -24,7 +25,7 @@ const actionClass =
   "inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-xl px-5 py-2.5 text-center font-medium transition-[background-color,scale] duration-(--motion-fast) active:scale-97";
 
 /** The plan as the student sees it. The what-if, the filter and the calendar all run here, in the browser. */
-export function PlanView({ today, clock, ctx, items, wait, own }: { today: IsoDate; clock: ResultClock; ctx: LaneContext; items: PlanItem[]; wait: PlanCompetition[]; /** What only the student's own plan can do; null on the example plan. */ own: { more: PlanCompetition[]; choices: CalendarChoices; shareUrl: string; reminderEmail: string | null } | null }) {
+export function PlanView({ today, clock, ctx, items, wait, own }: { today: IsoDate; clock: ResultClock; ctx: LaneContext; items: PlanItem[]; wait: PlanCompetition[]; /** What only the student's own plan can do; null on the example plan. */ own: { more: PlanCompetition[]; choices: CalendarChoices; todo: TodoDone; shareUrl: string; reminderEmail: string | null } | null }) {
   const messages = useMessages();
   const t = messages.plan;
   const [late, setLate] = useState(false);
@@ -57,7 +58,7 @@ export function PlanView({ today, clock, ctx, items, wait, own }: { today: IsoDa
 
   const card = ({ item, lane }: Placed<PlanItem>, competitions?: PlanCompetition[]) => (
     <li key={item.record.id} className="rise">
-      <PlanCard item={item} lane={lane} today={today} resultDate={late ? lateCtx.resultDate : ctx.resultDate} wait={competitions} movedFrom={movedFrom.get(item.record.id)} degree={degree !== null} own={own !== null} lastResult={clock.papersReadyTo ? clock.target?.lastResult : undefined} />
+      <PlanCard item={item} lane={lane} today={today} resultDate={late ? lateCtx.resultDate : ctx.resultDate} wait={competitions} movedFrom={movedFrom.get(item.record.id)} degree={degree !== null} own={own !== null} todo={own ? todoCount(todoSteps({ record: item.record, lane, ctx: late ? lateCtx : ctx, readiness: item.readiness, degree: degree !== null }, messages), own.todo) : undefined} lastResult={clock.papersReadyTo ? clock.target?.lastResult : undefined} />
     </li>
   );
 

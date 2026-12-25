@@ -253,6 +253,44 @@ export const messages = {
     official: "Open the official page",
     checked: (date: string) => `Last checked ${date}`,
   },
+  // The to-do list on a scholarship's page, and its count on the plan.
+  todo: {
+    title: "Your to-do list",
+    count: (done: number, total: number) => `${done} of ${total} done`,
+    link: (done: number, total: number) => `To-do list: ${done} of ${total} done`,
+    linkFor: (name: string, done: number, total: number) => `To-do list for ${name}: ${done} of ${total} done`,
+    end: "Check the official page for the full list.",
+    failed: "That tick wasn't saved. Try again.",
+    by: (date: string) => `By ${date}.`,
+    testBy: (date: string) => `Have your score by ${date}.`,
+    test: {
+      missing: (text: string) => `Take the test: ${text}`,
+      score_low: (text: string) => `Raise your score: ${text}`,
+      maybe: (text: string) => `Check if you need this test: ${text}`,
+      asWritten: (text: string) => `Check the tests: ${text}`,
+    },
+    result: {
+      board: "Get your board result",
+      part1: "Get your Part I or AS result",
+      degree: "Finish your degree",
+      expected: (date: string) => `Expected around ${date}.`,
+      sendLater: (date: string) => `Expected around ${date}. You can apply before it and send it later.`,
+      tooLate: (date: string, round: string) => `Expected around ${date}. That's too late for this round (${round}), so get ready for the next one.`,
+    },
+    papers: {
+      title: "Get your papers attested by IBCC",
+      hec: "Get your degree attested by HEC",
+      by: (date: string) => `Start by ${date}. It takes 3 to 6 weeks.`,
+      now: "It takes 3 to 6 weeks, so you can start today.",
+      whenResult: "Start when your result comes. It takes 3 to 6 weeks.",
+      after: "Start when your result comes. It takes 3 to 6 weeks, so check if you can send these papers later.",
+      tight: (inHand: boolean, due: string) => `${inHand ? "Start today" : "Start the day your result comes"}. It takes 3 to 6 weeks, so your papers may not be ready by ${due}.`,
+      late: (inHand: boolean, ready: string, due: string) => `Even if you start ${inHand ? "today" : "the day your result comes"}, your papers may not be ready before ${ready}. The deadline is ${due}, so ask if you can send them later.`,
+    },
+    apply: "Apply on the official page",
+    upload: { board: "Upload your result", degree: "Upload your degree" },
+    next: { title: "Look out for the next round", note: "Its date isn't announced yet. Check the official page." },
+  },
   // The reminder emails.
   email: {
     titles: {

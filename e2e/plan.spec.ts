@@ -5,6 +5,7 @@ import { createServerClient } from "@supabase/ssr";
 import { createClient } from "@supabase/supabase-js";
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
 import { addDays, karachiToday } from "../src/core/dates";
+import { savePlan } from "../src/lib/plan/data";
 import { messages } from "../src/messages/en";
 import { chatPage, chips, facts, launcher, makePlan, panel } from "./chat";
 
@@ -179,6 +180,58 @@ test("extra 4, calendar: the student chooses what goes in, and the .ics has only
   await expect(picker.getByRole("status")).toHaveText(t.saving.saved);
   await own().from("plans").update({ calendar_choices: {} }).eq("profile_id", studentId());
   await own().from("profiles").update({ fields: was?.fields }).eq("id", studentId());
+});
+
+test("the to-do list: ticks are saved, count on the plan, and never show on the shared link", async ({ page, browser }) => {
+  const t = messages.todo;
+  await openPlan(page);
+  const card = lane(page, "now").getByRole("article").first();
+  const link = card.getByRole("link", { name: /^To-do list for/ });
+  const total = Number(/of (\d+) done/.exec(await link.innerText())?.[1]);
+  expect(total).toBeGreaterThan(1);
+  await expect(link).toHaveText(t.link(0, total));
+  await link.tap();
+  const list = page.locator("#todo");
+  const count = list.getByRole("status");
+  await expect(list.getByRole("heading", { name: t.title })).toBeInViewport();
+  await expect(list.getByRole("checkbox")).toHaveCount(total);
+  for (const label of await list.locator("label").all()) expect((await label.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+
+  // a tick that can't be saved goes back, and says so
+  await page.route("**/s/*", (route) => (route.request().method() === "POST" ? route.abort() : route.continue()));
+  await list.getByRole("checkbox", { name: t.apply }).click();
+  await expect(list.getByRole("alert")).toHaveText(t.failed);
+  await expect(count).toHaveText(t.count(0, total));
+  await page.unroute("**/s/*");
+
+  // two quick ticks are both kept
+  await list.getByRole("checkbox", { name: t.apply }).check();
+  await list.getByRole("checkbox", { name: t.papers.title }).check();
+  await expect(count).toHaveText(t.count(2, total));
+  const id = new URL(page.url()).pathname.split("/").at(-1);
+  const saved = async () => (await own().from("plans").select("items, result_estimate, confidence, share_token, todo_done").eq("profile_id", studentId()).single()).data;
+  await expect.poll(async () => (await saved())?.todo_done).toEqual({ [`apply:${id}`]: true, papers: true });
+  await page.goBack();
+  await expect(link).toHaveText(t.link(2, total));
+  // the attested papers are the same for every scholarship, so they count on the next card too
+  await expect(lane(page, "now").getByRole("article").nth(1).getByRole("link", { name: /^To-do list for/ })).toHaveText(/1 of \d+ done/);
+
+  // a rebuilt plan and a reload keep them
+  const plan = await saved();
+  await savePlan(own(), studentId(), { items: plan?.items, result_estimate: plan?.result_estimate, confidence: plan?.confidence });
+  await page.goto(`/s/${id}`);
+  await expect(count).toHaveText(t.count(2, total));
+  await expect(list.getByRole("checkbox", { name: t.apply })).toBeChecked();
+  await list.getByRole("checkbox", { name: t.apply }).uncheck();
+  await expect.poll(async () => (await saved())?.todo_done).toEqual({ papers: true });
+
+  const parent = await browser.newPage();
+  const body = await (await parent.goto(`/share/${plan?.share_token}`))?.text();
+  await expect(parent.getByRole("heading", { name: "Can apply now" })).toBeVisible();
+  for (const word of ["todo_done", `apply:${id}`, "To-do list:"]) expect(body, word).not.toContain(word);
+  await parent.close();
+  await own().from("plans").update({ todo_done: {} }).eq("profile_id", studentId());
 });
 
 test("extra 6, sharing: the WhatsApp link opens in a fresh browser, with no profile fields in the response", async ({ page, browser }) => {
