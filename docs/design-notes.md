@@ -241,8 +241,10 @@ holds content: the page is in the DOM underneath and the loader is `aria-hidden`
   (`scene-motion.tsx`). With reduced motion they are still.
 - **Header (the user's choice, 23 Dec):** the same warm off-white bar (`#FBFAF6`) on every page, so it stands apart from
   the landing page's blue. The page you are on has the horizon under its link. Links to every student page, never to `/admin`. Under a mouse or keyboard
-  focus a link's text glitches for a moment, then reads normally again (`glitch.tsx`). The copies are hidden from
-  screen readers, and reduced motion turns it off.
+  focus the letters of a header button or a menu link turn into ASCII signs one by one and back (`ascii-wave.tsx`; the
+  user's choice, 26 Dec, in place of a glitch). A letter is itself again just before the next but one turns, and the
+  longest words take under a second. Each link and button has its words as its `aria-label`, because a screen reader
+  can't read a word in pieces. Reduced motion turns it off.
 - **Pages kept in the document (23 Dec):** Next keeps the last few pages in the document with `display: none`. A rule
   on `body` that looks for something in a page (`body:has(…)`) must leave hidden pages out, as the chat's rule in
   globals.css does, and ids must differ between layouts (`#landing` and `#page`).

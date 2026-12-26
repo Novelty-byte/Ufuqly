@@ -3,7 +3,7 @@
 import { Link } from "@/components/flight/link";
 import { useRef, useState } from "react";
 import { useMessages } from "@/messages/client/context";
-import { Glitch } from "./glitch";
+import { AsciiWave } from "./ascii-wave";
 import { LanguageChoice } from "./language-choice";
 
 /** Every student screen, as large links over the dimmed page. A native dialog keeps the focus and closes on Esc. */
@@ -27,6 +27,7 @@ export function SiteMenu() {
     <>
       <button
         type="button"
+        aria-label={t.menu}
         aria-haspopup="dialog"
         aria-expanded={open}
         onClick={() => {
@@ -36,13 +37,13 @@ export function SiteMenu() {
         }}
         className="menu-toggle"
       >
-        <Glitch>{t.menu}</Glitch>
+        <AsciiWave>{t.menu}</AsciiWave>
         <span aria-hidden className="menu-lines" />
       </button>
       <dialog ref={dialog} aria-label={t.menu} onClose={() => setOpen(false)} onClick={(e) => e.target === e.currentTarget && close()} data-lenis-prevent className="site-menu dark">
         <div className="site-menu-top">
-          <button type="button" onClick={close} className="menu-toggle">
-            <Glitch>{t.close}</Glitch>
+          <button type="button" aria-label={t.close} onClick={close} className="menu-toggle">
+            <AsciiWave>{t.close}</AsciiWave>
             <span aria-hidden className="menu-lines menu-lines-x" />
           </button>
         </div>
@@ -50,8 +51,8 @@ export function SiteMenu() {
           <ul>
             {LINKS.map(([href, label]) => (
               <li key={href}>
-                <Link href={href} onClick={close} aria-current={path === href || path.startsWith(`${href}/`) ? "page" : undefined}>
-                  {label}
+                <Link href={href} aria-label={label} onClick={close} aria-current={path === href || path.startsWith(`${href}/`) ? "page" : undefined}>
+                  <AsciiWave>{label}</AsciiWave>
                 </Link>
               </li>
             ))}

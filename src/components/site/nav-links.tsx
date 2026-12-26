@@ -3,7 +3,7 @@
 import { Link } from "@/components/flight/link";
 import { usePathname } from "next/navigation";
 import { useMessages } from "@/messages/client/context";
-import { Glitch } from "./glitch";
+import { AsciiWave } from "./ascii-wave";
 
 /** The bar's links on a laptop; the page you are on, or are inside of, has the horizon under its name. */
 export function NavLinks({ path }: { path?: string }) {
@@ -16,8 +16,8 @@ export function NavLinks({ path }: { path?: string }) {
     ["/check", t.check],
   ] as const;
   return LINKS.map(([href, label]) => (
-    <Link key={href} href={href} aria-current={path === href || path?.startsWith(`${href}/`) ? "page" : undefined} className="site-link">
-      <Glitch>{label}</Glitch>
+    <Link key={href} href={href} aria-label={label} aria-current={path === href || path?.startsWith(`${href}/`) ? "page" : undefined} className="site-link">
+      <AsciiWave>{label}</AsciiWave>
     </Link>
   ));
 }

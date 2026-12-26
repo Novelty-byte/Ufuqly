@@ -1,5 +1,5 @@
 // The landing page and the header, on a phone and on a laptop. Nothing here calls Gemini or signs anyone in.
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import { messages } from "../src/messages/en";
 import { leaveFirstScreen } from "./chat";
 
@@ -41,7 +41,7 @@ test("an address with the language in it leads to the plain one", async ({ reque
   }
 });
 
-test("every other page has its own scene, and the header's glitch doesn't change what its links are called", async ({ page, isMobile }) => {
+test("every other page has its own scene, and the header's ASCII wave doesn't change what its links are called", async ({ page, isMobile }) => {
   const seen = new Set<string>();
   for (const path of ["/start", "/compete", "/check", "/us", "/settings"]) {
     await page.goto(path);
@@ -54,7 +54,40 @@ test("every other page has its own scene, and the header's glitch doesn't change
   const link = page.locator(".site-header").getByRole("link", { name: messages.nav.compete, exact: true });
   await link.hover();
   await expect(link).toHaveAccessibleName(messages.nav.compete);
-  expect(await link.locator(".glitch").evaluate((el) => getComputedStyle(el).animationName)).toBe("glitch-word");
+  await expect(link).toHaveText(messages.nav.compete);
+});
+
+test("under the mouse each letter turns into a sign and back before the next but one, all within a second", async ({ page, isMobile, context, baseURL }) => {
+  test.skip(isMobile, "no mouse");
+  for (const value of ["en", "ur"]) {
+    await context.addCookies([{ name: "lang", value, url: baseURL as string }]);
+    await page.goto("/check");
+    const wave = async (button: Locator) => {
+      await page.mouse.move(0, 300); // the menu opens with the mouse already on Close
+      const [width, words] = [(await button.boundingBox())?.width, await button.innerText()];
+      await expect(button).toHaveAccessibleName(words); // not letter by letter
+      await button.hover();
+      const turns = await button.locator(".ascii").evaluate((el) =>
+        el.getAnimations({ subtree: true }).filter((a) => (a as CSSAnimation).animationName === "ascii-sign").map((a) => {
+          const { delay, endTime } = (a.effect as KeyframeEffect).getComputedTiming();
+          return { start: Number(delay), end: Number(endTime) };
+        }).sort((a, b) => a.start - b.start),
+      );
+      expect(turns.length, words).toBe(words.replace(/\s/g, "").length);
+      turns.forEach((turn, i) => {
+        expect(turn.end, words).toBeLessThanOrEqual(1000);
+        if (turns[i + 1]) expect(turns[i + 1].start, words).toBeGreaterThan(turn.start);
+        if (turns[i + 2]) expect(turn.end, words).toBeLessThanOrEqual(turns[i + 2].start + 0.01);
+      });
+      expect((await button.boundingBox())?.width, words).toBe(width); // nothing around it moves
+    };
+    for (const button of await page.locator(".site-bar :is(.site-link, .site-cta, [aria-haspopup])").all()) await wave(button);
+    await page.locator(".site-bar [aria-haspopup]").click();
+    const links = page.locator(".site-menu li a");
+    await expect(links).toHaveCount(7);
+    await expect.poll(() => page.locator(".site-menu li").last().evaluate((el) => el.getAnimations().length)).toBe(0); // the links have come in
+    for (const button of await page.locator(".site-menu :is(li a, .menu-toggle)").all()) await wave(button);
+  }
 });
 
 test("without a session, Your plan opens the chat and US costs says how to get some", async ({ page }) => {

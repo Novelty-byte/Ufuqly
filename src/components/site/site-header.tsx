@@ -2,7 +2,7 @@ import Image from "next/image";
 import { Link } from "@/components/flight/link";
 import { Suspense } from "react";
 import { getMessages } from "@/messages/server";
-import { Glitch } from "./glitch";
+import { AsciiWave } from "./ascii-wave";
 import { CurrentNavLinks, NavLinks } from "./nav-links";
 import { SiteMenu } from "./site-menu";
 import { Wordmark } from "./wordmark";
@@ -32,9 +32,9 @@ export async function SiteHeader({ landing = false }: { landing?: boolean }) {
           <Wordmark className="h-7 w-auto" />
         </Link>
         <div className="flex items-center justify-end gap-1.5">
-          <Link href="/start" className="site-cta">
+          <Link href="/start" aria-label={t.start} className="site-cta">
             <Image src="/favicon.svg" alt="" width={24} height={24} unoptimized />
-            <Glitch>{t.start}</Glitch>
+            <AsciiWave>{t.start}</AsciiWave>
           </Link>
           <SiteMenu />
         </div>
