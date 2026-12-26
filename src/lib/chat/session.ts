@@ -119,15 +119,18 @@ export function createChatStore(deps: ChatDeps) {
       set({ log: [...get().log, { role: "student", text: shown }] });
       return run(input);
     },
-    /** On the plan page: a chat that hasn't started in this tab picks up from the saved profile. */
-    openPlan(facts: Facts) {
-      if (get().state) return;
+    /** On the plan page: a chat that hasn't started in this tab picks up from the saved profile. `fresh`: another plan
+     *  was opened from Google, so what this tab still knows belongs to the old one. */
+    openPlan(facts: Facts, fresh = false) {
+      if (get().state && !fresh) return;
       const { lang, messages } = deps.language();
       set({
         state: { v: 1, facts, turns: 1, sideRun: 0, focus: null, history: [], planned: true },
         log: [{ role: "ufuqly", reply: messages.chat.planGreeting, question: "", records: [] }],
         question: planQuestion(messages),
         lang,
+        pending: null,
+        status: "idle",
       });
     },
     /** After a change of language: the open question and its chips again, in the new one. */

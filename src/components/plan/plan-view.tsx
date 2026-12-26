@@ -7,6 +7,7 @@ import type { CalendarChoices } from "@/core/ics";
 import type { HowSure } from "@/core/past-dates";
 import { groupByLane, LANE_GROUPS, type PlanCompetition } from "@/core/plan";
 import type { TodoDone } from "@/core/todo";
+import { GooglePanel } from "@/components/google/google";
 import { useMessages } from "@/messages/client/context";
 import { CalendarPanel } from "./calendar-panel";
 import { LaneNav } from "./lane-nav";
@@ -23,7 +24,7 @@ const actionClass =
   "inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-xl px-5 py-2.5 text-center font-medium transition-[background-color,scale] duration-(--motion-fast) active:scale-97";
 
 /** The plan as the student sees it. The what-if, the filter and the calendar all run here, in the browser. */
-export function PlanView({ plan, sure, base, own }: { plan: PlanData; sure: HowSure | null; /** The plan's address: each category has its own page under it. */ base: string; /** What only the student's own plan can do; null on the example plan. */ own: { more: PlanCompetition[]; choices: CalendarChoices; todo: TodoDone; shareUrl: string; reminderEmail: string | null } | null }) {
+export function PlanView({ plan, sure, base, own }: { plan: PlanData; sure: HowSure | null; /** The plan's address: each category has its own page under it. */ base: string; /** What only the student's own plan can do; null on the example plan. */ own: { more: PlanCompetition[]; choices: CalendarChoices; todo: TodoDone; shareUrl: string; reminderEmail: string | null; /** The Google address the plan is saved to. */ google: string | null } | null }) {
   const messages = useMessages();
   const t = messages.plan;
   const { today, clock, ctx, items, wait } = plan;
@@ -55,6 +56,7 @@ export function PlanView({ plan, sure, base, own }: { plan: PlanData; sure: HowS
           </a>
           <CalendarPanel plan={calendar} more={own.more} saved={own.choices} className={actionClass} />
           <RemindersPanel email={own.reminderEmail} className={actionClass} />
+          <GooglePanel email={own.google} />
         </div>
       )}
 

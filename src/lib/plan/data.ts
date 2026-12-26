@@ -3,6 +3,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import type { ProfileColumns } from "@/core/chat/profile";
+import { hideEmail } from "@/core/google";
 import type { ScholarshipRecord } from "@/core/chat/records";
 import { sharedPlan, type buildPlan, type PlanCompetition, type PlanRecord, type SavedEstimate, type SavedItem, type SharedPlan } from "@/core/plan";
 import type { CalendarChoices } from "@/core/ics";
@@ -26,7 +27,7 @@ export async function loadProfile(db: SupabaseClient, id: string): Promise<Profi
 /** Null without a profile. The address the reminders go to is partly hidden, because students share phones. */
 export async function loadReminderEmail(db: SupabaseClient, id: string): Promise<{ email: string | null } | null> {
   const row = check("profiles", await db.from("profiles").select("email, email_opt_in").eq("id", id).maybeSingle()) as { email: string | null; email_opt_in: boolean } | null;
-  return row && { email: row.email_opt_in && row.email ? row.email.replace(/^(.).*@/, "$1•••@") : null };
+  return row && { email: row.email_opt_in && row.email ? hideEmail(row.email) : null };
 }
 
 // only plan_records returns the college's id: the matcher doesn't need it
@@ -65,6 +66,22 @@ export async function planCompetitions({ db, serverKey }: PlanDb): Promise<PlanC
 /** Saves the plan over the student's last one. The share link, the calendar choices and the to-do ticks stay the same. */
 export async function savePlan(db: SupabaseClient, id: string, plan: ReturnType<typeof buildPlan>): Promise<void> {
   check("plans", await db.from("plans").upsert({ profile_id: id, generated_at: new Date().toISOString(), ...plan }, { onConflict: "profile_id" }));
+}
+
+export type PlanSummary = Pick<ProfileColumns, "board" | "student_group" | "stage"> & { scholarships: number; madeAt: string };
+
+/** Enough of a student's own plan to tell it from another. */
+export async function loadPlanSummary(db: SupabaseClient, id: string): Promise<PlanSummary | null> {
+  const [profile, plan] = await Promise.all([loadProfile(db, id), db.from("plans").select("items, generated_at").eq("profile_id", id).maybeSingle()]);
+  const row = check("plans", plan) as { items: SavedItem[]; generated_at: string } | null;
+  return profile && row && { board: profile.board, student_group: profile.student_group, stage: profile.stage, scholarships: row.items.length, madeAt: row.generated_at };
+}
+
+/** A plan that moved to a Google account is still found at its old address: this is where it is now. */
+export async function planMovedTo(db: SupabaseClient, old: string): Promise<string | null> {
+  if (!z.uuid().safeParse(old).success) return null;
+  const row = check("moved_plans", await db.from("moved_plans").select("new_id").eq("old_id", old).maybeSingle()) as { new_id: string } | null;
+  return row?.new_id ?? null;
 }
 
 export type OwnPlan = { shareToken: string; items: SavedItem[]; estimate: SavedEstimate; records: PlanRecord[]; choices: CalendarChoices; /** Ticked off in the to-do lists. */ todo: TodoDone };

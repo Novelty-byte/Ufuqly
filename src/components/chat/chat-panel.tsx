@@ -4,6 +4,7 @@ import { ArrowUp, LoaderCircle, Maximize2, RotateCcw, X } from "lucide-react";
 import Image from "next/image";
 import { fly } from "@/components/flight/fly";
 import { Link } from "@/components/flight/link";
+import { GoogleButton } from "@/components/google/google";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent, type RefObject } from "react";
 import { cn } from "cn";
@@ -170,6 +171,7 @@ export function ChatPanel({ inputRef, onClose }: { inputRef: RefObject<HTMLTextA
         {!session.state && log.length === 1 && (
           <div data-item className="chat-item">
             <LanguageChoice reopenChat={Boolean(onClose)} />
+            {!onClose && <GoogleButton from="start" asLink className="mt-1" />}
           </div>
         )}
         {busy && (

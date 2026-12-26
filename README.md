@@ -19,7 +19,7 @@ Made for Cosmo Hacks 2026.
 | `/compete` | Contests and hackathons that fit the student's class, age, group and fields first, and the NSTC route to the olympiads |
 | `/check` | Paste a scholarship message and see warning signs, our own record of the programme and what the web says |
 | `/us` | What a US college would really cost, with costs from GradBuddy |
-| `/settings` | Turn reminders off, or delete everything |
+| `/settings` | Turn reminders off, sign out of Google, or delete everything |
 
 Staff review new records at `/admin`, behind an emailed sign-in link and a role check.
 
@@ -28,7 +28,7 @@ Staff review new records at `/admin`, behind an emailed sign-in link and a role 
 - Code decides what happens next in the chat and which facts are kept, and it checks every reply before it is shown.
 - A link, date, amount or programme name in a chat reply must come from our records.
 - The scam check's verdict comes from fixed rules in the code. Phone numbers, CNIC numbers and email addresses are removed from pasted text before it is sent anywhere.
-- Students use anonymous sign-in. An email address is stored only for reminders.
+- Students plan without signing in. An email address is stored only for reminders, or when a student saves the plan to their Google account to open it on another device.
 - The weekly pipeline never publishes. What it finds waits in a queue for a person to approve.
 
 ## Built with

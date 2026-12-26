@@ -103,4 +103,12 @@ describe("chat session", () => {
     store.openPlan({ birthYear: 2008 });
     expect(store.get().question).toEqual(question);
   });
+
+  it("starts again when another plan was opened from Google", async () => {
+    const { store } = setup();
+    await store.send({ type: "text", text: "hi" }, "hi");
+    store.openPlan({ birthYear: 2009 }, true);
+    expect(store.get()).toMatchObject({ status: "idle", pending: null, question: { id: "plan" }, state: { planned: true, facts: { birthYear: 2009 } } });
+    expect(store.get().log).toHaveLength(1);
+  });
 });

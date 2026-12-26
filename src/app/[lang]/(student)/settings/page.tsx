@@ -2,13 +2,14 @@ import { ArrowLeft } from "lucide-react";
 import type { Metadata } from "next";
 import { Link } from "@/components/flight/link";
 import { Suspense, type ReactNode } from "react";
+import { GoogleButton, SignOutForm } from "@/components/google/google";
 import { HoldingPage } from "@/components/holding-page";
 import { DeleteForm, ForgetChat, StopForm, TurnOffForm } from "@/components/settings/forms";
 import { serverEnv } from "@/lib/env";
 import { loadReminderEmail } from "@/lib/plan/data";
 import { readStopToken } from "@/lib/reminders/run";
 import { loadSaved } from "@/lib/saved/data";
-import { currentUserId, supabaseServer } from "@/lib/supabase/server";
+import { currentAccount, supabaseServer } from "@/lib/supabase/server";
 import { Scene } from "@/components/site/scene";
 import { getMessages } from "@/messages/server";
 
@@ -50,13 +51,16 @@ async function Settings({ searchParams }: Pick<PageProps<"/[lang]/settings">, "s
   }
 
   const db = await supabaseServer();
-  const student = await currentUserId(db);
+  const account = await currentAccount(db);
+  const student = account?.id;
   const [reminders, items] = student ? await Promise.all([loadReminderEmail(db, student), loadSaved(db, student)]) : [null, []];
-  if (!reminders && items.length === 0) {
+  if (!reminders && items.length === 0 && !account?.google) {
     const deleted = done === "deleted";
+    const out = done === "out";
     return (
-      <HoldingPage title={deleted ? t.data.done : t.nothing} text={deleted ? t.data.doneText : t.nothingText}>
-        {deleted && <ForgetChat />}
+      <HoldingPage title={deleted ? t.data.done : out ? messages.google.out : t.nothing} text={deleted ? t.data.doneText : out ? messages.google.outText : t.nothingText}>
+        {(deleted || out) && <ForgetChat />}
+        {!deleted && <GoogleButton from="start" />}
         <Link href="/start" className={linkClass}>
           {messages.plan.start}
         </Link>
@@ -82,6 +86,13 @@ async function Settings({ searchParams }: Pick<PageProps<"/[lang]/settings">, "s
               <TurnOffForm />
             </>
           )}
+        </Block>
+      )}
+      {account?.google && (
+        <Block title={messages.google.title}>
+          <p>{messages.google.text(account.google)}</p>
+          <p className="mt-1 mb-4 text-small text-muted-foreground">{messages.google.signOutNote}</p>
+          <SignOutForm />
         </Block>
       )}
       <Block title={t.data.title}>

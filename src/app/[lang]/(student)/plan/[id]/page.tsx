@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
+import { redirect } from "next/navigation";
 import { Link } from "@/components/flight/link";
 import { Suspense } from "react";
 import { ChatWindow } from "@/components/chat/chat-window";
+import { GoogleButton } from "@/components/google/google";
 import { HoldingPage } from "@/components/holding-page";
 import { PlanView } from "@/components/plan/plan-view";
 import { toFacts } from "@/core/chat/profile";
@@ -11,8 +13,8 @@ import { howSure } from "@/core/past-dates";
 import { moreToAdd, planCards, whileYouWait } from "@/core/plan";
 import { loadBoardData } from "@/lib/chat/data";
 import { serverEnv } from "@/lib/env";
-import { loadPlan, loadProfile, loadReminderEmail, planCompetitions } from "@/lib/plan/data";
-import { currentUserId, supabaseServer } from "@/lib/supabase/server";
+import { loadPlan, loadProfile, loadReminderEmail, planCompetitions, planMovedTo } from "@/lib/plan/data";
+import { currentAccount, supabaseServer } from "@/lib/supabase/server";
 import { Scene } from "@/components/site/scene";
 import { getMessages } from "@/messages/server";
 
@@ -42,7 +44,8 @@ async function Plan({ params }: Pick<PageProps<"/[lang]/plan/[id]">, "params">) 
   const { id } = await params;
   const db = await supabaseServer();
   // The id is the student's own: nobody else's plan opens, whatever the address says.
-  if ((await currentUserId(db)) === id) {
+  const student = await currentAccount(db);
+  if (student?.id === id) {
     const at = { db, serverKey: serverEnv().SERVER_RECORDS_KEY };
     const [profile, plan, competitions, reminders, boards] = await Promise.all([loadProfile(db, id), loadPlan(at, id), planCompetitions(at), loadReminderEmail(db, id), loadBoardData(db)]);
     if (profile && plan) {
@@ -54,7 +57,7 @@ async function Plan({ params }: Pick<PageProps<"/[lang]/plan/[id]">, "params">) 
       const shareUrl = `${head.get("x-forwarded-proto") ?? "http"}://${head.get("host")}/share/${plan.shareToken}`;
       return (
         <>
-          <PlanView sure={sure} plan={{ today, clock, ctx: { ...plan.estimate.lanes, today }, items, wait: whileYouWait(competitions, profile, today) }} base={`/plan/${id}`} own={{ more: moreToAdd(competitions, profile, today), choices: plan.choices, todo: plan.todo, shareUrl, reminderEmail: reminders?.email ?? null }} />
+          <PlanView sure={sure} plan={{ today, clock, ctx: { ...plan.estimate.lanes, today }, items, wait: whileYouWait(competitions, profile, today) }} base={`/plan/${id}`} own={{ more: moreToAdd(competitions, profile, today), choices: plan.choices, todo: plan.todo, shareUrl, reminderEmail: reminders?.email ?? null, google: student.google }} />
           {/* its own boundary, so the plan and the chat start up one after the other */}
           <Suspense>
             <ChatWindow planFacts={toFacts(profile)} />
@@ -63,8 +66,11 @@ async function Plan({ params }: Pick<PageProps<"/[lang]/plan/[id]">, "params">) 
       );
     }
   }
+  const moved = student && student.id !== id && (await planMovedTo(db, id));
+  if (moved) redirect(`/plan/${moved}`);
   return (
     <HoldingPage title={t.missing} text={t.missingText}>
+      <GoogleButton from="start" />
       <Link href="/start" className="inline-flex min-h-11 items-center font-medium text-link underline">
         {t.start}
       </Link>

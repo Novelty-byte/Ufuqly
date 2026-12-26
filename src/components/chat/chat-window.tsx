@@ -117,7 +117,10 @@ export function ChatWindow({ planFacts }: { /** On the plan page: the saved prof
   );
 
   useEffect(() => {
-    if (planFacts) chatStore.openPlan(planFacts);
+    if (!planFacts) return;
+    const opened = new URLSearchParams(window.location.search).get("google") === "opened";
+    chatStore.openPlan(planFacts, opened);
+    if (opened) window.history.replaceState(null, "", window.location.pathname); // once, not on every reload
   }, [planFacts]);
 
   // Focus follows the window: the text box when it opens, back to the launcher when it closes.
