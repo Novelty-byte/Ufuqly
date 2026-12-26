@@ -1,7 +1,9 @@
 import { Link } from "@/components/flight/link";
 import { Plane } from "lucide-react";
+import Image from "next/image";
 import { LOGO_LETTERS, LOGO_SIZE, Wordmark } from "@/components/site/wordmark";
 import { getMessages } from "@/messages/server";
+import campus from "./close-campus.webp";
 import { CloseName } from "./close-name";
 
 export async function Close() {
@@ -28,6 +30,8 @@ export async function Close() {
           </Link>
         </div>
         <div className="close-foot">
+          {/* a student on the way to a university. Its sky is cut out, so it stands in this night, behind the arc */}
+          <Image src={campus} alt="" sizes="(width >= 64rem) 24rem, 18rem" draggable={false} className="close-campus" />
           <span aria-hidden className="close-flight">
             <Plane className="close-plane" />
           </span>

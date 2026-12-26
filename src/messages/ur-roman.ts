@@ -39,6 +39,7 @@ export const messages: Messages = {
       start: "Plan shuru karein",
       dates: "Result ki dates dekhein",
       example: "Example plan dekhein",
+      for: "Pakistani students ke liye",
       book: "Ufuqly ki kitaab. Ghumane ke liye drag karein ya arrow keys use karein",
     },
     dates: {
@@ -98,7 +99,7 @@ export const messages: Messages = {
       lead: "Kuch sawalon ke jawab dein, Ufuqly plan bana dega.",
       start: "Plan shuru karein",
       promise: "Har link official site par jata hai. Ufuqly kabhi fees ya paise nahi mangta.",
-      photos: "Photos: Jacek Dylag aur Nathaniel Sison, Unsplash se.",
+      photos: "Photos: Jacek Dylag, Nathaniel Sison, Julio Lopez, freestocks, algoleague, Keming Tan, Mille Sanders aur Daniyar Orazov, Unsplash se.",
       sources: "US ka kharcha GradBuddy se aata hai.",
       footer: "Footer",
     },

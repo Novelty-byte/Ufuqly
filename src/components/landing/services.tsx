@@ -2,12 +2,21 @@
 
 import gsap from "gsap";
 import { ArrowLeft, ArrowRight, ArrowUpRight } from "lucide-react";
+import Image, { type StaticImageData } from "next/image";
 import { Link } from "@/components/flight/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Wordmark } from "@/components/site/wordmark";
 import { useMessages } from "@/messages/client/context";
-import { CardPicture } from "./card-picture";
+import checkPhoto from "./card-check.webp";
+import competePhoto from "./card-compete.webp";
+import planPhoto from "./card-plan.webp";
+import remindPhoto from "./card-remind.webp";
+import usPhoto from "./card-us.webp";
+import { ServicesShade } from "./services-shade";
 import { away, front as frontOf, pose } from "./wheel";
+
+/** A real photo for each card, by the card's id in the messages file (docs/design-notes.md section 7). */
+const PHOTOS: Record<string, StaticImageData> = { plan: planPhoto, check: checkPhoto, compete: competePhoto, us: usPhoto, remind: remindPhoto };
 
 /** Moving further than this is a drag, not a click. */
 const SLOP = 6;
@@ -116,6 +125,7 @@ export function Services() {
 
   return (
     <section aria-labelledby="services-title" className="services">
+      <ServicesShade />
       <div className="land-wrap services-head">
         <h2 id="services-title" className="text-h2">
           {t.title}
@@ -180,7 +190,11 @@ export function Services() {
                   style={{ transform: p.transform, zIndex: p.order, visibility: p.shown ? "visible" : "hidden", "--dim": p.dim } as React.CSSProperties}
                 >
                   <article className="service-face">
-                    <CardPicture id={card.id} />
+                    {/* the photo in grey, and in colour over it: the colour opens from the middle when the card comes to the front */}
+                    <div className="service-photo">
+                      <Image src={PHOTOS[card.id]} alt="" sizes="21rem" draggable={false} />
+                      <Image src={PHOTOS[card.id]} alt="" sizes="21rem" draggable={false} className="service-photo-lit" />
+                    </div>
                     <h3 className="text-h3">{card.title}</h3>
                     <p>{card.text}</p>
                     <Link href={card.href} draggable={false} className="service-link">

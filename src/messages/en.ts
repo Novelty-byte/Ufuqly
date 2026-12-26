@@ -39,6 +39,7 @@ export const messages = {
       start: "Start planning",
       dates: "See result dates",
       example: "See an example plan",
+      for: "For Pakistani students",
       book: "The Ufuqly book. Drag it, or use the arrow keys, to turn it around",
     },
     // The first Class 12 result each board gave out in 2026: the hssc_part2 rows of board_result_history.
@@ -100,7 +101,7 @@ export const messages = {
       lead: "Answer a few questions and it's ready.",
       start: "Start planning",
       promise: "Every link goes to the official site. Ufuqly never charges fees or asks for payment.",
-      photos: "Photos by Jacek Dylag and Nathaniel Sison on Unsplash.",
+      photos: "Photos by Jacek Dylag, Nathaniel Sison, Julio Lopez, freestocks, algoleague, Keming Tan, Mille Sanders and Daniyar Orazov on Unsplash.",
       sources: "US costs come from GradBuddy.",
       footer: "Footer",
     },

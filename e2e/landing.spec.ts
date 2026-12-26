@@ -115,6 +115,35 @@ test("dragging brings up the next card without opening its link; a click opens i
   await expect(page).toHaveURL(/\/check$/);
 });
 
+test("each card has its photo, in colour only in front, and its words fit", async ({ page }) => {
+  await toCards(page);
+  const lit = (id: string) => page.locator(`.service[data-card="${id}"] .service-photo-lit`);
+  await expect(lit("plan")).toHaveCSS("clip-path", "inset(0px)");
+  await expect(lit("check")).toHaveCSS("clip-path", "inset(50% 0px)");
+  for (const id of ["check", "compete", "us", "remind", "plan"]) {
+    await page.getByRole("button", { name: t.services.next }).click();
+    await isFront(page, id);
+    await expect(lit(id)).toHaveCSS("clip-path", "inset(0px)");
+    await expect.poll(() => lit(id).evaluate((el: HTMLImageElement) => el.naturalWidth)).toBeGreaterThan(0);
+    expect(await front(page).locator(".service-face").evaluate((el) => el.scrollHeight - el.clientHeight), id).toBe(0);
+    expect((await front(page).locator(".service-photo").boundingBox())?.height, id).toBeGreaterThan(120);
+  }
+});
+
+test("the footer's photo stands beside the words on a laptop, and a phone never loads it", async ({ page, isMobile }) => {
+  await page.goto("/");
+  const photo = page.locator(".close-campus");
+  await page.locator(".close-ask").scrollIntoViewIfNeeded();
+  if (isMobile) {
+    await expect(photo).toBeHidden();
+    expect(await photo.evaluate((el: HTMLImageElement) => el.naturalWidth)).toBe(0);
+    return;
+  }
+  await expect.poll(() => photo.evaluate((el: HTMLImageElement) => el.naturalWidth)).toBeGreaterThan(0);
+  const [words, campus] = [await page.locator(".close-ask .land-button").boundingBox(), await photo.boundingBox()];
+  expect(campus?.x).toBeGreaterThan((words?.x ?? 0) + (words?.width ?? 0));
+});
+
 test("with reduced motion: no intro, everything in place, and the cards crossfade", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
@@ -247,6 +276,9 @@ test("the book stands in the middle, clear of the buttons and the chat's launche
       await expect.poll(async () => (await box(".hero-book-view")).top - (await box(".hero-actions")).bottom, at).toBeGreaterThanOrEqual(0); // the whole square it turns in
       await expect.poll(async () => (await box(".chat-launcher")).top - (await box(".hero-book")).bottom, at).toBeGreaterThan(0); // once it has risen into place
       const book = await box(".hero-book");
+      const who = await box(".hero-for"); // who it's for: under the book, on the first screen
+      expect(who.top, at).toBeGreaterThanOrEqual(book.bottom);
+      expect(who.bottom, at).toBeLessThanOrEqual(height);
       expect(book.width, at).toBeGreaterThan(100);
       expect(Math.abs(book.left + book.width / 2 - width / 2), at).toBeLessThan(2);
     }

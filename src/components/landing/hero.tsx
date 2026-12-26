@@ -71,6 +71,7 @@ export async function Hero() {
             <Book />
           </div>
         </div>
+        <p className="hero-for">{t.for}</p>
       </div>
     </section>
   );

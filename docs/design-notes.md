@@ -168,6 +168,20 @@ holds content: the page is in the DOM underneath and the loader is `aria-hidden`
   (`tUC51WMD7Dk`). They have one grade: less colour, one dusk blue, shadows lifted to navy. They are blended into one
   small picture for laptops (`hero-wide.webp`, 28 KB) and one for phones (`hero-phone.webp`, 14 KB), so nothing
   is blended in the browser. The horizon stands in front of them, and the words have a dark shade behind them.
+- **Who it's for (the user's choice, 26 Dec):** "For Pakistani students" stands on the hero's sea, under the book. It has the
+  room of the chat's launcher, which stays away until the first screen is left; a browser that shows the launcher from the
+  start leaves the words out.
+- **Service cards (the user's choice, 26 Dec):** white cards with a photo, a title, one sentence and one 48px link, instead of
+  five coloured cards with moving drawings. A card that isn't in front has its photo in grey; when it comes to the front the
+  colour opens from the middle, like the horizon in the pitch. Behind them is a grey shader (`services-shade.tsx`): slow, matte
+  folds in plain WebGL at a fifth of the screen's size, 30 pictures a second and only while on the screen. The darkest grey
+  keeps the small text at 4.6:1. The photos are from Unsplash: a student's notes by Julio Lopez (`Juj-Mi2b0DA`), a phone by
+  freestocks (`mw6Onwg4frY`), an algorithm contest by algoleague (`yYWOYeX-jLY`), Brown University by Keming Tan
+  (`xMygEKgsnes`), a calendar by Mille Sanders (`oWpartNqAnM`). All have the same crop, a little less colour and matte blacks.
+- **The footer's student (the user's choice, 26 Dec):** a student with a backpack on the way to a domed university building, by
+  Daniyar Orazov (`U3CREgwOLCs`, tagged "university" and "faculty"). It is one real photo. The student is as photographed; the
+  sky is cut out so the building stands in the footer's own night, two people at the left edge are replaced by the blurred
+  background, and it has the hero's dusk blue. The arc hides its lower edge. From 48rem only: a phone doesn't load it.
 - **Less gloss (the user's choice, 23 Dec):** the WebGL glass sun is gone. The horizon,
   the columns and the result marker have no glow, and the landing page's light blue is softer (`#A9D7E8`).
 - **The book (the user's choice, 24 Dec):** a thick book stands on the hero's horizon: navy cloth, "ufuqly" and a small
