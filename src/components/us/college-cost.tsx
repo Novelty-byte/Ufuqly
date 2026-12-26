@@ -25,7 +25,7 @@ function jobLine(base: CollegeCost, job: CollegeCost, t: Messages["us"]): string
 }
 
 /** GradBuddy's answer for one college. The campus-job button asks once more, then switches between the two. */
-export function CollegeCostView({ unitid, cost: base }: { unitid: string; cost: CollegeCost }) {
+export function CollegeCostView({ unitid, cost: base, example }: { unitid: string; cost: CollegeCost; /** Worked out for the example subject, not for what this student wants to study. */ example: boolean }) {
   const messages = useMessages();
   const t = messages.us;
   const [job, setJob] = useState<CollegeCost | null>(null);
@@ -110,7 +110,7 @@ export function CollegeCostView({ unitid, cost: base }: { unitid: string; cost: 
           <Block title={t.pay.title}>
             <p className="font-heading text-stat">{usd(cost.pay.amount)}</p>
             <p className="mt-1">{cost.pay.scope === "college" ? t.pay.college(cost.major.name, cost.college) : t.pay.national(cost.major.name)}</p>
-            <p className="mt-2 text-small text-muted-foreground">{cost.major.matched ? t.pay.matched(cost.major.name) : t.pay.fallback(cost.major.name)}</p>
+            <p className="mt-2 text-small text-muted-foreground">{example ? t.pay.example(cost.major.name) : cost.major.matched ? t.pay.matched(cost.major.name) : t.pay.fallback(cost.major.name)}</p>
           </Block>
         )}
       </div>

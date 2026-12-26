@@ -131,6 +131,9 @@ export const costSchema = z.object({
 });
 export type CollegeCost = z.infer<typeof costSchema>;
 
+/** A year at the college before any aid. */
+export const yearCost = ({ costs }: Pick<CollegeCost, "costs">): number => costs.tuition + costs.room + costs.other;
+
 export function toCost(answer: unknown, college: string, { major, matched }: ReturnType<typeof matchMajor>): CollegeCost {
   const { explanation, person, link } = answerSchema.parse(answer);
   const scope = major.pay ? payScope(major.pay.basis.source) : null;

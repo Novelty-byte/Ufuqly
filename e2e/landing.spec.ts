@@ -90,11 +90,9 @@ test("under the mouse each letter turns into a sign and back before the next but
   }
 });
 
-test("without a session, Your plan opens the chat and US costs says how to get some", async ({ page }) => {
+test("without a session, Your plan opens the chat", async ({ page }) => {
   await page.goto("/plan");
   await expect(page).toHaveURL(/\/start$/);
-  await page.goto("/us");
-  await expect(page.getByRole("heading", { name: messages.us.index.none })).toBeVisible();
 });
 
 test("the headline is one line for a screen reader, and nothing scrolls sideways", async ({ page }) => {

@@ -1,11 +1,10 @@
-// POST /api/gradbuddy: what one US college costs the signed-in student, from GradBuddy's Plan API. Only
-// colleges in their own plan, or saved from it, are answered, so the route can't be used to call GradBuddy for anything else.
+// POST /api/gradbuddy: what one US college costs, from GradBuddy's Plan API: for the signed-in student's own fields, or
+// for a visitor's example subject. Only colleges in our records are answered, so the route can't be used to call
+// GradBuddy for anything else.
 import { z } from "zod";
-import type { PlanRecord } from "@/core/plan";
-import { serverEnv } from "@/lib/env";
-import { studentCost } from "@/lib/gradbuddy/store";
-import { loadPlan, loadProfile } from "@/lib/plan/data";
-import { loadSaved, savedOutsidePlan } from "@/lib/saved/data";
+import { usColleges } from "@/lib/gradbuddy/open";
+import { openCost, studentCost } from "@/lib/gradbuddy/store";
+import { loadProfile } from "@/lib/plan/data";
 import { currentUserId, supabaseServer } from "@/lib/supabase/server";
 
 const requestSchema = z.object({ unitid: z.string().regex(/^\d{6}$/), campusJob: z.boolean().default(false) });
@@ -17,14 +16,11 @@ export async function POST(request: Request) {
   if (!body.success) return reply({ error: "bad_request" }, 400);
   try {
     const db = await supabaseServer();
-    const student = await currentUserId(db);
-    if (!student) return reply({ error: "not_signed_in" }, 401);
-    const at = { db, serverKey: serverEnv().SERVER_RECORDS_KEY };
-    const [profile, plan] = await Promise.all([loadProfile(db, student), loadPlan(at, student)]);
-    const there = (r: PlanRecord) => r.college_unitid === body.data.unitid;
-    const known = plan && (plan.records.some(there) || (await savedOutsidePlan(at, await loadSaved(db, student), plan)).some(there));
-    if (!profile || profile.stage === "bachelors" || !known) return reply({ error: "not_in_plan" }, 404);
-    const cost = await studentCost(db, student, { ...body.data, fields: profile.fields });
+    const [student, colleges] = await Promise.all([currentUserId(db), usColleges()]);
+    if (!colleges.some((c) => c.unitid === body.data.unitid)) return reply({ error: "unknown_college" }, 404);
+    const profile = student && (await loadProfile(db, student));
+    // the costs are for a bachelor's degree, so a Master's applicant's own fields don't count
+    const cost = student && profile && profile.stage !== "bachelors" ? await studentCost(db, student, { ...body.data, fields: profile.fields }) : await openCost(db, body.data);
     return cost ? reply(cost, 200) : reply({ error: "unavailable" }, 503);
   } catch (e) {
     console.error("gradbuddy route:", (e as Error).message);

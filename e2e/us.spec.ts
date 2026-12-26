@@ -1,7 +1,8 @@
 import { messages } from "../src/messages/en";
 // The US path, reminders and settings, at 390px. One student chats with the real chat route by chips only
-// (no Gemini) and gets a real plan. GradBuddy's recorded answers are put in that student's own cache, so
-// nothing here calls GradBuddy, and the daily run gets a fake sender, so nothing is emailed.
+// (no Gemini) and gets a real plan. GradBuddy's recorded answers are put in that student's own cache, and a
+// visitor's were saved when the site was built, so nothing here calls GradBuddy. The daily run gets a fake
+// sender, so nothing is emailed.
 import { readFileSync } from "node:fs";
 import { createServerClient } from "@supabase/ssr";
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
@@ -187,12 +188,48 @@ test("a monthly gap shows the budget against what the loans need", async ({ page
   await fitsPhone(page);
 });
 
-test("a US college opens only from the student's own plan", async ({ page, request }) => {
+test("the list of US colleges has the student's own first", async ({ page }) => {
+  const { plan } = await reminderState();
+  const own = plan.items.flatMap((i) => plan.records.find((r) => r.id === i.id)?.college_unitid ?? []).sort();
+  expect(own.length).toBeGreaterThan(0);
+  await page.goto("/us");
+  await expect(page.getByRole("heading", { name: messages.us.index.own })).toBeVisible();
+  const links = await page.locator("main ul").first().getByRole("link").evaluateAll((all) => all.map((a) => a.getAttribute("href")?.split("/").at(-1)));
+  expect(links.sort()).toEqual(own);
+  await fitsPhone(page);
+});
+
+test("without a plan: every US college with its cost in the first HTML, and one college for an example subject", async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  const page = await context.newPage();
+  const html = await (await context.request.get("/us")).text();
+  expect(html).toContain(messages.us.index.lead);
+  expect(new Set(html.match(/href="\/us\/\d+"/g)).size).toBeGreaterThan(10);
+  expect(html.match(/\$\d{2,3},\d{3}/g)?.length).toBeGreaterThan(20); // a year and first-year pay
+
+  await page.goto("/us");
+  const first = page.locator("main ul").first().getByRole("link").first();
+  const year = (await first.innerText()).match(/\$[\d,]+/g)?.at(-1) as string;
+  const path = (await first.getAttribute("href")) as string;
+  await fitsPhone(page);
+  await first.tap();
+  await page.waitForURL(`**${path}`);
+  const college = page.locator("main").filter({ visible: true });
+  await expect(college.locator("[data-gap]")).toBeVisible({ timeout: 20_000 });
+  await expect(college.getByText(year).first()).toBeVisible();
+  await expect(college.getByText(/ is just an example\. /)).toBeVisible();
+  await expect(college.getByRole("link", { name: "See the full plan on GradBuddy" })).toHaveAttribute("href", /^https:\/\//);
+  await expect(college.getByRole("link", { name: messages.shared.start })).toHaveAttribute("href", "/start");
+  await expect(college.getByRole("button", { name: "Save" })).toHaveCount(0);
+  await fitsPhone(page);
+  expect((await context.cookies()).filter((c) => c.name.startsWith("sb-"))).toEqual([]);
+
+  // GradBuddy is only ever asked about the colleges in our records
   await page.goto("/us/100000");
-  await expect(page.getByRole("heading", { name: "This college isn't in your plan" })).toBeVisible();
-  expect((await page.request.post("/api/gradbuddy", { data: { unitid: "100000" } })).status()).toBe(404);
-  expect((await page.request.post("/api/gradbuddy", { data: { unitid: "x" } })).status()).toBe(400);
-  expect((await request.post("/api/gradbuddy", { data: { unitid: "164465" } })).status()).toBe(401); // no session
+  await expect(page.getByRole("heading", { name: messages.us.missing })).toBeVisible();
+  const ask = async (unitid: string) => (await context.request.post("/api/gradbuddy", { data: { unitid } })).status();
+  expect([await ask("100000"), await ask("x"), await ask(path.split("/").at(-1) as string)]).toEqual([404, 400, 200]);
+  await context.close();
 });
 
 test("reminders: turned on from the plan, for every open deadline and never for deadline_varies", async ({ page }) => {

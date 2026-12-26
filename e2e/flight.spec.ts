@@ -75,7 +75,7 @@ test("a slow page stays behind the sky until it is there", async ({ page }) => {
   await page.getByRole("dialog", { name: "Menu" }).getByRole("link", { name: messages.nav.us }).click();
   await expect(page).toHaveURL(/\/us$/, { timeout: 10_000 });
   await expect(flight(page)).toBeHidden();
-  await expect(page.getByRole("heading", { name: messages.us.index.none })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: messages.us.index.title })).toBeVisible();
 });
 
 test("Back to a place on the landing page shows that page again", async ({ page }) => {

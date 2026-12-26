@@ -121,6 +121,11 @@ while building.
   `If-None-Match`; a 304 keeps it for another day.
 - Answers are kept per student in `gradbuddy_cache` for 7 days. The key is a hash of the college, the
   fields, the campus job and the partner id, so a changed field asks again.
+- Since 27 December the US pages are open to everyone. A visitor without a plan gets every college for one
+  example subject, computer science. Those answers are the same for all visitors, so they are shared: kept in
+  `gradbuddy_lists` under `open/<key>` for 7 days. Only the colleges in our own records are ever asked about
+  (`src/lib/gradbuddy/open.ts`), two at a time and for at most 25 seconds together, so a crowd of visitors
+  or a slow answer can't turn into many calls or a stuck page.
 - If GradBuddy fails, an older saved answer is shown; with none, the page says it isn't answering.
 - `explanation.lead` is shown word for word, and it can mention a private loan. The page adds that a
   US private loan usually needs a US cosigner. The `private` fix is always dropped.
