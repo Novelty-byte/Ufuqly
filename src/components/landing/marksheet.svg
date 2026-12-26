@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 142 198">
+  <defs>
+    <filter id="grain"><feTurbulence type="fractalNoise" baseFrequency=".7" numOctaves="2"/><feColorMatrix values="0 0 0 0 .32 0 0 0 0 .28 0 0 0 0 .2 0 0 0 .16 0"/></filter>
+    <pattern id="across" width="6" height="4" patternUnits="userSpaceOnUse" patternTransform="translate(0 7)"><path fill="none" stroke="#2f6d8e" stroke-width=".55" d="M0 2C1 0 2 0 3 2S5 4 6 2M0 2C1 4 2 4 3 2S5 0 6 2"/></pattern>
+    <pattern id="down" width="6" height="4" patternUnits="userSpaceOnUse" patternTransform="translate(7 0) rotate(90)"><path fill="none" stroke="#2f6d8e" stroke-width=".55" d="M0 2C1 0 2 0 3 2S5 4 6 2M0 2C1 4 2 4 3 2S5 0 6 2"/></pattern>
+    <g id="petal"><ellipse rx="42" ry="14"/><ellipse rx="42" ry="14" transform="rotate(18)"/><ellipse rx="42" ry="14" transform="rotate(36)"/></g>
+  </defs>
+  <path fill="#f4eee1" d="M0 0h142v198H0z"/>
+  <path filter="url(#grain)" d="M0 0h142v198H0z"/>
+  <g fill="none" stroke="#2f6d8e">
+    <g stroke-width=".5" opacity=".3" transform="translate(71 92)"><use href="#petal"/><use href="#petal" transform="rotate(54)"/><use href="#petal" transform="rotate(108)"/><path d="M42 0A42 42 0 1 1 42-.1M14 0A14 14 0 1 1 14-.1"/></g>
+    <g opacity=".75"><path stroke="none" fill="url(#across)" d="M7 7h128v4H7zM7 187h128v4H7z"/><path stroke="none" fill="url(#down)" d="M7 7h4v184H7zM131 7h4v184h-4z"/><path stroke-width=".6" d="M6.500 6.500h129v185H6.500zM11.500 11.500h119v175h-119z"/></g>
+  </g>
+  <g stroke="#7d8ea0" stroke-width=".5" opacity=".8"><path d="M17 132h108M17 141h108M17 150h108M17 159h62M62 132v27M84 132v27"/></g>
+  <path fill="#5f7286" opacity=".62" d="M20 135.500h31v2H20zM20 144.500h22v2H20zM20 153.500h35v2H20zM68 135.500h10v2H68zM68 144.500h10v2H68zM68 153.500h10v2H68z"/>
+  <path fill="none" stroke="#24375c" stroke-width=".9" stroke-linecap="round" d="M20 175c4-7 7-11 8-9s-5 11-3 11 5-8 7-8-1 7 1 7 4-6 6-6 0 5 2 5 3-3 6-4 6 0 10-1"/>
+  <path stroke="#7d8ea0" stroke-width=".5" d="M17 180h44"/>
+</svg>

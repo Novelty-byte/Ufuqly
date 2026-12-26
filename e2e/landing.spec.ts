@@ -1,7 +1,7 @@
 // The landing page and the header, on a phone and on a laptop. Nothing here calls Gemini or signs anyone in.
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { messages } from "../src/messages/en";
-import { leaveFirstScreen } from "./chat";
+import { launchLink, leaveFirstScreen } from "./chat";
 
 const t = messages.landing;
 const front = (page: Page) => page.locator(".service[data-front]");
@@ -210,46 +210,107 @@ test("each board's name stays inside its own bar when the screen changes width a
   }
 });
 
-/** The two students: how far each one is, and whether the marksheet stands above the gate, below it or in it. */
+/** The two students: which words are out, and whether the marksheet is over the horizon, under it or half-way through. */
 const race = (page: Page) =>
   page.locator(".boards-lane").evaluateAll((lanes) =>
     lanes.map((lane) => {
-      const sheet = (lane.querySelector(".boards-sheet") as Element).getBoundingClientRect();
-      const gate = (lane.querySelector(".boards-night") as Element).getBoundingClientRect().bottom;
-      return `${(lane as HTMLElement).dataset.stage} ${sheet.bottom <= gate ? "above" : sheet.top >= gate ? "below" : "in it"}`;
+      const box = (q: string) => (lane.querySelector(q) as Element).getBoundingClientRect();
+      const words = [...lane.querySelectorAll<HTMLElement>(".boards-say")].find((say) => Number(getComputedStyle(say).opacity) > 0.9);
+      const [sheet, line] = [box(".boards-sheet"), box(".boards-shade").top + 5];
+      return `${words?.dataset.say ?? "nothing"} ${sheet.bottom <= line ? "over" : sheet.top >= line ? "under" : "half-way"}`;
     }),
   );
-
-test("two boards: the days run to the deadline, one student gets through the gate, and it can be played again", async ({ page }) => {
+const pickers = (page: Page) => page.locator(".boards-pick").evaluateAll((all) => all.map((pick) => (pick as HTMLSelectElement).value));
+/** Opens the page with the story wound back and waiting, and a clock that only the test moves: on a slow computer the story can't run ahead. */
+async function toBoards(page: Page) {
+  const now = Date.now();
   await page.addInitScript(() => sessionStorage.setItem("ufuqly-intro", "1"));
+  await page.clock.install({ time: now });
   await page.goto("/");
-  await expect.poll(() => race(page)).toEqual(["waiting below", "waiting below"]); // wound back before it's seen
-  const scene = page.locator(".boards-scene");
-  await scene.evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }));
-  await expect.poll(() => race(page), { timeout: 15_000, intervals: [100] }).toEqual(["ready above", "waiting below"]); // for a moment only
-  await expect.poll(() => race(page), { timeout: 15_000 }).toEqual(["ready above", "late below"]);
-  await expect(page.locator(".boards-date")).toHaveText("6 October");
-  await page.locator("#boards").getByRole("button", { name: t.boards.again }).click();
-  await expect.poll(() => race(page)).toEqual(["waiting below", "waiting below"]);
-  // a new board starts the days again, and the last pair picked is the one that ends
-  await scene.getByLabel(t.boards.pick[0]).selectOption("Federal");
-  await expect.poll(() => race(page), { timeout: 15_000 }).toEqual(["tight in it", "late below"]);
+  await expect(page.locator(".boards-race")).toHaveAttribute("data-mode", "auto");
+  await page.clock.pauseAt(now + 600_000);
+  await page.clock.runFor(3000); // the rest of the page starts up
+}
+const show = (page: Page) => page.locator(".boards-scene").evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }));
+
+test("two boards: the pairs follow each other by themselves, while they're on the screen", async ({ page }) => {
+  await toBoards(page);
+  const date = page.locator(".boards-date");
+  await page.clock.runFor(5000);
+  expect(await race(page)).toEqual(["waiting under", "waiting under"]); // wound back, and it waits to be seen
+  await expect(date).toHaveText("27JulyDays left: 71");
+  await show(page);
+  const ends: string[] = [];
+  for (let i = 0; i < 160 && ends.length < 4; i++) {
+    await page.clock.runFor(400);
+    const [names, [one, other]] = [await pickers(page), await race(page)];
+    const now = `${names[0]} ${one}, ${names[1]} ${other}`;
+    if (one.startsWith("end") && other.startsWith("end") && ends.at(-1) !== now) ends.push(now);
+  }
+  expect(ends).toEqual(["Karachi end over, Punjab end under", "Federal end half-way, Quetta end over", "Peshawar end under, Hyderabad end over", "Karachi end over, Punjab end under"]);
+  await expect(date).toHaveText("6OctoberApplications closed");
+  await expect(page.locator("#boards").getByRole("status")).toBeEmpty(); // nobody asked for these
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+  await expect(page.locator(".boards-scene")).not.toBeInViewport();
+  await page.clock.runFor(20_000);
+  expect(await pickers(page)).toEqual(["Karachi", "Punjab"]);
 });
 
-test("two boards: every pair gives both answers, and nothing runs off the screen or under something else", async ({ page }) => {
+test("two boards: pause stops every move, a picked pair plays once and stays, and play goes on to the next pair", async ({ page }) => {
+  await toBoards(page);
+  await show(page);
+  const section = page.locator("#boards");
+  const button = (name: string) => section.getByRole("button", { name });
+  const picture = () => section.locator(".boards-scene, .boards-scene *").evaluateAll((all) => all.map((el) => `${getComputedStyle(el).transform} ${el.matches("select") ? "" : getComputedStyle(el).opacity}`).join());
+  await expect(page.locator(".boards-scene")).toBeInViewport({ ratio: 0.5 });
+  await page.clock.runFor(4200); // Karachi's marksheet is on its way
+  for (const name of [t.boards.pause, t.boards.again]) {
+    const size = await button(name).boundingBox();
+    expect(Math.min(size?.width ?? 0, size?.height ?? 0)).toBeGreaterThanOrEqual(44);
+    expect(await button(name).innerText()).toBe("");
+  }
+  await button(t.boards.pause).click();
+  const stopped = await picture();
+  await page.clock.runFor(5000);
+  expect(await picture()).toBe(stopped);
+
+  await section.getByLabel(t.boards.pick[0]).selectOption("Federal");
+  expect(await pickers(page)).toEqual(["Federal", "Punjab"]); // at once, before the marksheets
+  await expect(section.getByRole("status")).toHaveText("Federal: Risky. Result 9 September. Papers 30 September to 21 October. Punjab: Too late. Result 23 September. Papers from 14 October.");
+  for (const again of [false, true]) {
+    if (again) await button(t.boards.again).click();
+    await page.clock.runFor(3000);
+    expect(await race(page)).toEqual(["waiting under", "waiting under"]);
+    await page.clock.runFor(25_000);
+    expect(await race(page)).toEqual(["end half-way", "end under"]);
+    expect(await pickers(page)).toEqual(["Federal", "Punjab"]);
+  }
+
+  await button(t.boards.play).click();
+  await page.clock.runFor(3000);
+  expect(await pickers(page)).toEqual(["Federal", "Quetta"]);
+  await expect(section.getByRole("status")).toBeEmpty();
+  await expect(button(t.boards.pause)).toBeVisible();
+});
+
+test("two boards: with reduced motion every pair gives both answers, and nothing runs off the screen or under something else", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
   const section = page.locator("#boards");
-  await section.scrollIntoViewIfNeeded();
+  await section.evaluate((el) => window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY, behavior: "instant" }));
   const [first, second] = [section.getByLabel(t.boards.pick[0]), section.getByLabel(t.boards.pick[1])];
   const answers = section.locator(".boards-verdict");
   const { ready, tight, late } = t.boards.verdicts;
   await expect(answers).toHaveText([ready, late]); // Karachi and Punjab
+  await expect(section.getByRole("button")).toHaveCount(0); // nothing moves, so there is nothing to stop
+  await expect(section.getByRole("status")).toBeEmpty();
+  await first.selectOption("Quetta");
+  await first.selectOption("Karachi");
   await expect(section.getByRole("status")).toContainText(`Karachi: ${ready}. Result 31 July. Papers by 11 September. Punjab: ${late}.`);
   const expected: Record<string, string> = { Quetta: ready, Karachi: ready, Hyderabad: ready, Federal: tight, Peshawar: late, Punjab: late };
   const names = Object.keys(expected);
   expect(await first.locator("option").allInnerTexts()).toEqual(names);
-  const where: Record<string, string> = { [ready]: "ready above", [tight]: "tight in it", [late]: "late below" };
+  const where: Record<string, string> = { [ready]: "end over", [tight]: "end half-way", [late]: "end under" };
   for (const one of names) {
     for (const other of names.filter((name) => name !== one)) {
       // the board on the other side can't be picked twice, so step aside first
@@ -258,20 +319,26 @@ test("two boards: every pair gives both answers, and nothing runs off the screen
       if ((await second.inputValue()) !== other) await second.selectOption(other);
       await expect(answers, `${one} and ${other}`).toHaveText([expected[one], expected[other]]);
       expect(await race(page), `${one} and ${other}`).toEqual([where[expected[one]], where[expected[other]]]);
-      // the words, the marksheet and the picker never lie over each other
-      const over = await section.locator(".boards-lane").evaluateAll((lanes) =>
-        lanes.flatMap((lane) => {
-          const [say, sheet, pick] = [".boards-say", ".boards-sheet", "select"].map((q) => (lane.querySelector(q) as Element).getBoundingClientRect());
-          const hit = (a: DOMRect, b: DOMRect) => a.top < b.bottom - 1 && b.top < a.bottom - 1;
-          return hit(say, sheet) || hit(say, pick) || hit(sheet, pick) ? [lane.textContent] : [];
-        }),
-      );
+      // the words, the marksheet and the picker never lie over each other, or over the other student's
+      const over = await section.locator(".boards-scene").evaluate((scene) => {
+        const parts = [...scene.querySelectorAll('.boards-say[data-say="end"] > *, .boards-sheet, .boards-pick')].map((el) => {
+          const range = document.createRange();
+          range.selectNodeContents(el);
+          return { el, box: el.matches(".boards-say > *") ? range.getBoundingClientRect() : el.getBoundingClientRect() };
+        });
+        return parts.flatMap(({ el, box: a }, i) => parts.slice(i + 1).filter(({ box: b }) => a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1).map((other) => `${el.textContent} / ${other.el.textContent}`));
+      });
       expect(over, `${one} and ${other}`).toEqual([]);
     }
   }
-  const outside = await section.locator("*").evaluateAll((all) => all.filter((el) => { const b = el.getBoundingClientRect(); return b.width > 0 && (b.left < -1 || b.right > innerWidth + 1); }).map((el) => el.className));
+  const outside = await section.locator("h2, p, select, summary, .boards-sheet").evaluateAll((all) => all.filter((el) => { const b = el.getBoundingClientRect(); return b.width > 1 && (b.left < -1 || b.right > innerWidth + 1); }).map((el) => el.className));
   expect(outside).toEqual([]);
-  for (const select of [first, second]) expect((await select.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+  const chat = (await launchLink(page).boundingBox()) as { x: number; y: number; width: number; height: number };
+  for (const select of [first, second]) {
+    const box = (await select.boundingBox()) as typeof chat;
+    expect(box.height).toBeGreaterThanOrEqual(44);
+    expect(box.x < chat.x + chat.width && chat.x < box.x + box.width && box.y < chat.y + chat.height && chat.y < box.y + box.height).toBe(false);
+  }
 });
 
 test("the first screen has one main button; the chat button waits until it's left", async ({ page }) => {

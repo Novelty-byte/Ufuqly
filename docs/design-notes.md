@@ -324,12 +324,21 @@ no gloss, no new library, and CSS does the moving. Reduced motion turns the move
   other categories, and the plan's two switches. They travel in the address (`?free=1&late=1`), so both pages show the same.
 - **Yes to a test (25 Dec, the auditor's find):** "Have you taken the SAT?" takes Yes, tapped or typed ("haan", "I have"), and
   then asks for the score. "No score yet" is always there. The English test question works the same way.
-- **Two boards (25 Dec):** two marksheets with the same marks, a gate, and the days ticking to 6 October (`boards.tsx`,
-  `board-race.tsx`). A marksheet turns over when that board's result is out and goes up through the gate when the papers
-  are ready; then the gate shuts. Everything on the screen follows from one number, the days left. The words take the half
-  the marksheet leaves free. The page arrives with the end of the story, so it is whole without JavaScript and with reduced
-  motion; it is wound back only while it is off the screen, and plays once when seen. Spaces are 8, 13, 21, 34 and 55, and
-  the gate and the columns cut at 38 and 62. The sky is the flight's.
+- **Two boards (25 Dec, redrawn 26 Dec):** two marksheets with the same marks, the page's own horizon, and the days running
+  to 6 October (`boards.tsx`, `board-race.tsx`, the moves in `board-story.ts`). There is no box and no gate: the clouds are
+  the hero's photo, the line is its lit arc, and the edges fade into the page's night. The light is the time left. The night
+  comes in along the line from both sides as the days run, and at the deadline it closes over whoever is late. A marksheet
+  turns over when that board's result is out. When the papers are ready it is stamped and goes up through the line; with only
+  quick papers in time it stays half-way. Three pairs, so all six boards, follow each other for ever while the scene is on
+  the screen. Between two pairs the night falls and the names change in the dark, so there is never a cut. Pause stops every
+  move where it is; a picked pair plays once and stays until play is pressed. The two controls are bare icons in the date's
+  grey. The page arrives with the first pair's result, so it is whole without JavaScript; with reduced motion it stays like
+  that and a pick only changes the result. Everything stands on one height, the sky's (`--up`). Sizes are 8, 13, 21, 34 and
+  55. Small words over the clouds have a little night around the letters, which keeps them over 4.5:1.
+  The marksheets are matte paper with one light, the arc: the side towards it is lighter, the far edge is in shade, and a
+  sheet darkens as it turns away and as the night comes. It has a soft shadow where it stands on the line, and sinks behind
+  it. Each side of a sheet turns by itself (no `preserve-3d`), so the print is sharp on every screen. A fine dark grain keeps
+  the dark sky free of steps. On a laptop the night also comes in under the open dates, so they never stand on the line.
 - **How sure is this date? (26 Dec):** a closed line at the foot of the Result Clock's card (`past-dates.tsx`, rules in
   `src/core/past-dates.ts`). It opens to the days the board really gave its results since 2023 and how far they moved from
   one year to the next, in words and not as a chart. It never changes the estimate or its confidence. The dates are read as

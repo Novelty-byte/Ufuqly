@@ -52,13 +52,15 @@ export const messages = {
     // Real dates of 2026 (src/core/last-round.ts). Pre-Medical, because Karachi's and Hyderabad's dates are that group's.
     boards: {
       title: ["Same marks.", "Same class.", "Different boards."],
-      lead: "Two Pre-Medical students want the same five Saudi scholarships. Pick two boards and see who makes it.",
+      lead: "Two Pre-Medical students want the same five Saudi scholarships. Who makes it in time?",
       pick: ["First board", "Second board"],
       prize: "5 scholarships",
       days: "Days left",
-      closed: "The gate is shut",
+      closed: "Applications closed",
       marks: "Class 12",
-      again: "Play again",
+      pause: "Pause the animation",
+      play: "Play the animation",
+      again: "Play these two boards again",
       waiting: "Waiting for the result",
       out: "Result is out",
       wait: "Papers take 3 to 6 weeks",

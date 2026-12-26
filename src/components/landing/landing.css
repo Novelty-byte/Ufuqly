@@ -642,323 +642,381 @@ html[data-intro] .wordmark-bottom {
   }
 }
 
-/* ---------- Boards: the same marks, one gate that shuts ----------
-   Spaces and proportions follow 8, 13, 21, 34, 55: the gate and the columns cut at 38.2 and 61.8. */
+/* ---------- Boards: the same marks, and a horizon that closes ----------
+   One screen, like the hero: dusk, the sea, and two marksheets on their way up through the line between them. The scene
+   has no edges of its own: the light fades into the page's night. Everything hangs on --up, the height of the sky from
+   the top of the scene to the horizon. Sizes go 8, 13, 21, 34, 55. board-story.ts moves it. */
 .boards {
-  padding-block: calc(var(--site-header) + 2.125rem) 5.5rem;
-  background: #0a1a2f;
+  --night: #0a1a2f;
+  --tall: 7.8125rem; /* a marksheet */
+  --wide: calc(var(--tall) * 0.717);
+  --up: calc(2.75rem + var(--tall) + 1.3125rem); /* a board's name, its marksheet and the room under it */
+  --drop: 0.1875rem; /* how far the horizon has fallen where the marksheets are */
+  --mid: 0rem; /* the room between the two */
+  --slope: 4deg; /* of the horizon, where the marksheets are */
+  --unit: clamp(1rem, 2.3svh, 1.5rem); /* the clouds grow with the screen */
+  position: relative;
+  min-height: 100svh;
+  padding-block: calc(var(--site-header) + 1.3125rem) 5.5rem;
+  overflow: clip;
+  background: var(--night);
   color: var(--foreground);
+  isolation: isolate;
+}
+/* the sea goes over into the night of the next section */
+.boards::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 8.9rem;
+  background: linear-gradient(transparent, var(--night));
+  z-index: 2;
+  pointer-events: none;
 }
 .boards-grid {
   display: grid;
-  gap: 1.3125rem;
+  row-gap: 0.8125rem;
 }
 .boards-text > h2 > span {
   display: inline-block;
 }
-.boards-text > p {
+:is(.boards-text, .boards-more) > p {
   max-width: 36rem;
+  color: #c3cfdb;
+  text-wrap: pretty;
+}
+.boards-text > p {
   margin-top: 0.8125rem;
 }
-.boards-clock {
+/* small words over the clouds: a little night around the letters */
+.boards-text > p,
+.boards-say,
+.boards-prize {
+  text-shadow:
+    0 0 0.5rem rgb(10 26 47 / 60%),
+    0 0 1.3125rem rgb(10 26 47 / 70%);
+}
+.boards-race {
   position: relative;
+}
+:is(.boards-text, .boards-clock, .boards-more) {
+  position: relative;
+  z-index: 4;
+}
+/* the day of the story, and what is left */
+.boards-clock {
   display: flex;
   align-items: end;
   justify-content: space-between;
   margin-bottom: 0.8125rem;
-  padding-bottom: 0.8125rem;
-}
-.boards-clock > p > span {
-  display: block;
 }
 .boards-date {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 0.5rem;
   font-size: 2.125rem;
   line-height: 1.1;
   letter-spacing: -0.03em;
   font-variant-numeric: tabular-nums;
-  white-space: nowrap;
 }
-.boards-again {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  min-height: 2.75rem;
-  padding-inline: 0.8125rem;
-  border: 1px solid rgb(169 215 232 / 40%);
-  border-radius: 999px;
-  font-weight: 500;
-  white-space: nowrap;
+.boards-date > .boards-left {
+  width: 100%;
+  font-family: var(--font-sans);
+  font-size: var(--text-small);
+  line-height: 1.5;
+  letter-spacing: 0;
+  color: #b4c3d2;
+}
+.boards-controls {
+  display: flex;
+  margin-right: -0.8125rem;
+}
+/* there is nothing to stop yet, or at all with reduced motion */
+.boards-race:not([data-mode]) .boards-controls {
+  visibility: hidden;
+}
+.boards-controls > button {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 50%;
+  color: #93a8bb;
   cursor: pointer;
-  transition: background-color var(--motion-fast);
+  transition: color var(--motion-fast);
 }
-.boards-again:hover {
-  background: rgb(169 215 232 / 14%);
-}
-/* the days used up, over the days there are */
-.boards-clock::after,
-.boards-time {
-  content: "";
-  position: absolute;
-  inset: auto 0 0;
-  height: 3px;
-  border-radius: 3px;
-  background: rgb(169 215 232 / 20%);
-}
-.boards-time {
-  z-index: 1;
-  transform-origin: left;
-  background: #a9d7e8;
+.boards-controls > button:hover {
+  color: var(--foreground);
 }
 .boards-scene {
-  --h: 26.25rem;
-  --gate: calc(var(--h) * 0.382);
-  --wide: 5.5625rem;
-  --tall: 7.1875rem;
-  --lift: 0px; /* how far the photo goes up, so its horizon stands on the gate */
   position: relative;
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  height: var(--h);
-  overflow: clip;
-  border-radius: var(--radius-panel);
+  height: calc(var(--up) + var(--drop) + var(--tall) * 1.14 + 0.8125rem);
+}
+.boards-scene > :is(span, i),
+.boards-lane,
+.boards-lane > * {
+  position: absolute;
+}
+/* the dusk: the hero's own clouds, and the light along the line. Fine grain keeps the dark tones free of steps */
+.boards-day {
+  --r: max(130vw, 75rem);
+  left: calc(50% - var(--unit) * 57.4);
+  top: calc(var(--up) - var(--unit) * 20.6);
+  width: calc(var(--unit) * 87.5);
+  height: calc(var(--unit) * 35.9);
+  padding: 2px; /* the night covers the photo's edge, which would show as a hairline */
   background:
-    linear-gradient(rgb(12 40 80 / 70%) 60%, rgb(12 40 80 / 10%)) 0 0 / 100% var(--gate) no-repeat,
-    url("../flight/sky.webp") 0 var(--lift) / 100% auto no-repeat,
-    linear-gradient(#123a58, #0c2238);
+    linear-gradient(var(--night) 5%, transparent 48%),
+    linear-gradient(90deg, var(--night) 25%, transparent 52%, transparent 74%, var(--night) 99%),
+    radial-gradient(
+      circle at calc(var(--unit) * 57.4) calc(var(--unit) * 20.6 + var(--r)),
+      transparent calc(var(--r) - 2px),
+      #bcdbe8 calc(var(--r) - 1px) calc(var(--r) + 1px),
+      rgb(150 196 218 / 40%) calc(var(--r) + 2.5px),
+      rgb(130 180 208 / 14%) calc(var(--r) + 1.3125rem),
+      transparent calc(var(--r) + 8.9rem)
+    ),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .04 0 0 0 0 .1 0 0 0 0 .18 0 0 0 .2 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E") content-box,
+    url("./boards-sky.webp") 0 0 / 100% 100% no-repeat content-box;
+}
+/* the night comes in along the line from both sides, and stops at whoever made it */
+.boards-veil {
+  --dusk: var(--night) 66%, rgb(10 26 47 / 93%) 72%, rgb(10 26 47 / 72%) 79%, rgb(10 26 47 / 34%) 88%, rgb(10 26 47 / 8%) 95%, transparent;
+  top: calc(var(--up) - var(--unit) * 20.6);
+  right: calc(50% - var(--mid) / 2 - 0.8125rem);
+  width: 150%;
+  height: calc(var(--unit) * 35.9);
+  background: linear-gradient(90deg, var(--dusk));
+  transform: translateX(var(--night-at));
+  will-change: transform;
+}
+.boards-veil + .boards-veil {
+  right: auto;
+  left: calc(50% - var(--mid) / 2 - 0.8125rem);
+  background: linear-gradient(270deg, var(--dusk));
+}
+/* the sea, in the hero's own gradient */
+.boards-sea,
+.boards-water {
+  --r: max(130vw, 75rem);
+  --over: 6rem;
+  top: calc(var(--up) - var(--over));
+  left: calc(50% - 100vw);
+  width: 200vw;
+  height: 200svh;
+}
+.boards-sea {
+  background: radial-gradient(
+    circle at 50% calc(var(--over) + var(--r)),
+    var(--deep) calc(var(--r) * 0.86),
+    #11395a calc(var(--r) - 1px),
+    #3f718d var(--r) calc(var(--r) + 0.5px),
+    transparent calc(var(--r) + 1.5px)
+  );
+}
+/* the water in front of a marksheet that is still under the line, and the light on its edge */
+.boards-water {
+  z-index: 2;
+  background: radial-gradient(
+    circle at 50% calc(var(--over) + var(--r)),
+    rgb(11 33 56 / 78%) calc(var(--r) * 0.86),
+    rgb(17 57 90 / 46%) calc(var(--r) - 0.5px),
+    rgb(188 219 232 / 24%) calc(var(--r) + 0.5px) calc(var(--r) + 1px),
+    transparent calc(var(--r) + 2px)
+  );
+  pointer-events: none;
 }
 .boards-lane {
-  --verdict: #a9d7e8;
-  --y: calc(var(--gate) + 1.3125rem);
-  position: relative;
-  overflow: clip;
-  perspective: 40rem;
-}
-.boards-lane + .boards-lane::after {
-  content: "";
-  position: absolute;
-  inset: 0 auto 0 0;
-  width: 1px;
-  background: rgb(255 255 255 / 22%);
-}
-.boards-lane[data-stage="waiting"] {
-  --y: calc(var(--gate) + 3.4375rem);
-}
-.boards-lane[data-stage="ready"] {
-  --y: calc(var(--gate) - var(--tall) - 0.3125rem);
-}
-.boards-lane[data-stage="tight"] {
-  --verdict: #f0c869;
-  --y: calc(var(--gate) - var(--tall) / 2);
-}
-.boards-lane[data-stage="late"] {
-  --verdict: #f2a598;
-  --y: calc(var(--gate) + 1.8125rem);
-}
-/* below the gate everything is sea; above it the day goes out for whoever missed it */
-.boards-lane::before {
-  content: "";
-  position: absolute;
-  inset: var(--gate) 0 0;
-  background: linear-gradient(#123a58, #0c2238);
-}
-.boards-night {
-  position: absolute;
-  inset: 0 0 auto;
-  height: var(--gate);
-  background: #0a1526;
-  opacity: 0;
-  transition: opacity 0.7s;
-}
-[data-stage="late"] .boards-night {
-  opacity: 0.88;
-}
-.boards-gate::before,
-.boards-gate::after {
-  content: "";
-  position: absolute;
-  top: calc(var(--gate) - 2px);
-  left: 0;
-  width: 50%;
-  height: 5px;
-  background: #f4f6fa;
-  transform: translateX(calc(var(--wide) / -2 - 0.5rem));
-  transition:
-    transform 0.45s cubic-bezier(0.7, 0, 0.2, 1),
-    background-color 0.45s;
-}
-.boards-gate::after {
-  left: 50%;
-  transform: translateX(calc(var(--wide) / 2 + 0.5rem));
-}
-:is([data-stage="ready"], [data-stage="late"]) .boards-gate::before,
-:is([data-stage="ready"], [data-stage="late"]) .boards-gate::after {
-  background: var(--verdict);
-  transform: none;
-}
-[data-stage="ready"] .boards-gate::before,
-[data-stage="ready"] .boards-gate::after {
-  transition-delay: 0.9s; /* once the student is through */
-}
-/* the marksheet */
-.boards-sheet {
-  position: absolute;
+  --in: 1; /* the light is in the middle, and low: to the right of the first marksheet, to the left of the second */
   top: 0;
+  bottom: 0;
+  left: 0;
+  width: calc(50% - var(--mid) / 2);
+}
+.boards-lane + .boards-lane {
+  --in: -1;
+  right: 0;
+  left: auto;
+}
+/* its shadow on the sea, once it's out of the water: it begins at the line, and falls away from the light */
+.boards-shade {
+  top: calc(var(--up) + var(--drop) + 1px);
+  left: calc(50% - var(--wide) * 0.7);
+  width: calc(var(--wide) * 1.4);
+  height: 2.125rem;
+  background: radial-gradient(50% 100% at 50% 0, rgb(3 12 24 / 62%), rgb(3 12 24 / 30%) 42%, transparent);
+  rotate: calc(var(--in) * var(--slope) * -1);
+  transform-origin: 50% 0;
+  opacity: 0;
+}
+[data-verdict="ready"] > .boards-shade {
+  opacity: 1;
+}
+/* the marksheet. Its place is counted in its own heights from the horizon (REST in board-story.ts) */
+.boards-sheet {
+  z-index: 1;
+  top: calc(var(--up) + var(--drop));
   left: calc(50% - var(--wide) / 2);
   width: var(--wide);
   height: var(--tall);
-  transform: translateY(var(--y));
-  transition: transform 0.9s cubic-bezier(0.3, 0, 0.1, 1);
+  transform: translateY(var(--rest));
 }
-[data-stage="ready"] .boards-sheet {
-  transition-delay: 0.3s; /* after the stamp */
-}
-[data-stage="late"] .boards-sheet {
-  transition: transform 0.25s 0.25s ease-out; /* the gate shuts in its face */
-}
-.boards-turn {
+.boards-sway,
+.boards-sway > span {
   position: absolute;
   inset: 0;
-  transform-style: preserve-3d;
-  transition: transform 0.7s cubic-bezier(0.3, 0, 0.1, 1);
 }
-[data-stage="waiting"] .boards-turn {
-  transform: rotateY(-180deg);
-}
-.boards-turn > span {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  flex-direction: column;
-  padding: 0.625rem;
-  border-radius: 0.5rem;
+/* card, in the light of the horizon: bright where it's near, and falling off to the far corner. The lower edge catches
+   the light, the outer edge is turned away from it */
+.boards-sway > span {
+  --light: linear-gradient(calc(var(--in) * -40deg), rgb(255 252 243 / 75%), transparent 34%, rgb(34 42 62 / 10%) 58%, rgb(24 36 62 / 38%));
+  transform: perspective(40rem) rotate(calc(var(--lean) / -8)) rotateY(var(--lean)) rotateX(5deg);
+  border-radius: 0.1875rem;
   backface-visibility: hidden;
-  box-shadow: 0 0.8125rem 1.3125rem -0.5rem rgb(4 14 28 / 55%);
+  background:
+    var(--light),
+    #f4eee1 url("./marksheet.svg") 0 0 / 100% 100%;
+  box-shadow:
+    0 1.25px 0 #fffdf8,
+    calc(var(--in) * -1.5px) 0.75px 0 #7f8086,
+    0 1.3125rem 2.125rem -0.8125rem rgb(3 10 20 / 60%);
+  color: #17233f;
 }
-.boards-blank {
-  background: #37586f;
-  color: #e6f1f7;
-  transform: rotateY(180deg);
+/* before the result it lies on its face: the print shows through a little */
+.boards-sway > .boards-back {
+  background:
+    var(--light),
+    linear-gradient(rgb(224 222 212 / 88%), rgb(224 222 212 / 88%)),
+    url("./marksheet.svg") 0 0 / 100% 100%;
 }
-.boards-marks {
-  background: #fbf8f0;
-  color: #121a33;
+[data-verdict] .boards-back {
+  transform: perspective(40rem) rotateY(180deg);
 }
-.boards-turn strong {
+/* the night takes the light from whoever is late */
+[data-verdict="late"] .boards-front {
+  filter: brightness(0.6);
+}
+.boards-print {
+  position: absolute;
+  inset: 12.5% 12.5% auto;
+  display: grid;
+  line-height: 1.2;
+}
+.boards-print > strong {
   font-size: 0.8125rem;
   font-weight: 600;
-  line-height: 1.2;
 }
-.boards-turn small {
-  font-size: 0.75rem;
-  line-height: 1.2;
+.boards-print > small {
+  font-size: 0.8125rem;
+  color: #44526b;
 }
-.boards-turn b {
-  margin-top: 0.375rem;
+.boards-print > b {
+  margin-top: 0.3125rem;
   font-size: 1.875rem;
-  font-weight: inherit;
+  font-weight: 400;
   line-height: 1;
-  letter-spacing: -0.04em;
+  letter-spacing: -0.045em;
 }
-.boards-marks i {
-  width: 38.2%;
-  height: 3px;
-  margin-top: 0.8125rem;
-  border-radius: 3px;
-  background: #d8dfe6;
-}
-.boards-marks em {
+.boards-stamp {
   position: absolute;
-  right: 0.375rem;
-  bottom: 0.5rem;
-  padding: 0.125rem 0.375rem;
-  border: 2px solid #1a678c;
-  border-radius: 0.25rem;
-  background: #fbf8f0;
-  color: #1a678c;
-  font-size: 0.75rem;
-  font-style: normal;
-  font-weight: 700;
-  line-height: 1.2;
+  right: 5%;
+  bottom: 6%;
+  width: 46%;
+  aspect-ratio: 1;
+  background: url("./stamp.svg") 0 0 / 100% 100%;
+  rotate: -13deg;
   opacity: 0;
-  transform: rotate(-10deg) scale(1.9);
-  transition:
-    opacity 0.2s,
-    transform 0.3s cubic-bezier(0.5, 0, 0.2, 1);
 }
-[data-stage="ready"] .boards-marks em {
+[data-verdict="ready"] .boards-stamp {
   opacity: 1;
-  transform: rotate(-10deg);
 }
-/* the words take the half that the marksheet leaves free */
+/* what is said about each: over the line until it's through, under the line once it is */
 .boards-say {
-  position: absolute;
-  inset: 3.125rem 0.5rem auto;
+  z-index: 3;
+  right: 0;
+  bottom: calc(100% - var(--up) + 1.3125rem);
+  left: 0;
   display: grid;
   gap: 0.125rem;
-  color: #fff;
+  color: #f1f5f9;
   font-size: var(--text-small);
   line-height: 1.35;
   text-align: center;
   text-wrap: balance;
-  animation: boards-say 0.4s backwards;
 }
-.boards-say b {
+.boards-say > b {
   font-size: 1rem;
-  font-weight: 600;
+  font-weight: 500;
 }
-.boards-say .boards-verdict {
-  margin-bottom: 0.125rem;
-  color: var(--verdict);
+.boards-say[data-say="waiting"],
+.boards-say[data-say="out"] {
+  opacity: 0;
+}
+.boards-say[data-say="end"] > b {
+  margin-bottom: 0.3125rem;
   font-size: 1.625rem;
-  font-weight: inherit;
+  font-weight: 400;
   line-height: 1.1;
   letter-spacing: -0.03em;
 }
-:is([data-stage="ready"], [data-stage="tight"]) .boards-say {
-  top: calc(var(--gate) + 2.125rem);
-  animation-delay: 0.6s;
+:is([data-verdict="ready"], [data-verdict="tight"]) > .boards-say[data-say="end"] {
+  top: calc(var(--up) + var(--drop) + 2.125rem);
+  bottom: auto;
 }
-[data-stage="tight"] .boards-say {
-  top: calc(var(--gate) + var(--tall) / 2 + 0.8125rem);
+[data-verdict="tight"] > .boards-say[data-say="end"] {
+  top: calc(var(--up) + var(--drop) + var(--tall) * 0.5 + 0.8125rem);
 }
-@keyframes boards-say {
-  from {
-    opacity: 0;
-    translate: 0 0.5rem;
-  }
+[data-verdict="ready"] > [data-say="end"] > b {
+  color: #a9d7e8;
 }
-.boards-lane > select {
-  position: absolute;
-  inset: auto 0.8125rem 0.8125rem;
-  width: calc(100% - 1.625rem);
+[data-verdict="tight"] > [data-say="end"] > b {
+  color: #f0c869;
+}
+[data-verdict="late"] > [data-say="end"] > b {
+  color: #f2a598;
+}
+.boards-pick {
+  z-index: 3;
+  top: 0;
+  left: 50%;
+  max-width: 100%;
   min-height: 2.75rem;
-  padding-inline: 0.8125rem;
-  border: 1px solid rgb(169 215 232 / 45%);
-  border-radius: 0.8125rem;
-  background: #14273f;
+  padding-inline: 1.75rem;
+  translate: -50%;
+  appearance: none;
+  field-sizing: content;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M3 5l4 4 4-4' fill='none' stroke='%23a9c3d6' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") right 0.5rem center / 0.875rem no-repeat,
+    linear-gradient(#a9d7e8, #a9d7e8) center calc(100% - 0.5rem) / 0 1px no-repeat;
   color: var(--foreground);
-  font-weight: 500;
+  font-family: var(--font-heading);
+  font-size: 1.3125rem;
+  letter-spacing: -0.02em;
+  text-align: center;
   color-scheme: dark;
   cursor: pointer;
+  transition:
+    background-size var(--motion-base) var(--ease-out-soft),
+    opacity var(--motion-slow);
 }
+/* two others are coming: the names change while they can't be seen, but never go while the story is stopped */
+[data-turning]:not([data-mode="still"]) .boards-pick {
+  opacity: 0;
+}
+/* unless the story goes from pair to pair by itself, the names show that they can be changed */
+.boards-race:not([data-mode="auto"]) .boards-pick,
+.boards-pick:is(:hover, :focus-visible) {
+  background-size:
+    0.875rem,
+    calc(100% - 3.5rem) 1px;
+}
+.boards-pick > option {
+  background: #14273f;
+  color: #f4f6fa;
+}
+/* what the horizon is about: only where there is room between the two */
 .boards-prize {
-  position: absolute;
-  top: 0.5rem;
-  left: 50%;
-  display: flex;
-  align-items: center;
-  gap: 0.375rem;
-  padding: 0.1875rem 0.8125rem 0.1875rem 0.5rem;
-  border-radius: 999px;
-  background: #fbfaf6;
-  color: #121a33;
-  font-weight: 600;
-  white-space: nowrap;
-  transform: translateX(-50%);
-}
-.boards-prize > img {
-  width: 1.625rem;
-  height: auto;
+  display: none;
 }
 .boards-more > summary {
   display: inline-flex;
@@ -970,37 +1028,78 @@ html[data-intro] .wordmark-bottom {
   text-decoration-color: rgb(169 215 232 / 55%);
   text-underline-offset: 0.25em;
 }
-.boards-more > p {
-  max-width: 36rem;
-}
-@media (width >= 48rem) {
-  .boards-scene {
-    --h: 23.75rem; /* with the clock, what a small laptop has between the header and the chat button */
-    --wide: 6.25rem;
-    --tall: 8.125rem;
-    --lift: -5.5rem;
+/* the day stands between the two, under the line */
+@media (width >= 40rem) {
+  .boards {
+    --mid: 9.5rem;
+    --drop: 0.6875rem;
+    --slope: 6.5deg;
+    --tall: clamp(9rem, 27.2svh, 13rem);
+    --up: calc(2.75rem + 0.8125rem + var(--tall) + 1.3125rem);
   }
-  .boards-lane[data-stage="waiting"] {
-    --y: calc(var(--gate) + 2.625rem);
+  .boards-clock {
+    position: absolute;
+    top: calc(var(--up) + 1.3125rem);
+    left: calc(50% - var(--mid) / 2);
+    flex-direction: column;
+    align-items: center;
+    width: var(--mid);
+    margin: 0;
   }
-  .boards-say b {
+  .boards-date {
+    display: grid;
+    justify-items: center;
+    font-size: 3.4375rem;
+    line-height: 1;
+  }
+  .boards-date > span:nth-child(2) {
+    font-size: 1.3125rem;
+    letter-spacing: -0.02em;
+  }
+  .boards-date > .boards-left {
+    width: max-content; /* on one line in both languages, so the buttons under it never move */
+    margin-top: 0.3125rem;
+  }
+  .boards-controls {
+    margin: 0.3125rem 0 0;
+  }
+  .boards-print > strong {
+    font-size: 0.9375rem;
+  }
+  .boards-print > b {
+    font-size: 2.375rem;
+  }
+  .boards-say > b {
     font-size: 1.125rem;
   }
-  .boards-say .boards-verdict {
+  .boards-say[data-say="end"] > b {
     font-size: 2.125rem;
   }
-  .boards-turn strong {
-    font-size: 0.875rem;
-  }
-  .boards-turn b {
-    font-size: 2.125rem;
+  .boards-prize {
+    z-index: 3;
+    bottom: calc(100% - var(--up) + 0.8125rem);
+    left: calc(50% - var(--mid) / 2);
+    display: block;
+    width: var(--mid);
+    color: #f1f5f9;
+    font-size: 1rem;
+    font-weight: 500;
+    text-align: center;
   }
 }
-/* the words beside the race, so all of it is on one laptop screen */
+/* the words beside the scene, which hangs so that the marksheets end above the chat button */
 @media (width >= 64rem) {
+  .boards {
+    --top: max(0px, min(58svh, 100svh - 7.5625rem - var(--tall)) - 4.5rem - var(--up));
+    padding-block: 4.5rem;
+  }
   .boards-grid {
     grid-template: auto 1fr / 38.2fr 61.8fr;
     column-gap: 3.4375rem;
+  }
+  .boards-text {
+    z-index: 5;
+    padding-top: calc(var(--top) + 1.75rem);
   }
   .boards-text > h2 > span {
     display: block;
@@ -1008,22 +1107,23 @@ html[data-intro] .wordmark-bottom {
   #landing .boards-text > .text-h2 {
     font-size: clamp(2.5rem, 1.457rem + 1.714vw, 3rem); /* the longest line fits its column */
   }
-  .boards-text {
-    padding-top: 0.5rem;
-  }
   .boards-race {
     grid-area: 1 / 2 / 3 / 3;
+    margin-top: var(--top);
   }
-}
-@media (prefers-reduced-motion: reduce) {
-  .boards-again {
-    display: none;
+  /* opened, the text would lie across the horizon: the night comes in under it, up to the scene */
+  .boards-more::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: -5.5rem -3.4375rem -4.5rem -50vw;
+    background: linear-gradient(270deg, transparent, rgb(10 26 47 / 10%) 1.3125rem, rgb(10 26 47 / 50%) 4rem, rgb(10 26 47 / 90%) 6.75rem, var(--night) 8.9rem);
+    mask: linear-gradient(transparent, #000 5.5rem);
+    opacity: 0;
+    transition: opacity var(--motion-slow);
   }
-  .boards-lane *,
-  .boards-gate::before,
-  .boards-gate::after {
-    transition: none !important;
-    animation: none !important;
+  .boards-more[open]::before {
+    opacity: 1;
   }
 }
 

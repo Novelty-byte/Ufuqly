@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <filter id="ink" filterUnits="userSpaceOnUse" x="0" y="0" width="64" height="64"><feTurbulence type="fractalNoise" baseFrequency=".2" numOctaves="3" seed="7"/><feColorMatrix values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -3.400 2.700"/><feComposite in="SourceGraphic" operator="in"/></filter>
+  <g filter="url(#ink)" fill="none" stroke="#1c5a84" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="32" cy="32" r="29.800" stroke-width="2.600"/>
+    <circle cx="32" cy="32" r="25.800" stroke-width="1.900" stroke-dasharray="1.300 1.700"/>
+    <circle cx="32" cy="32" r="22.400" stroke-width=".9"/>
+    <path stroke-width="2.700" d="M14.200 26v12M19.600 26v12h3.900a3.100 3.100 0 0 0 0-6.200h-3.900 3.300a2.900 2.900 0 0 0 0-5.800zM37.400 27.700a4.600 6 0 1 0 0 8.600M49.800 27.700a4.600 6 0 1 0 0 8.600"/>
+    <path stroke-width="1.100" d="M21 20.500h22M21 43.500h22"/>
+  </g>
+</svg>
