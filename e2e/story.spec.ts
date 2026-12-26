@@ -62,6 +62,21 @@ test("the film moves with the scroll, and stands still pictures in where there i
   await expect(stage).not.toHaveAttribute("data-live", "true");
 });
 
+test("on a phone the still pictures are upright ones, so no scene loses its sides", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 780 });
+  await page.addInitScript(() => {
+    sessionStorage.setItem("ufuqly-intro", "1");
+    HTMLCanvasElement.prototype.getContext = () => null;
+  });
+  await page.goto("/");
+  for (const [i, t] of [0.6, 1.9, 2.8, 3.9, 5.3, 7.4, 8.5].entries()) {
+    await to(page, t);
+    await expect(caption(page)).toHaveText(en.landing.story.scenes[i]);
+    // at least as high for its width as the screen: only its lower end can be outside
+    await expect.poll(() => page.locator(".story li[data-on] img").evaluate((el: HTMLImageElement) => el.naturalWidth > 0 && el.naturalHeight / el.naturalWidth >= innerHeight / innerWidth)).toBe(true);
+  }
+});
+
 test("with reduced motion the story is a printed page: every caption at once, and no film is fetched", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   const film: string[] = [];

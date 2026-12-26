@@ -1,7 +1,7 @@
 import { AT, CELL, cut, drawCards, SIGN, type StoryText } from "./cards";
 import { deskCards, pop, type Flat } from "./desk-cards";
 import { cameraAt, CUTS, ease, lampsAt, poseAt, span, type Camera } from "./film";
-import { both4, flatLens, lens, look, meshes, picture, programs, undo, type Mesh, type Program } from "./gl";
+import { both4, flatLens, laterPrograms, lens, look, meshes, picture, programs, undo, type Mesh, type Program } from "./gl";
 import { apronAt, apronCamera, flightAt, hallAt, hallCamera, SILL, skyCamera, type Actor } from "./journey";
 import { about, add, both, Rig, times, unit, type Pose, type V } from "./rig";
 import { framed, placed } from "./walk";
@@ -22,6 +22,8 @@ const HALL_SUN = unit([0.62, 0.86, 0.4]);
 const APRON_SUN = unit([-0.52, -0.66, 0.54]);
 const SKY_SUN = unit([-0.55, -0.5, 0.62]);
 const NOWHERE: Lamp = { at: [0, 0, 1, 0], glow: [0, 0, 0] };
+/** Something dark under his floor, or the sky would shine through between the boards. */
+const UNDER: Flat = { cut: cut(AT.tick, 216, 16, 24, 24), size: [3.8, 6], at: [0, -1, -0.05], right: [1, 0, 0], up: [0, 1, 0], tint: [0.03, 0.02, 0.02, 1] };
 const DARK = 1024;
 const STILL = placed([0, 0, 0]);
 const PALM: Record<"L" | "R", V> = { L: [0.424, -0.022, 0.838], R: [-0.424, -0.022, 0.838] };
@@ -31,7 +33,8 @@ const HIGH = [[0.99, 0.87, 0.74], [0.9, 0.9, 0.88], [0.6, 0.79, 0.91], [0.3, 0.5
 const flat = (list: readonly (readonly number[])[]) => new Float32Array(list.flat());
 const plus = (...v: V[]) => v.reduce(add);
 
-/** The whole film, drawn at any moment: `draw(t, s)` with t from the scroll and s from the clock. */
+/** The whole film, drawn at any moment: `draw(t, s, part)` with t from the scroll, s from the clock, and how much of the screen's
+    height the scenes take: under that stand the captions. */
 export async function mountStory(canvas: HTMLCanvasElement, files: StoryFiles, lamps: Lamps, text: StoryText, fonts: { head: string; body: string; comic: string }) {
   const gl = canvas.getContext("webgl2", { antialias: true, alpha: false, stencil: true, powerPreference: "high-performance" });
   if (!gl) throw new Error("story: no WebGL");
@@ -40,11 +43,12 @@ export async function mountStory(canvas: HTMLCanvasElement, files: StoryFiles, l
     const [{ meshes: m }, ...light] = await Promise.all([meshes(gl, files[name]), ...its.map((n) => picture(gl, files[n], true))]);
     return { meshes: m, light, lamps: its };
   };
-  const [him, room] = await Promise.all([meshes(gl, files.him), place("room")]);
-  const cards = await drawCards(text, fonts);
+  // his room, the cards and the programs get ready side by side: each of them waits for something else
+  const student = meshes(gl, files.him);
+  const [him, room, cards, use] = await Promise.all([student, place("room"), drawCards(text, fonts), programs(gl, student.then(({ bones }) => bones!.length))]);
   const sheet = await picture(gl, cards.canvas);
   const rig = new Rig(him.bones!);
-  const use = await programs(gl, him.bones!.length);
+  let more: Awaited<ReturnType<typeof laterPrograms>>; // see later()
 
   const shade = gl.createTexture();
   gl.bindTexture(gl.TEXTURE_2D, shade);
@@ -107,9 +111,9 @@ export async function mountStory(canvas: HTMLCanvasElement, files: StoryFiles, l
     gl.polygonOffset(2, 4);
     mesh(his(use.himShadow, pose, model, light.from), him.meshes[1]);
     if (carried.length) {
-      gl.useProgram(use.bodyShadow.it);
-      gl.uniformMatrix4fv(use.bodyShadow.at("uView"), false, light.from);
-      things(use.bodyShadow, carried);
+      gl.useProgram(more.bodyShadow.it);
+      gl.uniformMatrix4fv(more.bodyShadow.at("uView"), false, light.from);
+      things(more.bodyShadow, carried);
     }
     gl.disable(gl.POLYGON_OFFSET_FILL);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
@@ -119,10 +123,10 @@ export async function mountStory(canvas: HTMLCanvasElement, files: StoryFiles, l
     lit(use.him, light);
     mesh(use.him, him.meshes[0]);
     if (carried.length) {
-      gl.useProgram(use.body.it);
-      gl.uniformMatrix4fv(use.body.at("uView"), false, view);
-      lit(use.body, light);
-      things(use.body, carried);
+      gl.useProgram(more.body.it);
+      gl.uniformMatrix4fv(more.body.at("uView"), false, view);
+      lit(more.body, light);
+      things(more.body, carried);
     }
   };
   /** A place: its large pieces with their light pictures, its small ones with light in their points. `key`: the lamp he can stand in the way of. */
@@ -195,10 +199,11 @@ export async function mountStory(canvas: HTMLCanvasElement, files: StoryFiles, l
     gl.colorMask(true, true, true, true);
   };
   const tint = (n: string, k: number) => times(lamps[n].tint, k);
-  const seen = ({ eye, to, wide: angle }: Camera, near: number, far: number) => both4(lens(angle, shape, near, far), look(eye, to));
+  const seen = ({ eye, to, wide: angle }: Camera, near: number, far: number) => both4(lens(angle, shape, near, far, taken), look(eye, to));
 
   let wide = 0;
   let high = 0;
+  let taken = 1;
   let shape = 0;
   let desk: ReturnType<typeof deskCards>;
 
@@ -229,21 +234,22 @@ export async function mountStory(canvas: HTMLCanvasElement, files: StoryFiles, l
     around(room, [use.room, use.roomSmall], [on.lamp, on.morning, on.night, on.screen, on.sun], view, light, sunny ? 4 : 0);
     const day = Math.min(1, on.morning);
     sky(view, NIGHT.map((c, i) => c.map((x, j) => x + (DAY[i][j] - x) * day)), on.night * 0.8);
-    flats(view, list);
+    flats(view, [UNDER, ...list]);
   };
 
   /** The rest of the way is fetched while he still sits at his desk. */
   const later = async () => {
-    const [{ meshes: parts }, paint, hall, apron, clouds] = await Promise.all([meshes(gl, files.plane), picture(gl, files.paint), place("hall"), place("apron"), place("clouds")]);
+    const [others, { meshes: parts }, paint, hall, apron, clouds] = await Promise.all([laterPrograms(gl), meshes(gl, files.plane), picture(gl, files.paint), place("hall"), place("apron"), place("clouds")]);
+    more = others;
     const part = (n: string) => parts.find((m) => m.name === n)!;
     const sunlight = (sun: V, at: V, glow: V, more: Pick<Light, "up" | "down" | "gate"> & { on: Lamp[] }): Light => ({ ...more, on: ([{ at: [...sun, 0], glow }, ...more.on, NOWHERE, NOWHERE] satisfies Lamp[]).slice(0, 4), from: both4(flatLens(1.4, 0.1, 8), look(add(at, times(sun, 4)), at)), soft: 0.0045, off: 0.014 });
     const plane = (model: Float32Array, view: Float32Array, light: Light) => {
-      gl.useProgram(use.plane.it);
-      gl.uniformMatrix4fv(use.plane.at("uView"), false, view);
-      lit(use.plane, light);
+      gl.useProgram(more.plane.it);
+      gl.uniformMatrix4fv(more.plane.at("uView"), false, view);
+      lit(more.plane, light);
       bind(0, paint);
-      gl.uniform1i(use.plane.at("uPicture"), 0);
-      things(use.plane, [[part("plane"), model]]);
+      gl.uniform1i(more.plane.at("uPicture"), 0);
+      things(more.plane, [[part("plane"), model]]);
     };
     /** Backpack on his back, papers in his left hand; his right hand holds the suitcase, on its wheels or lifted. */
     const luggage = ({ pose, at, turn }: Actor, rolls: boolean) => {
@@ -273,7 +279,7 @@ export async function mountStory(canvas: HTMLCanvasElement, files: StoryFiles, l
         gate: 2,
       });
       person(actor.pose, model, view, light, list);
-      around(hall, [use.hall, use.hallSmall], [1, 1], view, light, 1);
+      around(hall, [more.hall, more.hallSmall], [1, 1], view, light, 1);
       // the plane waits outside, in the full morning light
       plane(placed([1, 31, -4.4 + SILL + 0.72]), view, { ...light, gate: 0, on: [{ at: [-0.45, -0.75, 0.49, 0], glow: tint("hall-sun", 0.75) }, { at: [0, -0.5, 0.87, 0], glow: tint("hall-sky", 0.45) }, NOWHERE, NOWHERE], up: tint("hall-sky", 0.4), down: tint("hall-sky", 0.3) });
       sky(view, DAY, 0);
@@ -296,7 +302,7 @@ export async function mountStory(canvas: HTMLCanvasElement, files: StoryFiles, l
       });
       person(actor.pose, model, view, light, list);
       plane(stands, view, light);
-      around(apron, [use.hall, use.hallSmall], [1, 1], view, light, 1);
+      around(apron, [more.hall, more.hallSmall], [1, 1], view, light, 1);
       sky(view, DAY, 0);
     };
 
@@ -306,7 +312,7 @@ export async function mountStory(canvas: HTMLCanvasElement, files: StoryFiles, l
       const r = both(about([0, 0, 1], yaw), both(about([0, 1, 0], -pitch), about([1, 0, 0], roll)));
       const light = sunlight(SKY_SUN, [0, 0, -900], tint("clouds-sun", 1.05), { on: [{ at: [0, -0.7, 0.3, 0], glow: tint("clouds-sky", 0.22) }], up: tint("clouds-sky", 0.42), down: plus(tint("clouds-sky", 0.36), tint("clouds-sun", 0.24)), gate: 0 });
       plane(framed(r, at), view, light);
-      around(clouds, [use.hall, use.hallSmall], [1, 1], view, light, 1);
+      around(clouds, [more.hall, more.hallSmall], [1, 1], view, light, 1);
       sky(view, HIGH, 0);
       // its trail
       const ahead: V = [r[0], r[1], r[2]];
@@ -333,11 +339,12 @@ export async function mountStory(canvas: HTMLCanvasElement, files: StoryFiles, l
 
   return {
     all,
-    draw(t: number, s: number) {
-      if (wide !== canvas.width || high !== canvas.height) {
+    draw(t: number, s: number, part = 1) {
+      if (wide !== canvas.width || high !== canvas.height || taken !== part) {
         wide = canvas.width;
         high = canvas.height;
-        shape = wide / high;
+        taken = part;
+        shape = wide / (high * part);
         desk = deskCards(shape, cards.typed);
       }
       gl.viewport(0, 0, wide, high);
@@ -349,7 +356,7 @@ export async function mountStory(canvas: HTMLCanvasElement, files: StoryFiles, l
       const k = next < 0 ? 0 : span(now, CUTS[i][0], CUTS[i][1]);
       if (k <= 0) return scenes[i](now, s);
       // two panels, and the slanted gap between them on its way from right to left
-      const lean = 0.2 / shape;
+      const lean = (0.2 * high) / wide;
       const at = (1.12 + lean) * (1 - 2 * ease(k));
       const side = (from: number, to: number) => [at - lean + from, -1, at - lean + to, -1, at + lean + from, 1, at + lean + to, 1];
       gl.disable(gl.DEPTH_TEST);

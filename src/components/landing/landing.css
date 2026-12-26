@@ -1569,6 +1569,9 @@ html[data-intro] .wordmark-bottom {
   border: 4px solid var(--ink);
   background: #1b2a49;
 }
+.story picture {
+  display: contents;
+}
 .story img {
   grid-row: 2;
   width: 100%;
@@ -1638,8 +1641,13 @@ html[data-intro] .wordmark-bottom {
     inset: 0;
     display: none;
   }
-  .story li[data-on] > img {
+  .story li[data-on] img {
     display: block;
+  }
+  /* the next one waits under this one, so it's there at once */
+  .story li[data-on] + li img {
+    display: block;
+    z-index: -1;
   }
   .story canvas {
     position: absolute;
@@ -1652,7 +1660,7 @@ html[data-intro] .wordmark-bottom {
   .story-stage[data-live] > canvas {
     visibility: visible;
   }
-  .story-stage[data-live] li > img {
+  .story .story-stage[data-live] li img {
     display: none;
   }
   .story-caption {
@@ -1681,6 +1689,9 @@ html[data-intro] .wordmark-bottom {
   }
   /* upright, the captions stand below him, over the chat button and never under the browser's own bars */
   @media (orientation: portrait) {
+    .story img {
+      object-position: 50% 0;
+    }
     .story-caption {
       top: auto;
       bottom: calc(100lvh - 100svh + 5.75rem);

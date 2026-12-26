@@ -247,23 +247,23 @@ async function program(gl: WebGL2RenderingContext, vertex: string, fragment: str
   };
 }
 
-/** The film's programs, one after the other: all at once they fill the browser's queue, and the page's own drawing waits behind them. */
-export async function programs(gl: WebGL2RenderingContext, bones: number) {
-  const skin = BODY_VERTEX(true).replace("BONES", String(bones));
-  const set = (lamps: number, small: boolean) => program(gl, SET_VERTEX(lamps, small), SET_FRAGMENT(lamps, small));
+const set = (gl: WebGL2RenderingContext, lamps: number, small: boolean) => program(gl, SET_VERTEX(lamps, small), SET_FRAGMENT(lamps, small));
+/** The programs for his room, one after the other: all at once they fill the browser's queue, and the page's own drawing waits behind them. */
+export async function programs(gl: WebGL2RenderingContext, bones: Promise<number>) {
+  const [room, roomSmall] = [await set(gl, 5, false), await set(gl, 5, true)];
+  const [sky, card] = [await program(gl, SKY_VERTEX, SKY_FRAGMENT), await program(gl, CARD_VERTEX, CARD_FRAGMENT)];
+  const pane = await program(gl, PANE_VERTEX, PANE_FRAGMENT);
+  const skin = BODY_VERTEX(true).replace("BONES", String(await bones));
+  return { room, roomSmall, sky, card, pane, him: await program(gl, skin, BODY_FRAGMENT(false)), himShadow: await program(gl, skin, NOTHING) };
+}
+/** Those for the rest of the way. */
+export async function laterPrograms(gl: WebGL2RenderingContext) {
   return {
-    room: await set(5, false),
-    roomSmall: await set(5, true),
-    hall: await set(2, false),
-    hallSmall: await set(2, true),
-    him: await program(gl, skin, BODY_FRAGMENT(false)),
+    hall: await set(gl, 2, false),
+    hallSmall: await set(gl, 2, true),
     body: await program(gl, BODY_VERTEX(false), BODY_FRAGMENT(false)),
     plane: await program(gl, BODY_VERTEX(false), BODY_FRAGMENT(true)),
-    himShadow: await program(gl, skin, NOTHING),
     bodyShadow: await program(gl, BODY_VERTEX(false), NOTHING),
-    sky: await program(gl, SKY_VERTEX, SKY_FRAGMENT),
-    card: await program(gl, CARD_VERTEX, CARD_FRAGMENT),
-    pane: await program(gl, PANE_VERTEX, PANE_FRAGMENT),
   };
 }
 
@@ -384,9 +384,10 @@ export function look(eye: V, to: V, tilt?: V) {
   const { right: x, up: y, back: z } = stand(eye, to, tilt);
   return new Float32Array([x[0], y[0], z[0], 0, x[1], y[1], z[1], 0, x[2], y[2], z[2], 0, -dot(x, eye), -dot(y, eye), -dot(z, eye), 1]);
 }
-export function lens(degrees: number, shape: number, near: number, far: number) {
+/** `part`: how much of the screen's height the picture takes, from the top. Under it the view goes on. */
+export function lens(degrees: number, shape: number, near: number, far: number, part = 1) {
   const f = 1 / Math.tan((degrees * Math.PI) / 360);
-  return new Float32Array([f / shape, 0, 0, 0, 0, f, 0, 0, 0, 0, (far + near) / (near - far), -1, 0, 0, (2 * far * near) / (near - far), 0]);
+  return new Float32Array([f / shape, 0, 0, 0, 0, f * part, 0, 0, 0, part - 1, (far + near) / (near - far), -1, 0, 0, (2 * far * near) / (near - far), 0]);
 }
 export const flatLens = (half: number, near: number, far: number) => new Float32Array([1 / half, 0, 0, 0, 0, 1 / half, 0, 0, 0, 0, 2 / (near - far), 0, 0, 0, (far + near) / (near - far), 1]);
 /** The way back of any 4 by 4 table. */

@@ -405,10 +405,12 @@ stairs and flies off (`src/components/landing/story/`).
 - **How it runs:** the film isn't a video. It's drawn live (plain WebGL 2), and every picture follows from how far the page
   is scrolled, so it runs backwards too and never has to load a frame. The light of the rooms was worked out in Blender,
   one grey picture for each lamp, so lamps can go out and the morning can come. Only he and what he carries are lit live.
-- **Loading:** about 1.5 MB, fetched three screens before the section comes and got ready in quiet moments. Until then the
+- **Loading:** about 1.5 MB, fetched five screens before the section comes and got ready in quiet moments. Until then the
   scenes' still pictures stand in the same places, so nothing on the page moves.
 - **A slow computer** gets fewer points, never fewer pictures.
 - **A phone held upright** has its own cameras: he is in the middle, what he sees is above him, the caption below him.
+  It also has its own still pictures (`stills/tall`), because a wide one would lose its sides there. A test keeps every
+  card inside the screen.
 - **Without motion** (reduced motion, older browsers) it's a printed comic page: seven panels with their captions. No
   WebGL, or data saving: the stills stand in the film's place.
 - **His steps:** his feet stand still on the ground while he goes over them, whatever the speed of the scroll. The section

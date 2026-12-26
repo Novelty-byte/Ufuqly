@@ -31,9 +31,9 @@ const WIDE = {
 } as const;
 type Spots = { [K in keyof typeof WIDE]: K extends "line" ? number : K extends "found" | "plan" ? readonly Spot[] : Spot };
 const TALL: Spots = {
-  search: [-0.03, 0.3, 0.76, 2, -4],
+  search: [-0.1, 0.3, 0.68, 2, -4],
   typing: [-0.42, -0.36, 0.46, 0, 0],
-  found: [[-0.42, 0.6, 0.5, -5, 6], [0.46, 0.54, 0.5, 4, -8], [-0.5, 0.31, 0.5, 5, 10], [0.52, 0.26, 0.5, -6, -10], [0.5, -0.35, 0.47, 6, -8], [-0.52, -0.31, 0.47, -7, 10]], // two fewer: the caption stands there
+  found: [[-0.42, 0.6, 0.46, -5, 6], [0.41, 0.54, 0.46, 4, -8], [-0.45, 0.31, 0.46, 5, 10], [0.39, 0.26, 0.46, -6, -10], [0.41, -0.35, 0.44, 6, -8], [-0.46, -0.31, 0.44, -7, 10]], // two fewer: the caption stands there
   enough: [0.02, 0.36, 0.62, 0, 0],
   surprise: [0.62, 0.08, 0.6, 0, 0],
   ufuqly: [0, 0.4, 0.82, -2, 0],
@@ -47,7 +47,7 @@ const TALL: Spots = {
 /** The cards of the room at a time of the film. `shape`: the screen's width for its height. */
 export function deskCards(shape: number, typed: readonly number[]) {
   const spots: Spots = shape < 1 ? TALL : WIDE;
-  const fit = shape < 1 ? Math.min(1.08, shape / 0.45) : Math.min(1, shape / 2.2);
+  const fit = shape < 1 ? 1.08 : Math.min(1, shape / 2.2);
   /** From a place on the screen, as the camera sees it at `t`, to a place in the room. */
   const put = (t: number, far: number, [x, y, wide, lean, turn]: Spot) => {
     const { eye, to, wide: angle } = cameraAt(t, shape);

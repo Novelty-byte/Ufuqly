@@ -1,9 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { messages as en } from "@/messages/en";
 import { messages as ur } from "@/messages/ur-roman";
-import { cameraAt, CUTS, END, poseAt, SCENES } from "./film";
+import { AT, cut } from "./cards";
+import { deskCards } from "./desk-cards";
+import { cameraAt, CUTS, END, poseAt, SCENES, UPRIGHT } from "./film";
+import { both4, lens, look } from "./gl";
 import { apronAt, apronCamera, hallAt, hallCamera, skyCamera, type Actor } from "./journey";
-import { long, sub, type V } from "./rig";
+import { add, long, sub, times, type V } from "./rig";
 
 const STEP = 0.002;
 const desk = (t: number): Actor => ({ pose: poseAt(t, 1), at: [0, 0, 0], turn: 0 });
@@ -33,7 +36,7 @@ describe("the story's film", () => {
   });
 
   it.each(PLACES)("never jumps in $name: the camera and he move smoothly, on a laptop and on a phone", ({ from, to, him, camera }) => {
-    for (const shape of [2.2, 0.46]) {
+    for (const shape of [2.2, UPRIGHT]) {
       expect(fastest(from, to, (t) => camera(t, shape).eye).far, `camera at shape ${shape}`).toBeLessThan(0.04);
       expect(fastest(from, to, (t) => camera(t, shape).to).far, `its aim at shape ${shape}`).toBeLessThan(0.04);
     }
@@ -41,5 +44,23 @@ describe("the story's film", () => {
     for (const part of ["L", "R"] as const) expect(fastest(from, to, (t) => him(t).pose[part].wrist).far, `hand ${part}`).toBeLessThan(0.03);
     for (const part of ["legL", "legR"] as const) expect(fastest(from, to, (t) => him(t).pose[part].ankle).far, `foot ${part}`).toBeLessThan(0.03);
     expect(fastest(from, to, (t) => him(t).at).far, "where he stands").toBeLessThan(0.02);
+  });
+
+  it("cuts no card off at the sides of an upright phone", () => {
+    const cards = deskCards(UPRIGHT, [100, 460]);
+    const search = String(cut(AT.search).slice(0, 2));
+    const wide = { far: 0, t: 0 };
+    for (let t = 0; t < CUTS[0][0]; t += 0.01) {
+      const { eye, to, wide: angle } = cameraAt(t, UPRIGHT);
+      const view = both4(lens(angle, UPRIGHT, 0.05, 60), look(eye, to));
+      for (const { at, right, up, size } of cards(t, 1).filter((card) => card.solid || String(card.cut.slice(0, 2)) === search))
+        for (const [x, y] of [[-0.5, -0.5], [0.5, -0.5], [-0.5, 0.5], [0.5, 0.5]]) {
+          const p = add(at, add(times(right, x * size[0]), times(up, y * size[1])));
+          const on = (row: number) => view[row] * p[0] + view[4 + row] * p[1] + view[8 + row] * p[2] + view[12 + row];
+          const far = Math.abs(on(0) / on(3));
+          if (far > wide.far) Object.assign(wide, { far, t });
+        }
+    }
+    expect(wide.far, `the furthest corner, at ${wide.t.toFixed(2)}`).toBeLessThan(1);
   });
 });

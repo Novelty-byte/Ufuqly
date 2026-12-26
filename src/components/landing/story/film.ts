@@ -109,6 +109,8 @@ const WIDE: Shots = [
   [4.0, [0.8, -3.3, 1.52, 0.45, -0.2, 1.24, 26]],
   [4.5, [0.6, -3.5, 1.55, 0.4, -0.2, 1.24, 26]],
 ];
+/** On an upright screen the scenes are at least this wide for their height, so nothing is cut off; under them the view goes on. */
+export const UPRIGHT = 0.56;
 /** For a phone held upright: he is in the middle, what he sees above him, the caption below. */
 const TALL: Shots = [
   [0, [2.5, -4.6, 2.2, 0.06, 0, 0.88, 42]],
@@ -122,10 +124,10 @@ const TALL: Shots = [
 ];
 export type Shots = readonly (readonly [number, Shot])[];
 export type Camera = { eye: V; to: V; wide: number };
-/** The camera on its way. `shape`: the screen's width for its height; a narrow one sees higher, so as much fits across as on a laptop. */
+/** The camera on its way. `shape`: the screen's width for its height; a laptop's sees higher if it's narrow, so as much fits across. */
 export function through([broad, tall]: readonly [Shots, Shots], t: number, shape: number): Camera {
   const [x, y, z, a, b, c, wide] = flowing(shape < 1 ? tall : broad, t);
-  const more = shape < 1 ? Math.max(1, 0.45 / shape) : Math.max(1, 1.8 / shape);
+  const more = shape < 1 ? 1 : Math.max(1, 1.8 / shape);
   return { eye: [x, y, z], to: [a, b, c], wide: (Math.atan(Math.tan((wide * Math.PI) / 360) * more) * 360) / Math.PI };
 }
 export const cameraAt = (t: number, shape: number) => through([WIDE, TALL], t, shape);

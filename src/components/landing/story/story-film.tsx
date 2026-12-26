@@ -2,10 +2,11 @@
 
 import { useEffect, useRef } from "react";
 import { useMessages } from "@/messages/client/context";
-import { END, SCENES } from "./film";
+import { END, SCENES, UPRIGHT } from "./film";
 
+const frame = () => new Promise<number>(requestAnimationFrame);
 /** Waits for a quiet moment, so getting ready never holds up the scrolling. */
-const quiet = () => new Promise<void>((done) => (window.requestIdleCallback ? window.requestIdleCallback(() => done(), { timeout: 700 }) : window.setTimeout(done, 60)));
+const quiet = () => new Promise<void>((done) => (window.requestIdleCallback ? window.requestIdleCallback(() => done(), { timeout: 300 }) : window.setTimeout(done, 60)));
 /** One moment of each place and of each change between two. Drawn once unseen, they start without a stop later. */
 const FIRST = [0.6, 1.95, 3.6];
 const THEN = [4.6, 5.3, 6.2, 6.8, 7.9, 8.5];
@@ -13,7 +14,7 @@ const THEN = [4.6, 5.3, 6.2, 6.8, 7.9, 8.5];
 const MOST = 2_300_000;
 
 /**
- * Plays the story: the page's scroll is its time. Everything is fetched and made ready three screens before it's
+ * Plays the story: the page's scroll is its time. Everything is fetched and made ready five screens before it's
  * needed; until then, and without WebGL, the scenes' still pictures stand there. It draws only while it's on the
  * screen, and with fewer points where the computer can't keep up.
  */
@@ -28,17 +29,19 @@ export function StoryFilm() {
     // landing.css asks the same: where this isn't so, the comic is a printed page
     if (!el || !stage || !section || !window.matchMedia("(prefers-reduced-motion: no-preference)").matches) return;
     const scenes = [...stage.querySelectorAll("li")];
+    const captions = [...stage.querySelectorAll<HTMLElement>(".story-caption")];
     let film: Awaited<ReturnType<(typeof import("./stage"))["mountStory"]>> | undefined;
     let ready = false;
     let gone = false;
-    let frame = 0;
+    let next = 0;
     let t = 0;
     let scene = 0;
     let before = 0; // the time of the last frame
     let moved = 0; // when the film last moved with the scroll
-    let slow = 0; // how long frames take lately
-    let count = 0;
+    let waits: number[] = []; // how long the last pictures took
+    let least = Infinity; // how long this screen takes for one at best
     let fine = 1; // how many points across for each that the screen would have
+    let part = 1; // how much of the screen's height the scenes take
 
     const fit = () => {
       const { clientWidth: w, clientHeight: h } = stage;
@@ -46,14 +49,16 @@ export function StoryFilm() {
       const [wide, high] = [Math.round(w * ratio), Math.round(h * ratio)];
       if (el.width !== wide) el.width = wide;
       if (el.height !== high) el.height = high;
+      // on an upright screen the captions stand under the scene, higher up where the browser's own bars need room
+      part = h > w ? Math.min(1, w / (UPRIGHT * h), ...captions.map((c) => c.offsetTop / (0.78 * h))) : 1;
     };
     const draw = (now: number) => {
       if (!film || !ready) return;
-      film.draw(t, now / 1000);
+      film.draw(t, now / 1000, part);
       stage.dataset.live = "true";
     };
     const loop = (now: number) => {
-      frame = requestAnimationFrame(loop);
+      next = requestAnimationFrame(loop);
       const wait = now - before;
       const top = section.getBoundingClientRect().top;
       const goal = Math.max(0, (-top * END) / (section.offsetHeight - stage.offsetHeight));
@@ -70,20 +75,21 @@ export function StoryFilm() {
         scenes[at].setAttribute("data-on", "true");
         scene = at;
       }
-      if (ready && now - moved < 200 && wait < 120) {
-        slow += (wait - slow) * 0.06;
-        if (++count > 30 && slow > 19.5 && fine > 0.6) {
-          fine *= 0.88;
-          count = slow = 0;
+      if (ready && now - moved < 200) waits.push(wait);
+      if (waits.length === 20) {
+        const usual = waits.sort((a, b) => a - b)[10];
+        waits = [];
+        if (usual > 1.2 * least && fine > 0.5) {
+          fine = Math.max(0.5, fine * Math.max(0.6, Math.sqrt(least / usual)));
           fit();
         }
       }
       draw(now);
     };
     const play = new IntersectionObserver(([{ isIntersecting }]) => {
-      cancelAnimationFrame(frame);
+      cancelAnimationFrame(next);
       before = moved = performance.now();
-      if (isIntersecting) frame = requestAnimationFrame(loop);
+      if (isIntersecting) next = requestAnimationFrame(loop);
     });
     play.observe(section);
     // a canvas is empty after it changes size, so it's drawn again before anyone sees that
@@ -96,7 +102,7 @@ export function StoryFilm() {
       const [{ mountStory }, { files, STORY_LAMPS }] = await Promise.all([import("./stage"), import("./files")]);
       const style = getComputedStyle(section);
       const [head, body, comic] = ["--font-display", "--font-text", "--font-comic"].map((name) => style.getPropertyValue(name));
-      await Promise.all([`600 40px ${head}`, `600 40px ${body}`, `700 40px ${comic}`].map((font) => document.fonts.load(font)));
+      await Promise.allSettled([`600 40px ${head}`, `600 40px ${body}`, `700 40px ${comic}`].map((font) => document.fonts.load(font)));
       await quiet();
       if (gone) return;
       size.observe(stage);
@@ -107,10 +113,17 @@ export function StoryFilm() {
         for (const time of times) {
           await quiet();
           if (gone) return;
-          film?.draw(time, 0);
+          film?.draw(time, 0, part);
         }
       };
       await rehearse(FIRST);
+      // a phone that saves power shows 30 pictures a second: fewer points wouldn't make it faster
+      for (let i = 0, last = await frame(); i < 6; i++) {
+        const now = await frame();
+        least = Math.min(least, now - last);
+        last = now;
+      }
+      least = Math.max(least, 16.7);
       ready = true;
       await film.all;
       await rehearse(THEN);
@@ -123,7 +136,7 @@ export function StoryFilm() {
         const saves = (navigator as { connection?: { saveData?: boolean } }).connection?.saveData;
         if (!saves) prepare().catch(() => {});
       },
-      { rootMargin: "300% 0px" },
+      { rootMargin: "500% 0px" },
     );
     near.observe(section);
     // the graphics card was taken away: back to the still pictures
@@ -134,7 +147,7 @@ export function StoryFilm() {
     el.addEventListener("webglcontextlost", lost);
     return () => {
       gone = true;
-      cancelAnimationFrame(frame);
+      cancelAnimationFrame(next);
       play.disconnect();
       near.disconnect();
       size.disconnect();

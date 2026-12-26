@@ -8,11 +8,19 @@ import plan from "./stills/4.webp";
 import gate from "./stills/5.webp";
 import wave from "./stills/6.webp";
 import flight from "./stills/7.webp";
+import searchTall from "./stills/tall/1.webp";
+import tabsTall from "./stills/tall/2.webp";
+import foundTall from "./stills/tall/3.webp";
+import planTall from "./stills/tall/4.webp";
+import gateTall from "./stills/tall/5.webp";
+import waveTall from "./stills/tall/6.webp";
+import flightTall from "./stills/tall/7.webp";
 import { StoryFilm } from "./story-film";
 
 // a comic's hand lettering, for the captions and the sounds. Only this section uses it, so it isn't fetched before
 const comic = Shantell_Sans({ variable: "--font-comic", subsets: ["latin"], weight: "700", display: "swap", preload: false });
-const STILLS = [search, tabs, found, plan, gate, wave, flight];
+// each scene for a wide screen and for an upright one, where a wide picture would lose its sides
+const STILLS = [[search, searchTall], [tabs, tabsTall], [found, foundTall], [plan, planTall], [gate, gateTall], [wave, waveTall], [flight, flightTall]];
 
 /**
  * One student's way from forty tabs to a boarding pass, told as a comic while the visitor scrolls. The pictures move
@@ -30,7 +38,10 @@ export async function Story() {
         <ol>
           {t.scenes.map((caption, i) => (
             <li key={caption} data-on={i === 0 || undefined}>
-              <Image src={STILLS[i]} alt="" sizes="100vw" />
+              <picture>
+                <source media="(orientation: portrait) and (prefers-reduced-motion: no-preference)" srcSet={STILLS[i][1].src} />
+                <Image src={STILLS[i][0]} alt="" sizes="100vw" />
+              </picture>
               <p className="story-caption">{caption}</p>
             </li>
           ))}
