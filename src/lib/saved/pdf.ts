@@ -129,7 +129,7 @@ export async function savedPdf(content: PdfContent): Promise<Blob> {
   const all = doc.getNumberOfPages();
   for (let n = 1; n <= all; n++) {
     doc.setPage(n);
-    write(`Ufuqly, ufuqly.vercel.app`, { size: 8, color: MUTED, url: "https://ufuqly.vercel.app" }, 284);
+    write(`Ufuqly, www.ufuqly.xyz`, { size: 8, color: MUTED, url: "https://www.ufuqly.xyz" }, 284);
     letters({ size: 8, color: MUTED }).text(content.page(n, all), LEFT + WIDTH, 284 + 8 * POINT * LEADING * 0.75, { align: "right" });
   }
   return doc.output("blob");

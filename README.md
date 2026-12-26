@@ -4,7 +4,7 @@ Ufuqly plans funded study for students in Pakistan around the day their board re
 
 Boards publish at very different times. In 2026 Karachi's first Class 12 results came on 31 July and Punjab's nine boards on 23 September. A scholarship that closes in between is open to one student and closed to the other. Ufuqly estimates the student's own result date, then sorts scholarships by it.
 
-Live: https://ufuqly.vercel.app
+Live: https://www.ufuqly.xyz
 
 Made for Cosmo Hacks 2026.
 
