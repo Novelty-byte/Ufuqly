@@ -4,10 +4,10 @@ import { karachiToday } from "@/core/dates";
 import { EXAMPLE } from "@/core/example";
 import { allowedLevels } from "@/core/matcher";
 import { howSure } from "@/core/past-dates";
-import { buildPlan, planCards, whileYouWait } from "@/core/plan";
+import { buildPlan, laneContextOn, planCards, whileYouWait } from "@/core/plan";
 import { loadBoardData } from "@/lib/chat/data";
 import { serverEnv } from "@/lib/env";
-import { planCandidates, planCompetitions } from "@/lib/plan/data";
+import { planCandidates, planCompetitions, planRecords } from "@/lib/plan/data";
 
 /** The plan a real student with these answers would get. It only reads, and a crowd of visitors shares one copy. */
 export async function examplePlan() {
@@ -24,8 +24,9 @@ export async function examplePlan() {
     today,
     clock: result_estimate.clock,
     sure: howSure({ clock: result_estimate.clock, board: EXAMPLE.board, stage: EXAMPLE.stage, group: EXAMPLE.student_group, history, today }),
-    ctx: { ...result_estimate.lanes, today },
-    items: planCards(items, records, EXAMPLE.tests),
+    ctx: laneContextOn(result_estimate, today),
+    // read again by id, as a student's own plan does: only then do they come with their US college
+    items: planCards(items, await planRecords(at, items.map((i) => i.id)), EXAMPLE.tests),
     wait: whileYouWait(competitions, EXAMPLE, today),
   };
 }

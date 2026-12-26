@@ -55,6 +55,12 @@ describe("the to-do list of one scholarship", () => {
     expect(note(steps, "papers")).toContain("10 October 2027");
   });
 
+  it("a closed round that comes after the result: the result, the papers, then look out for its next round", () => {
+    const steps = list("final_required", "2026-10-06", { lastResult: "2026-08-17" });
+    expect(keys(steps)).toEqual(["result", "papers", "next"]);
+    expect(note(steps, "result")).toBe("Expected around 23 September 2027.");
+  });
+
   it("next cycle: no step has a date this round could meet, and an open round says why it is missed", () => {
     const open = list("final_required", "2027-08-06");
     expect(keys(open)).toEqual(["result", "papers", "next"]);

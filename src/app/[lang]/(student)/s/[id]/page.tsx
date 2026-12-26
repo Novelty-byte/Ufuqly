@@ -10,9 +10,9 @@ import { GapFigure, GapWords } from "@/components/us/gap";
 import { formatDate } from "@/core/chat/format";
 import { ruleText } from "@/core/chat/reply";
 import { daysBetween, karachiToday } from "@/core/dates";
-import { placeRecord, type LaneResult } from "@/core/lanes";
+import { placeRecord, waitsForNextRound, type LaneResult } from "@/core/lanes";
 import { scoreRecord, type ScoreParts } from "@/core/matcher";
-import { fullyFunded, readiness, toMatchProfile, withRecords, type PlanProfile, type PlanRecord } from "@/core/plan";
+import { fullyFunded, laneContextOn, readiness, toMatchProfile, withRecords, type PlanProfile, type PlanRecord } from "@/core/plan";
 import { todoSteps } from "@/core/todo";
 import { COVERAGE_ITEMS, type CoverageValue, type IsoDate } from "@/core/types";
 import { serverEnv } from "@/lib/env";
@@ -68,7 +68,7 @@ async function Scholarship({ params }: Pick<PageProps<"/[lang]/s/[id]">, "params
 
   const parts = item?.parts ?? scoreRecord(toMatchProfile(profile), record).parts;
   const today = karachiToday();
-  const ctx = { ...plan.estimate.lanes, today };
+  const ctx = laneContextOn(plan.estimate, today);
   const lane = placeRecord(record, ctx);
   return (
     <main className="mx-auto max-w-3xl px-5 pt-6 pb-16 sm:px-6 sm:pt-10">
@@ -186,7 +186,7 @@ async function Deadline({ record, lane, today, resultDate, degree }: { record: P
           <p>{card.varies}</p>
           {resultDate && <p>{(degree ? messages.plan.degree.card : card.result)(formatDate(resultDate))}</p>}
         </>
-      ) : lane.placement === "next_cycle" ? (
+      ) : waitsForNextRound(lane.placement) ? (
         <>
           <p>{date && (record.deadline! < today ? card.lastDeadline(date) : card.thisDeadline(date))}</p>
           <p>{card.nextUnknown}</p>

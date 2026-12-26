@@ -1,15 +1,20 @@
 // Lane rules: which lane of the Funded Path each record goes in, given the Result Clock.
 // Exactly the "Lane rules" table in UFUQLY_BUILD_NOTES.md section 1 (decided 7 Dec), plus the IBCC
 // warning, "Result in hand", the "Deadline set by each university" group and the "+2 weeks" what-if.
+// Since 27 December a closed round that needed the final result is told apart by the board's last real date.
 import { addDays } from "./dates";
+import { closedRound } from "./last-round";
 import type { ResultClock } from "./result-clock";
 import type { IsoDate, ResultRule, Stage } from "./types";
 
 export const APPLY_LANES = ["apply_now", "apply_now_send_later", "apply_now_upload_by", "apply_after_result"] as const;
 export type ApplyLane = (typeof APPLY_LANES)[number];
-export type Lane = ApplyLane | "next_cycle";
+/** `next_after_result`: the round has closed, but this board's last real result was in time for it, so the next one is for after the result. */
+export type Lane = ApplyLane | "next_after_result" | "next_cycle";
 /** `deadline_varies` records never go in a lane: they show in their own group below the lanes. */
 export type Placement = Lane | "deadline_varies";
+/** Nothing to apply to yet: the round has closed, or the student can't make it. */
+export const waitsForNextRound = (p: Placement): boolean => p === "next_after_result" || p === "next_cycle";
 
 /** For `upload_by`, the result must be out at least this many days before the upload date. */
 export const UPLOAD_MARGIN_DAYS = 14;
@@ -29,6 +34,8 @@ export type LaneContext = {
   part1ResultDate: IsoDate | null;
   isPakistani: boolean;
   papersReadyTo: IsoDate | null;
+  /** The board's newest real result date, for a student whose papers go through IBCC. */
+  lastResult?: IsoDate;
 };
 
 export type LaneResult = {
@@ -58,9 +65,12 @@ export function uploadDate(rule: ResultRule): IsoDate | null {
 
 function lane(record: LaneRecord, ctx: LaneContext, uploadBy: IsoDate | null): Lane {
   const { deadline } = record;
-  // A deadline today still counts: the student can apply today. A passed deadline is Next cycle for
-  // every rule (the card shows the last deadline; next year's date is never estimated).
-  if (deadline === null || deadline < ctx.today) return "next_cycle";
+  // A deadline today still counts: the student can apply today. A passed deadline is Next cycle, unless the
+  // board's last real result was in time for it (the card shows the last deadline; next year's date is never estimated).
+  if (deadline === null || deadline < ctx.today) {
+    const last = closedRound(record, ctx.lastResult, ctx.today);
+    return last === "ready" || last === "tight" ? "next_after_result" : "next_cycle";
+  }
   if (ctx.inHand) return "apply_now";
 
   const rule = record.result_rule;
@@ -85,7 +95,7 @@ export function placeRecord(record: LaneRecord, ctx: LaneContext): LaneResult {
   const placement = lane(record, ctx, uploadBy);
   const dueBy = uploadBy ?? record.deadline;
   const ibccTight =
-    placement !== "next_cycle" && ctx.isPakistani && ctx.papersReadyTo !== null && dueBy !== null && ctx.papersReadyTo > dueBy;
+    !waitsForNextRound(placement) && ctx.isPakistani && ctx.papersReadyTo !== null && dueBy !== null && ctx.papersReadyTo > dueBy;
   return { id: record.id, placement, uploadBy, ibccTight };
 }
 
@@ -96,7 +106,7 @@ export function placeRecords(records: readonly LaneRecord[], ctx: LaneContext): 
 /** The same student with every result date some days later. */
 export function lateContext(ctx: LaneContext, days: number = WHAT_IF_DAYS): LaneContext {
   const shift = (d: IsoDate | null) => (d === null ? null : addDays(d, days));
-  return { ...ctx, resultDate: shift(ctx.resultDate), part1ResultDate: shift(ctx.part1ResultDate), papersReadyTo: shift(ctx.papersReadyTo) };
+  return { ...ctx, resultDate: shift(ctx.resultDate), part1ResultDate: shift(ctx.part1ResultDate), papersReadyTo: shift(ctx.papersReadyTo), lastResult: ctx.lastResult && addDays(ctx.lastResult, days) };
 }
 
 /** Extra 1, "What if my result is late?": the same rules with every result date 2 weeks later. */

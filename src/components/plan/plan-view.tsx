@@ -4,6 +4,7 @@ import { ArrowRight } from "lucide-react";
 import { Link } from "@/components/flight/link";
 import { cn } from "cn";
 import type { CalendarChoices } from "@/core/ics";
+import { waitsForNextRound } from "@/core/lanes";
 import type { HowSure } from "@/core/past-dates";
 import { groupByLane, LANE_GROUPS, type PlanCompetition } from "@/core/plan";
 import type { TodoDone } from "@/core/todo";
@@ -30,7 +31,9 @@ export function PlanView({ plan, sure, base, own }: { plan: PlanData; sure: HowS
   const { today, clock, ctx, items, wait } = plan;
   const { late, free, toggleLate, toggleFree, degree, changes, shown, groups, card, lane, query } = useLanes(plan, own && own.todo);
   const saved = groupByLane(items, ctx);
-  const deadlines = [...saved.now, ...saved.after].flatMap((p) => p.item.record.deadline ?? []);
+  /** What the student can still apply to: a closed round has only its old deadline. */
+  const ahead = ({ now, after }: typeof saved) => [...now, ...after].filter((p) => !waitsForNextRound(p.lane.placement)).map((p) => p.item);
+  const deadlines = ahead(saved).flatMap((i) => i.record.deadline ?? []);
 
   const resultKind = clock.kind === "student_estimate" ? "student" : clock.target?.method === "announced" ? "announced" : "estimate";
   const calendar = {
@@ -60,7 +63,7 @@ export function PlanView({ plan, sure, base, own }: { plan: PlanData; sure: HowS
         </div>
       )}
 
-      <NextDeadlines items={[...groups.now, ...groups.after].map((p) => p.item)} today={today} />
+      <NextDeadlines items={ahead(groups)} today={today} own={own !== null} />
 
       <div className="mt-10 flex flex-wrap items-center gap-x-4 gap-y-2">
         <SwitchChip on={free} toggle={toggleFree}>

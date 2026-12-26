@@ -1,7 +1,7 @@
 // The Funded Path plan: what is saved for a student, and what is worked out from it each time it is shown.
 // Saved: the shortlist's ids with their score parts, and the Result Clock. The lanes are worked out again
 // on every view, from the records as they are now and today's date, so a passed deadline always moves.
-import { laneContext, placeRecord, type LaneContext, type LaneResult, type Placement } from "./lanes";
+import { laneContext, placeRecord, waitsForNextRound, type LaneContext, type LaneResult, type Placement } from "./lanes";
 import { matchScholarships, type MatchProfile, type MatchRecord, type ScoreParts } from "./matcher";
 import { parseTests, testStatus, type FieldKey, type StudentTests, type TestRequirement, type TestStatus } from "./requirements";
 import { isALevelBoard, resultClock, type ResultClock } from "./result-clock";
@@ -30,7 +30,10 @@ export type PlanRecord = MatchRecord & { provider: string; official_url: string;
 /** One entry of `plans.items`. The parts are kept so "why this was picked" is built from them. */
 export type SavedItem = { id: string; score: number; parts: ScoreParts };
 /** `plans.result_estimate`. */
-export type SavedEstimate = { clock: ResultClock; lanes: Omit<LaneContext, "today"> };
+export type SavedEstimate = { clock: ResultClock; lanes: Omit<LaneContext, "today" | "lastResult"> };
+
+/** What a saved plan's lanes are worked out from on this day. */
+export const laneContextOn = ({ clock, lanes }: SavedEstimate, today: IsoDate): LaneContext => ({ ...lanes, today, lastResult: clock.papersReadyTo ? clock.target?.lastResult : undefined });
 
 /** "Deadline set by each university" shows at most this many cards. */
 export const VARIES_MAX = 3;
@@ -84,7 +87,7 @@ export const isLaneGroup = (name: string): name is LaneGroup => (LANE_GROUPS as 
 /** The timeline's lane for a placement; null for "Deadline set by each university", which has its own group. */
 export function laneGroup(placement: Placement): LaneGroup | null {
   if (placement === "deadline_varies") return null;
-  if (placement === "apply_after_result") return "after";
+  if (placement === "apply_after_result" || placement === "next_after_result") return "after";
   return placement === "next_cycle" ? "next" : "now";
 }
 
@@ -104,7 +107,7 @@ export function groupByLane<T extends SavedItem & { record: PlanRecord }>(items:
   const elsewhere = (p: Placed<T>) => Number(p.item.parts.country.fit === "other");
   const byDeadline = (a: Placed<T>, b: Placed<T>) => elsewhere(a) - elsewhere(b) || byDate(a.item.record.deadline ?? "", b.item.record.deadline ?? "") || byScore(a, b);
   groups.now.sort(byDeadline);
-  groups.after.sort(byDeadline);
+  groups.after.sort((a, b) => Number(waitsForNextRound(a.lane.placement)) - Number(waitsForNextRound(b.lane.placement)) || byDeadline(a, b));
   groups.next.sort(byScore);
   groups.varies.sort(byScore).splice(VARIES_MAX);
   return groups;
@@ -208,7 +211,7 @@ export type SharedPlan = {
 
 /** What a shared link may show: no marks, email, profile id or anything else from the profile. */
 export function sharedPlan(items: readonly SavedItem[], estimate: SavedEstimate, records: readonly PlanRecord[], today: IsoDate): SharedPlan {
-  const groups = groupByLane(withRecords(items, records), { ...estimate.lanes, today });
+  const groups = groupByLane(withRecords(items, records), laneContextOn(estimate, today));
   const cut = (placed: Placed<{ record: PlanRecord }>[]): SharedItem[] => placed.map(({ item }) => ({ name: item.record.name, official_url: item.record.official_url }));
   const shown = Object.values(groups).flat().map((p) => p.item.record);
   const { clock } = estimate;

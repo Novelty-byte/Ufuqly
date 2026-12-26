@@ -51,6 +51,19 @@ describe("lane rules table", () => {
     }
   });
 
+  it("a closed round that needed the final result: After your result if this board's last real date was in time for it", () => {
+    const closed = rec("final_required", "2026-10-06"); // the real round of five Saudi universities
+    const on = (lastResult?: string) => place(closed, { lastResult });
+    expect(on("2026-08-17")).toMatchObject({ placement: "next_after_result", ibccTight: false }); // Karachi: papers in time
+    expect(on("2026-09-09").placement).toBe("next_after_result"); // Federal: tight
+    expect(on("2026-09-23").placement).toBe("next_cycle"); // Punjab: too late
+    expect(on("2025-08-17").placement).toBe("next_cycle"); // another year's result
+    expect(on().placement).toBe("next_cycle"); // no real date to compare with
+    for (const rule of ["part1_ok", "provisional_ok", "upload_by:2026-12-31"]) {
+      expect(place(rec(rule, "2026-10-06"), { lastResult: "2026-08-17" }).placement).toBe("next_cycle");
+    }
+  });
+
   it("a deadline today is still open", () => {
     expect(place(rec("provisional_ok", "2026-12-22")).placement).toBe("apply_now_send_later");
   });
@@ -100,6 +113,11 @@ describe("what-if: result 2 weeks late", () => {
     const { changes, placements } = whatIfLate(records, ctx);
     expect(changes).toEqual([{ id: "tight", from: "apply_after_result", to: "next_cycle" }]);
     expect(placements.find((p) => p.id === "safe")?.placement).toBe("apply_after_result");
+  });
+
+  it("moves a closed round to Next cycle when 2 more weeks would have been too late for it", () => {
+    const { changes } = whatIfLate([rec("final_required", "2026-10-06")], { ...ctx, lastResult: "2026-09-09" });
+    expect(changes).toEqual([{ id: "r1", from: "next_after_result", to: "next_cycle" }]);
   });
 
   it("changes nothing for a student whose result is in hand", () => {

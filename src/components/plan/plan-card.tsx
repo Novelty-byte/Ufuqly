@@ -3,7 +3,7 @@ import { Link } from "@/components/flight/link";
 import { formatDate } from "@/core/chat/format";
 import { ruleText } from "@/core/chat/reply";
 import { closesSoon, daysBetween } from "@/core/dates";
-import type { LaneResult } from "@/core/lanes";
+import { waitsForNextRound, type LaneResult } from "@/core/lanes";
 import { closedRound } from "@/core/last-round";
 import type { PlanCompetition, PlanRecord, Readiness, SavedItem } from "@/core/plan";
 import type { TodoCount } from "@/core/todo";
@@ -47,7 +47,7 @@ function DeadlineLine({ record, lane, today, lastResult }: { record: PlanRecord;
   const t = messages.plan.card;
   if (!record.deadline) return null;
   const date = formatDate(record.deadline);
-  if (lane.placement === "next_cycle") {
+  if (waitsForNextRound(lane.placement)) {
     const last = closedRound(record, lastResult, today);
     return (
       <p className="text-small text-muted-foreground">
@@ -87,7 +87,7 @@ export function PlanCard({
   movedFrom?: string;
   /** On the Master's path the student waits for a degree, not a board result, and GradBuddy's costs are for a bachelor's. */
   degree?: boolean;
-  /** Our own pages about a scholarship open only from the student's own plan, so the example plan has just the official links. */
+  /** Our own pages about a scholarship open only from the student's own plan, so the example plan has the official links. A US college's costs are open to everyone. */
   own?: boolean;
   /** How far the student is with its to-do list, on their own plan. */
   todo?: TodoCount;
@@ -154,7 +154,7 @@ export function PlanCard({
             {messages.todo.link(todo.done, todo.total)}
           </Link>
         )}
-        {record.college_unitid && !degree && own && (
+        {record.college_unitid && !degree && (
           <Link href={`/us/${record.college_unitid}`} aria-label={messages.us.planLinkFor(record.name)} className="inline-flex min-h-11 items-center font-medium text-link underline decoration-link/40 hover:decoration-link">
             {messages.us.planLink}
           </Link>

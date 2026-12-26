@@ -10,7 +10,7 @@ import { PlanView } from "@/components/plan/plan-view";
 import { toFacts } from "@/core/chat/profile";
 import { karachiToday } from "@/core/dates";
 import { howSure } from "@/core/past-dates";
-import { moreToAdd, planCards, whileYouWait } from "@/core/plan";
+import { laneContextOn, moreToAdd, planCards, whileYouWait } from "@/core/plan";
 import { loadBoardData } from "@/lib/chat/data";
 import { serverEnv } from "@/lib/env";
 import { loadPlan, loadProfile, loadReminderEmail, planCompetitions, planMovedTo } from "@/lib/plan/data";
@@ -57,7 +57,7 @@ async function Plan({ params }: Pick<PageProps<"/[lang]/plan/[id]">, "params">) 
       const shareUrl = `${head.get("x-forwarded-proto") ?? "http"}://${head.get("host")}/share/${plan.shareToken}`;
       return (
         <>
-          <PlanView sure={sure} plan={{ today, clock, ctx: { ...plan.estimate.lanes, today }, items, wait: whileYouWait(competitions, profile, today) }} base={`/plan/${id}`} own={{ more: moreToAdd(competitions, profile, today), choices: plan.choices, todo: plan.todo, shareUrl, reminderEmail: reminders?.email ?? null, google: student.google }} />
+          <PlanView sure={sure} plan={{ today, clock, ctx: laneContextOn(plan.estimate, today), items, wait: whileYouWait(competitions, profile, today) }} base={`/plan/${id}`} own={{ more: moreToAdd(competitions, profile, today), choices: plan.choices, todo: plan.todo, shareUrl, reminderEmail: reminders?.email ?? null, google: student.google }} />
           {/* its own boundary, so the plan and the chat start up one after the other */}
           <Suspense>
             <ChatWindow planFacts={toFacts(profile)} />

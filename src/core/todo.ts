@@ -4,7 +4,7 @@
 import type { Messages } from "@/messages/en";
 import { formatDate } from "./chat/format";
 import { addDays, byDate } from "./dates";
-import type { LaneContext, LaneResult } from "./lanes";
+import { waitsForNextRound, type LaneContext, type LaneResult } from "./lanes";
 import type { PlanRecord, Readiness } from "./plan";
 import { PAPERWORK_DAYS } from "./result-clock";
 import type { IsoDate } from "./types";
@@ -37,7 +37,7 @@ function papers(t: Messages["todo"]["papers"], ctx: LaneContext, due: IsoDate | 
 export function todoSteps({ record, lane, ctx, readiness, degree }: TodoInput, messages: Messages): TodoStep[] {
   const t = messages.todo;
   const { id, deadline, result_rule: rule } = record;
-  const closed = lane.placement === "next_cycle";
+  const closed = waitsForNextRound(lane.placement);
   const varies = lane.placement === "deadline_varies";
   const open = !closed && !varies && deadline !== null;
   const steps: (TodoStep & { on: IsoDate | null })[] = [];

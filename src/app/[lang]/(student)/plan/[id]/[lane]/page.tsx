@@ -6,7 +6,7 @@ import { HoldingPage } from "@/components/holding-page";
 import { LaneView } from "@/components/plan/lane-view";
 import { Scene } from "@/components/site/scene";
 import { karachiToday } from "@/core/dates";
-import { isLaneGroup, planCards, whileYouWait } from "@/core/plan";
+import { isLaneGroup, laneContextOn, planCards, whileYouWait } from "@/core/plan";
 import { serverEnv } from "@/lib/env";
 import { loadPlan, loadProfile, planCompetitions } from "@/lib/plan/data";
 import { currentUserId, supabaseServer } from "@/lib/supabase/server";
@@ -46,7 +46,7 @@ async function Lane({ params, searchParams }: Props) {
     const [profile, plan, competitions] = await Promise.all([loadProfile(db, id), loadPlan(at, id), planCompetitions(at)]);
     if (profile && plan) {
       const today = karachiToday();
-      const data = { today, clock: plan.estimate.clock, ctx: { ...plan.estimate.lanes, today }, items: planCards(plan.items, plan.records, profile.tests), wait: whileYouWait(competitions, profile, today) };
+      const data = { today, clock: plan.estimate.clock, ctx: laneContextOn(plan.estimate, today), items: planCards(plan.items, plan.records, profile.tests), wait: whileYouWait(competitions, profile, today) };
       return <LaneView plan={data} group={lane} base={`/plan/${id}`} todo={plan.todo} start={{ late: late === "1", free: free === "1" }} />;
     }
   }

@@ -4,6 +4,7 @@ import {
   buildPlan,
   canEnter,
   groupByLane,
+  laneContextOn,
   laneGroup,
   noUpfrontCost,
   sharedPlan,
@@ -108,6 +109,15 @@ describe("the three lanes", () => {
   it("moves a record to Next cycle once its deadline passes, without building the plan again", () => {
     const later = groupByLane(withRecords(plan.items, records), { ...ctx, today: "2027-02-02" });
     expect(ids(later.next)).toContain("sooner");
+  });
+
+  it("puts a closed round that the board's last date was in time for under After your result, below the open ones", () => {
+    const all = [...records, rec("closed", { result_rule: "final_required", deadline: "2026-10-06" })];
+    const { items, result_estimate } = buildPlan(profile, all, history, TODAY);
+    const lanes = groupByLane(withRecords(items, all), laneContextOn(result_estimate, TODAY));
+    expect(ids(lanes.after)).toEqual(["after", "closed"]);
+    expect(ids(lanes.next)).toEqual(["passed"]);
+    expect(sharedPlan(items, result_estimate, all, TODAY).lanes.after.map((i) => i.name)).toEqual(["Fixture after", "Fixture closed"]);
   });
 
   it("extra 1: a deadline inside the 2 late weeks changes lane, and nothing else does", () => {

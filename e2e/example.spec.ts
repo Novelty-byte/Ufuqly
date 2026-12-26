@@ -15,8 +15,16 @@ test("the example plan opens from the landing page as a real plan, and nothing i
   await expect(main.getByText(en.example.text)).toBeVisible();
   expect(await main.locator("[data-lane=now]").getByRole("article").count()).toBeGreaterThan(0);
 
-  // a closed round that needed the final result says what this board's real 2026 date would have meant
-  await expect(main.locator("[data-lane=next]").getByText(en.plan.card.lastRound.tight("9 September 2026")).first()).toBeAttached();
+  // a closed round that needed the final result says what this board's real 2026 date would have meant, and it was in time
+  await expect(main.locator("[data-lane=after]").getByText(en.plan.card.lastRound.tight("9 September 2026")).first()).toBeAttached();
+
+  // two weeks later would have been too late for it, and the switch shows that
+  const late = main.getByRole("switch", { name: /What if my result is late/ });
+  await expect(main.locator("[data-lane=next]")).not.toContainText("What if: was in After your result");
+  await late.tap();
+  await expect(main.locator("[data-lane=next]")).toContainText("What if: was in After your result");
+  await late.tap();
+  await expect(main.locator("[data-lane=after]").getByRole("article").first()).toBeVisible();
 
   // the board's real past dates, closed until they are asked for
   const t = en.plan.clock.past;
@@ -26,9 +34,9 @@ test("the example plan opens from the landing page as a real plan, and nothing i
   await expect(line.getByRole("heading", { name: t.title("FBISE", "hssc_part2") })).toBeVisible();
   for (const text of ["9 September 2026", t.moved(14, 2025), "23 August 2023"]) await expect(line.getByText(text)).toBeVisible();
 
-  // only official links on the cards: our own pages about a scholarship need the student's own plan
-  const cards = main.getByRole("article");
-  for (const href of await cards.getByRole("link").evaluateAll((all) => all.map((a) => a.getAttribute("href")))) expect(href).toMatch(/^https?:\/\//);
+  // no link to our own pages about a scholarship, which need the student's own plan: the official ones, and what a US college costs
+  const links = main.getByRole("article").or(main.getByRole("region", { name: en.plan.soon })).getByRole("link");
+  for (const href of await links.evaluateAll((all) => all.map((a) => a.getAttribute("href")))) expect(href).toMatch(/^(https?:\/\/|\/us\/\d+$)/);
   for (const name of [en.plan.share.whatsapp, en.plan.share.calendar, en.reminders.button]) await expect(main.getByText(name)).toHaveCount(0);
   await expect(main.getByRole("link", { name: en.shared.start })).toHaveAttribute("href", "/start");
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
@@ -39,12 +47,12 @@ test("the example plan opens from the landing page as a real plan, and nothing i
 
 test("Show all on the example plan opens the category's own page, for everyone", async ({ page, context }) => {
   await page.goto("/example");
-  const more = page.locator("[data-lane=next]").getByRole("link", { name: /: Show all \d+$/ });
+  const more = page.locator("[data-lane=now]").getByRole("link", { name: /: Show all \d+$/ });
   const all = Number((await more.innerText()).match(/\d+/)?.[0]);
   await more.tap();
-  await page.waitForURL("**/example/next");
+  await page.waitForURL("**/example/now");
   const main = page.locator("main").filter({ visible: true });
-  await expect(main.getByRole("heading", { level: 1 })).toHaveText(`${en.plan.lanes.next.title}${all}`);
+  await expect(main.getByRole("heading", { level: 1 })).toHaveText(`${en.plan.lanes.now.title}${all}`);
   await expect(main.getByRole("article")).toHaveCount(all);
   await main.getByRole("link", { name: en.example.title }).tap();
   await page.waitForURL("**/example");
