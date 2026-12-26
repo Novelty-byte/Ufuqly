@@ -98,6 +98,48 @@ export const messages = {
         { id: "remind", title: "Email reminders", text: "One email 30, 7 and 1 days before each deadline in your plan.", link: "Open your plan", href: "/plan" },
       ],
     },
+    story: {
+      title: "From forty tabs to a boarding pass",
+      scenes: [
+        "Late at night, a student searches for scholarships abroad.",
+        "Forty tabs later, he still doesn't know which ones he can make.",
+        "Then he finds Ufuqly.",
+        "Now his scholarships and competitions are in one plan.",
+        "A year later: his boarding pass, his gate.",
+        "One last wave, and he's on his way.",
+        "Your turn.",
+      ],
+      // the words drawn inside the film
+      film: {
+        search: "scholarships abroad",
+        found: [
+          { title: "Fully funded, 2023 list", trouble: "Closed" },
+          { title: "Results 1 to 10 of 214 pages", trouble: "Next, next, next" },
+          { title: "Study abroad for free", trouble: "Pay Rs 5,000 first" },
+          { title: "Scholarship list", trouble: "Page not found" },
+          { title: "Apply now", trouble: "Last day: yesterday" },
+          { title: "Who can apply?", trouble: "It doesn't say" },
+          { title: "Masters students only", trouble: "He's in Class 12" },
+          { title: "Read the full post", trouble: "Sign up first" },
+        ],
+        ask: "Which board? Which class?",
+        plan: [
+          { name: "Science olympiad", kind: "Competition", month: "January" },
+          { name: "Essay contest", kind: "Competition", month: "April" },
+          { name: "Result day", kind: "Your board", month: "July" },
+          { name: "Fully funded degree", kind: "Scholarship", month: "September" },
+        ],
+        pass: { title: "Boarding pass", from: "Home", to: "Abroad", gate: "Gate 12", seat: "Seat 7A" },
+        departures: "Departures",
+        flights: [
+          { time: "08:55", to: "Istanbul", gate: "Gate 3", state: "On time" },
+          { time: "09:10", to: "Berlin", gate: "Gate 7", state: "On time" },
+          { time: "09:25", to: "Toronto", gate: "Gate 9", state: "On time" },
+          { time: "09:40", to: "Abroad", gate: "Gate 12", state: "Boarding" },
+        ],
+        sounds: { typing: "TAP TAP TAP", enough: "ARGH!", found: "!", off: "WHOOSH" },
+      },
+    },
     close: {
       title: "Your plan starts with your board",
       lead: "Answer a few questions and it's ready.",

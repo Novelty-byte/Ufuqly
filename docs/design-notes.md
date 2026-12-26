@@ -389,3 +389,31 @@ trail, the upper halves of the letters going up and the lower ones down, and the
   the line began under the wings, the body hid more or less of it and it seemed to lag.
 - **No flight** with reduced motion or data saving, for a new tab, a place on the same page, or back and forward, or if
   the pictures aren't loaded yet. Then the page changes as before.
+
+## 11. The story above the footer (26 Dec 2026)
+
+A comic that moves with the scroll: a student searches for scholarships abroad at night, has forty tabs open and is no
+wiser, finds Ufuqly, puts scholarships and competitions into one plan, and a year later walks to his gate, waves from the
+stairs and flies off (`src/components/landing/story/`).
+
+- **The look:** the same matte clay as the hero's book, no glow. Navy, amber and the logo's blues. The line that runs
+  through his room when he finds Ufuqly is the page's horizon, and the plane is the one from the flight between pages.
+- **Comic, not cinema:** a caption box for every scene says what is going on, in hand lettering (Shantell Sans, only here).
+  A few sounds are drawn: "TAP TAP TAP", "ARGH!", "WHOOSH". From one place to the next the gap between two panels sweeps
+  across the screen.
+- **The captions are real text** and part of the page, so a screen reader reads the story as a list of seven scenes.
+- **How it runs:** the film isn't a video. It's drawn live (plain WebGL 2), and every picture follows from how far the page
+  is scrolled, so it runs backwards too and never has to load a frame. The light of the rooms was worked out in Blender,
+  one grey picture for each lamp, so lamps can go out and the morning can come. Only he and what he carries are lit live.
+- **Loading:** about 1.5 MB, fetched three screens before the section comes and got ready in quiet moments. Until then the
+  scenes' still pictures stand in the same places, so nothing on the page moves.
+- **A slow computer** gets fewer points, never fewer pictures.
+- **A phone held upright** has its own cameras: he is in the middle, what he sees is above him, the caption below him.
+- **Without motion** (reduced motion, older browsers) it's a printed comic page: seven panels with their captions. No
+  WebGL, or data saving: the stills stand in the film's place.
+- **His steps:** his feet stand still on the ground while he goes over them, whatever the speed of the scroll. The section
+  is seven screens long, and 5,000 pixels at least, so his steps don't get hasty on a small laptop.
+- **Sources, all free to use:** the desk lamp, school chair, wall clock, cushions, side table and plants are
+  CC0 models from Poly Haven (by Yann Kervran, Kuutti Siitonen, Ethan Place, PierreB3D, Serhii Khromov, James Ray Cock and
+  Rico Cilliers), repainted in our colours. His body began as Blender's CC0 base mesh; his hair, clothes and luggage, the
+  rooms, the airport and the plane are ours.

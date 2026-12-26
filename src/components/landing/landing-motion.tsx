@@ -18,7 +18,7 @@ export function LandingMotion() {
     (async () => {
       const [{ default: Lenis }, { default: gsap }] = await Promise.all([import("lenis"), import("gsap")]);
       // landing.css leaves the parts below the screen out at first: lay them out one by one, then measure them
-      for (const part of document.querySelectorAll<HTMLElement>(".dates, .boards, .pitch, .services, .close")) {
+      for (const part of document.querySelectorAll<HTMLElement>(".dates, .boards, .pitch, .services, .story, .close")) {
         await quiet();
         part.style.contentVisibility = "visible";
       }

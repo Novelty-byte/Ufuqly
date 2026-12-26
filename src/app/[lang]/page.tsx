@@ -9,6 +9,7 @@ import { Intro } from "@/components/landing/intro";
 import { LandingMotion } from "@/components/landing/landing-motion";
 import { Pitch } from "@/components/landing/pitch";
 import { Services } from "@/components/landing/services";
+import { Story } from "@/components/landing/story/story";
 import { SiteHeader } from "@/components/site/site-header";
 import "@/components/landing/landing.css";
 import { getMessages } from "@/messages/server";
@@ -36,6 +37,9 @@ export default function Home() {
         <Pitch />
         <Suspense>
           <Services />
+        </Suspense>
+        <Suspense>
+          <Story />
         </Suspense>
       </main>
       <Close />

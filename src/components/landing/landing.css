@@ -13,6 +13,7 @@
 .boards,
 .pitch,
 .services,
+.story,
 .close {
   content-visibility: auto;
   contain-intrinsic-height: auto 100svh;
@@ -1532,6 +1533,166 @@ html[data-intro] .wordmark-bottom {
   .wheel-stage:has(a:hover) .wheel-label,
   .wheel-stage[data-dragging] .wheel-label {
     opacity: 0;
+  }
+}
+
+/* ---------- Story: a comic that moves with the scroll (story/) ----------
+   This is its printed page, for those who asked for reduced motion. */
+.story {
+  --ink: #0d152b;
+  position: relative;
+  margin-top: calc(var(--curve) * -1);
+  padding-block: calc(var(--curve) / 2 + 5rem) calc(var(--curve) + 4rem);
+  border-radius: 50% 50% 0 0 / var(--curve) var(--curve) 0 0;
+  overflow: clip;
+  background: #efe7d6;
+  color: #16213c;
+}
+.story-stage {
+  max-width: 72rem;
+  margin-inline: auto;
+  padding-inline: 1.25rem;
+}
+.story h2 {
+  margin-bottom: 2.5rem;
+  text-align: center;
+  text-wrap: balance;
+}
+.story ol {
+  display: grid;
+  gap: 1rem;
+}
+.story li {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  height: 21rem;
+  border: 4px solid var(--ink);
+  background: #1b2a49;
+}
+.story img {
+  grid-row: 2;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.story canvas {
+  display: none;
+}
+.story-caption {
+  grid-row: 1;
+  padding: 0.6rem 0.9rem;
+  border-bottom: 4px solid var(--ink);
+  background: #fff3cf;
+  font: 700 clamp(1.0625rem, 0.92rem + 0.75vw, 1.5625rem) / 1.18 var(--font-comic), var(--font-text);
+  text-transform: uppercase;
+  text-wrap: balance;
+}
+@media (width >= 52rem) {
+  .story ol {
+    grid-template-columns: repeat(12, 1fr);
+  }
+  .story li {
+    grid-column: span 5;
+    height: 25rem;
+  }
+  .story li:is(:nth-child(1), :nth-child(4), :nth-child(5)) {
+    grid-column: span 7;
+  }
+  .story li:last-child {
+    grid-column: span 12;
+  }
+}
+/* and this is the film: one screen that stays while the story passes. story-film.tsx asks the same question */
+@media (prefers-reduced-motion: no-preference) {
+  .story {
+    height: calc(max(700svh, 5000px) + 100lvh);
+    padding: 0;
+    background: #0c1d45; /* his room at night */
+  }
+  .story-stage {
+    position: sticky;
+    top: 0;
+    isolation: isolate;
+    max-width: none;
+    height: 100lvh;
+    padding: 0;
+    overflow: clip;
+  }
+  .story h2 {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .story ol {
+    display: block;
+  }
+  .story li {
+    display: block;
+    height: auto;
+    border: 0;
+  }
+  .story img {
+    position: absolute;
+    inset: 0;
+    display: none;
+  }
+  .story li[data-on] > img {
+    display: block;
+  }
+  .story canvas {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    visibility: hidden;
+  }
+  .story-stage[data-live] > canvas {
+    visibility: visible;
+  }
+  .story-stage[data-live] li > img {
+    display: none;
+  }
+  .story-caption {
+    position: absolute;
+    z-index: 1;
+    top: calc(var(--site-header) + 0.75rem);
+    left: max(1.5rem, (100vw - 84rem) / 2);
+    max-width: min(23rem, 100vw - 3rem);
+    border: 3px solid var(--ink);
+    box-shadow: 5px 6px 0 var(--ink);
+    text-align: center;
+    rotate: -1.2deg;
+    opacity: 0;
+    scale: 0.6;
+    transform-origin: 0 0;
+    transition:
+      opacity 80ms,
+      scale 80ms;
+  }
+  .story li[data-on] > .story-caption {
+    opacity: 1;
+    scale: 1;
+    transition:
+      opacity 90ms 110ms,
+      scale 340ms 110ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  /* upright, the captions stand below him, over the chat button and never under the browser's own bars */
+  @media (orientation: portrait) {
+    .story-caption {
+      top: auto;
+      bottom: calc(100lvh - 100svh + 5.75rem);
+      transform-origin: 0 100%;
+    }
+  }
+  @supports (animation-timeline: view()) {
+    .story {
+      animation: night-rises linear both;
+      animation-timeline: view();
+      animation-range: entry 30% entry 100%;
+    }
   }
 }
 
