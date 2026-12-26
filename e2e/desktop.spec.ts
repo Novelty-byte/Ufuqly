@@ -195,11 +195,18 @@ test("the full chat page has the whole width and carries the conversation on; th
   await expect(chatPage(page).getByRole("textbox")).toBeFocused();
   await expect.poll(room).toBe(0);
   expect(await place(chatPage(page))).toEqual([496, 76, 792, 804]);
-  await expect(header.getByRole("link", { name: messages.nav.start })).toBeHidden(); // it leads here
+  const start = header.getByRole("link", { name: messages.nav.start });
+  await expect(start).toBeHidden(); // it leads here
 
   await header.getByRole("link", { name: messages.nav.compete }).click();
   await expect(page.getByRole("heading", { level: 1, name: messages.compete.title })).toBeVisible();
   await expect.poll(room).toBe(0);
+  await expect(start).toBeVisible();
+  await page.goBack(); // the chat page comes out of hiding
+  await expect(chatPage(page).getByRole("textbox")).toBeVisible();
+  await expect(start).toBeHidden();
+  await page.goForward();
+  await expect(start).toBeVisible();
 
   // the skip link leads to the page on the screen, not to a hidden one
   await page.locator(".skip-link:visible").focus();

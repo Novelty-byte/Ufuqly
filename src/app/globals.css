@@ -1086,13 +1086,14 @@ html {
     scale: 0.95;
   }
 
-  /* the full chat page: on a phone it is the whole screen under the header; on a laptop its words stand beside it */
-  .page:has(> .chat-page:not([style*="display: none"])) {
+  /* the full chat page: on a phone it is the whole screen under the header; on a laptop its words stand beside it.
+     Next keeps the last few pages in the document, so chat-full.tsx marks it while it is the one on show. No rule here
+     may read `style` inside :has(): the browser would check the whole page again on every step of the chat's opening */
+  .page:has(> .chat-page[data-here]) {
     --page-end: 0rem;
   }
-  /* it leads here. Next keeps the last few pages in the document with `display: none`. The whole path, so that only styles
-     set on these two levels are watched */
-  body:has(> .page:not([style*="display: none"]) > .chat-page:not([style*="display: none"])) .site-cta {
+  /* it leads here */
+  body:has(> .page > .chat-page[data-here]) .site-cta {
     display: none;
   }
   .chat-page {

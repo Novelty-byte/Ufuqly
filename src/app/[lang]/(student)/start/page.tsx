@@ -17,7 +17,7 @@ export default async function Start() {
   return (
     <>
       <Scene of="start" />
-      <main className="chat-page">
+      <main className="chat-page" data-here="">
         <div className="chat-aside">
           <h1 className="text-h1">{t.heading}</h1>
           <p className="text-lead text-muted-foreground">{t.lead}</p>
