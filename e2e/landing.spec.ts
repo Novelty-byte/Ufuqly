@@ -57,7 +57,7 @@ test("every other page has its own scene, and the header's ASCII wave doesn't ch
   await expect(link).toHaveText(messages.nav.compete);
 });
 
-test("under the mouse each letter turns into a sign and back before the next but one, all within a second", async ({ page, isMobile, context, baseURL }) => {
+test("under the mouse each letter turns into a sign and back before the next but one, all within 0.7 seconds", async ({ page, isMobile, context, baseURL }) => {
   test.skip(isMobile, "no mouse");
   for (const value of ["en", "ur"]) {
     await context.addCookies([{ name: "lang", value, url: baseURL as string }]);
@@ -75,7 +75,7 @@ test("under the mouse each letter turns into a sign and back before the next but
       );
       expect(turns.length, words).toBe(words.replace(/\s/g, "").length);
       turns.forEach((turn, i) => {
-        expect(turn.end, words).toBeLessThanOrEqual(1000);
+        expect(turn.end, words).toBeLessThanOrEqual(700);
         if (turns[i + 1]) expect(turns[i + 1].start, words).toBeGreaterThan(turn.start);
         if (turns[i + 2]) expect(turn.end, words).toBeLessThanOrEqual(turns[i + 2].start + 0.01);
       });

@@ -2,8 +2,8 @@
 const NARROW = "!/|:;()[]";
 const WIDE = "#$*+=?<>~";
 /** The most a wave may take, and the most one letter waits for the one before it, in milliseconds. */
-const WAVE = 950;
-const STEP = 90;
+const WAVE = 665;
+const STEP = 63;
 
 /**
  * Words whose letters turn into ASCII signs one by one under the mouse, and back: a letter is itself again just before
