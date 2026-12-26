@@ -64,37 +64,73 @@
 .land-button-main:hover {
   background: #e4e7ed;
 }
-/* a marker's scribble behind the hero's own button, from its top left to its bottom right. Amber is the opposite of the
-   hero's blue, and the words keep 10:1 on it (coral 7:1, charcoal 1.3:1) */
-.scribbled {
+/* the hero's own button: white in the middle and gone at its edges, so it's a part of the sky. The words fade the same
+   way but half as much, and enough white is left behind the first and the last letter that every one stays above 9:1 */
+.land-button-soft {
+  --white: radial-gradient(
+    50% 100rem,
+    #fff,
+    rgb(255 255 255 / 98%) 18%,
+    rgb(255 255 255 / 91%) 34%,
+    rgb(255 255 255 / 77%) 48%,
+    rgb(255 255 255 / 62%) 58%,
+    rgb(255 255 255 / 45%) 67%,
+    rgb(255 255 255 / 28%) 76%,
+    rgb(255 255 255 / 13%) 85%,
+    rgb(255 255 255 / 4%) 93%,
+    rgb(255 255 255 / 1%) 97%,
+    transparent
+  );
   position: relative;
-  overflow: clip;
+  isolation: isolate;
+  padding: 0;
+  background: none;
+  box-shadow: none;
+  font-weight: 600;
 }
-.scribbled svg {
+.land-button-soft:hover {
+  background: none;
+}
+.land-button-soft:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 0.625rem;
+}
+.land-button-soft::before {
+  content: "";
   position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
+  inset: -1.25rem -2rem;
+  z-index: -1;
+  border-radius: 4rem;
+  background: var(--white);
+  mask: radial-gradient(
+    100rem 50%,
+    #000 10%,
+    rgb(0 0 0 / 90%) 30%,
+    rgb(0 0 0 / 64%) 48%,
+    rgb(0 0 0 / 30%) 66%,
+    rgb(0 0 0 / 8%) 84%,
+    rgb(0 0 0 / 2%) 93%,
+    transparent
+  );
+  transition: scale var(--motion-fast);
+  animation: white-spreads 1.1s var(--intro) var(--ease-out-soft) backwards;
 }
-.scribbled path {
-  fill: none;
-  stroke: #ffb42e;
-  stroke-width: 10;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  stroke-dasharray: 1.02;
-  animation: scribble 0.9s calc(var(--intro) + 2.1s) ease-in-out backwards;
+.land-button-soft:hover::before {
+  scale: 1.1 1.15;
 }
-.scribbled span {
-  position: relative;
+/* half of it always stays, and the other half goes where the white goes */
+.land-button-soft span {
+  padding-inline: 2.5rem;
+  line-height: 3.4375rem;
+  mask:
+    linear-gradient(rgb(0 0 0 / 50%) 0 0),
+    var(--white) 50% / calc(100% + 4rem) no-repeat;
+  animation: land-in 0.6s calc(var(--intro) + 0.2s) backwards;
 }
-@keyframes scribble {
+@keyframes white-spreads {
   from {
-    stroke-dashoffset: 1.02;
     opacity: 0;
-  }
-  2% {
-    opacity: 1;
+    scale: 0.4 0.7;
   }
 }
 #landing .text-h2 {
