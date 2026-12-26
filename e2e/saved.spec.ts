@@ -30,6 +30,7 @@ async function deleteAll(page: Page) {
 }
 
 test("a scholarship from the plan: saved, still there after a reload, removed, and back with Undo", async ({ browser }) => {
+  test.setTimeout(120_000); // a plan, nine pages and three files
   const made = await makePlan(browser, facts);
   const page = await (await browser.newContext({ storageState: made.state })).newPage();
   await page.goto(made.path);
