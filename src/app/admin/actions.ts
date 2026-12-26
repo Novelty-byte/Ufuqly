@@ -153,7 +153,7 @@ export async function spotCheck(_: AdminState, form: FormData): Promise<AdminSta
     if (!matches && !note) return { error: "reason" };
     return marked(session, form, (kind, id) =>
       matches
-        ? { action: "spot_match", table: TABLE[kind], id, values: { last_checked: karachiToday(), checked_by: session.admin } }
+        ? { action: "spot_match", table: TABLE[kind], id, values: { last_checked: karachiToday(), checked_by: session.admin, needs_recheck: false } }
         : { action: "spot_mismatch", table: TABLE[kind], id, values: { needs_recheck: true }, note },
     );
   });

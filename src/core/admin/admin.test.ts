@@ -62,9 +62,9 @@ describe("the record form", () => {
     expect(errors({ result_rule: "upload_by" })).toEqual({ upload_by: "required" });
     expect(errors({ deadline: "", deadline_varies: "yes" })).toEqual({});
   });
-  it("stamps every save, and clears the recheck flag only for a deadline still to come", () => {
+  it("stamps every save, and ends the recheck, even when the deadline has passed", () => {
     expect(stamped("scholarship", live, "one@example.com", null, today)).toMatchObject({ verified: true, last_checked: today, checked_by: "one@example.com", needs_recheck: false, match_key: "example university|horizon|bachelors" });
-    expect(stamped("scholarship", { ...live, deadline: "2027-01-04" }, "a", null, today).needs_recheck).toBe(true);
+    expect(stamped("scholarship", { ...live, deadline: "2027-01-04" }, "a", null, today).needs_recheck).toBe(false);
     expect(stamped("scholarship", { ...live, deadline: null, deadline_varies: true }, "a", null, today).needs_recheck).toBe(false);
     expect(keyFor("competition", { name: "New name", run_by: "x" }, "devpost:12")).toBe("devpost:12");
     expect(keyFor("competition", { name: "New name", run_by: "x" }, "hackclub:a1")).toBe("hackclub:a1");

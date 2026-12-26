@@ -227,11 +227,12 @@ test("records are added, edited and marked, and a spot-check mismatch flags the 
   await page.getByRole("button", { name: t.records.addButton }).tap();
   await expect(page.getByRole("status")).toHaveText(t.done.saved);
   const { data } = await db.from("competitions").select("id, needs_recheck").eq("name", "E2E Admin Contest").single();
-  expect(data?.needs_recheck).toBe(true); // its deadline has passed
+  expect(data?.needs_recheck).toBe(false); // its deadline has passed, but it was checked just now
 
   await page.getByRole("searchbox").fill("e2e contest");
   await page.getByRole("button", { name: t.records.searchButton }).tap();
   await expect(page.locator("main li")).toHaveCount(1);
+  await expect(page.locator("main li")).not.toContainText(t.records.needsRecheck);
   await fitsPhone(page);
   await page.getByRole("link", { name: "E2E Admin Contest" }).tap();
   await expect(page).toHaveURL(new RegExp(String(data?.id)));
@@ -246,22 +247,35 @@ test("records are added, edited and marked, and a spot-check mismatch flags the 
   await open(page, "/admin/spot-check");
   await expect(page.locator("main li")).toHaveCount(20);
   await fitsPhone(page);
-  const rounds = Array.from({ length: 60 }, (_, i) => i + 1);
-  let round = 0;
-  for (const r of rounds) {
-    if ((await (await page.request.get(`/admin/spot-check?round=${r}`)).text()).includes("E2E Admin Contest")) {
-      round = r;
-      break;
+  const spotCard = async (name: string) => {
+    for (let round = 1; round <= 60; round++) {
+      if (!(await (await page.request.get(`/admin/spot-check?round=${round}`)).text()).includes(name)) continue;
+      await open(page, `/admin/spot-check?round=${round}`);
+      return page.locator("main li").filter({ hasText: name });
     }
-  }
-  expect(round).toBeGreaterThan(0);
-  await open(page, `/admin/spot-check?round=${round}`);
-  const card = page.locator("main li").filter({ hasText: "E2E Admin Contest" });
+    throw new Error(`no round has ${name}`);
+  };
+  const card = await spotCard("E2E Admin Contest");
   await card.getByRole("button", { name: t.spot.mismatch }).tap();
   await card.getByLabel(t.spot.note).fill("The page shows another date");
   await card.getByRole("button", { name: t.spot.saveMismatch }).tap();
   await expect(card.getByText(t.spot.marked.spot_mismatch)).toBeVisible();
   expect((await one("competitions", String(data?.id))).needs_recheck).toBe(true);
+
+  // A match is a check too, so it ends a mark.
+  const flagged = await insert("scholarships", { ...live("E2E Admin Flagged"), needs_recheck: true });
+  const marked = await spotCard("E2E Admin Flagged");
+  await marked.getByRole("button", { name: t.spot.match, exact: true }).tap();
+  await expect(marked.getByText(t.spot.marked.spot_match)).toBeVisible();
+  expect((await one("scholarships", flagged)).needs_recheck).toBe(false);
+
+  // So is a save, also when the round has closed.
+  await open(page, `/admin/records/competition/${data?.id}`);
+  await expect(page.getByText(t.records.needsRecheck, { exact: true })).toBeVisible();
+  await fill("deadline", addDays(karachiToday(), -3));
+  await page.getByRole("button", { name: t.records.save }).tap();
+  await expect(page.getByRole("status")).toHaveText(t.done.saved);
+  expect((await one("competitions", String(data?.id))).needs_recheck).toBe(false);
 });
 
 test("a board's announced date is saved with its source", async ({ page, context }) => {

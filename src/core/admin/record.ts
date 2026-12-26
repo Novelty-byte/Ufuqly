@@ -152,10 +152,9 @@ export function keyFor(kind: Kind, values: Values, current?: string | null): str
     : matchKey({ provider: show(values.run_by), name: show(values.name) });
 }
 
-/** What every admin save adds: it was checked today, by whom, and it needs another look only when its deadline has passed. */
+/** What every admin save adds: it was checked today, and by whom. The nightly job asks for the next look (private.flag_passed_deadlines). */
 export function stamped(kind: Kind, values: Values, admin: string, currentKey?: string | null, today: IsoDate = karachiToday()): Values {
-  const deadline = values.deadline as IsoDate | null;
-  return { ...values, match_key: keyFor(kind, values, currentKey), verified: true, last_checked: today, checked_by: admin, needs_recheck: deadline !== null && deadline < today };
+  return { ...values, match_key: keyFor(kind, values, currentKey), verified: true, last_checked: today, checked_by: admin, needs_recheck: false };
 }
 
 // ---------- A pipeline item beside its live record ----------
