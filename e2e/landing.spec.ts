@@ -67,11 +67,11 @@ test("under the mouse each letter turns into a sign and back before the next but
       const [width, words] = [(await button.boundingBox())?.width, await button.innerText()];
       await expect(button).toHaveAccessibleName(words); // not letter by letter
       await button.hover();
-      const turns = await button.locator(".ascii").evaluate((el) =>
-        el.getAnimations({ subtree: true }).filter((a) => (a as CSSAnimation).animationName === "ascii-sign").map((a) => {
-          const { delay, endTime } = (a.effect as KeyframeEffect).getComputedTiming();
-          return { start: Number(delay), end: Number(endTime) };
-        }).sort((a, b) => a.start - b.start),
+      const turns = await button.locator(".ascii > span").evaluateAll((letters) =>
+        letters.map((el) => getComputedStyle(el, "::after")).filter((sign) => sign.animationName === "ascii-sign").map((sign) => {
+          const start = parseFloat(sign.animationDelay) * 1000;
+          return { start, end: start + parseFloat(sign.animationDuration) * 1000 };
+        }),
       );
       expect(turns.length, words).toBe(words.replace(/\s/g, "").length);
       turns.forEach((turn, i) => {
