@@ -252,7 +252,12 @@ test("reminders: turned on from the plan, for every open deadline and never for 
 });
 
 test("changing a detail in the chat keeps the opt-in, and the new plan brings its own reminders", async ({ page }) => {
-  const before = new Set((await rows("reminders")).map((r) => r.item_id));
+  // the plan holds every open scholarship that fits, so other countries add none: one loses its reminders here, and only the new plan brings them back
+  const lost = (await rows("reminders")).find((r) => r.item_kind === "scholarship")?.item_id as string;
+  const of = async () => (await rows("reminders")).filter((r) => r.item_id === lost).length;
+  const before = await of();
+  expect((await own().from("reminders").delete().eq("item_id", lost)).error).toBeNull();
+  expect(await of()).toBe(0);
   await tap(await openReady(page, `/plan/${student}`, "Chat with Ufuqly"));
   await chips(page).getByRole("button", { name: "Change my details" }).tap();
   await page.getByRole("button", { name: /^Countries/ }).tap();
@@ -265,7 +270,7 @@ test("changing a detail in the chat keeps the opt-in, and the new plan brings it
   await expect(page.getByText("Reminders are on for u•••@example.com")).toBeVisible();
   expect((await rows("profiles"))[0]).toMatchObject({ email: EMAIL, email_opt_in: true });
   await remindersMatchPlan();
-  expect((await rows("reminders")).some((r) => !before.has(r.item_id))).toBe(true);
+  expect(await of()).toBe(before);
 });
 
 test("a deadline taken out of the calendar gets no reminders, and putting it back brings them back", async ({ page }) => {

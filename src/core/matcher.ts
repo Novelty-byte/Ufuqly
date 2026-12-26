@@ -1,4 +1,4 @@
-// Scholarship matcher: hard filters, then a weighted score, then a shortlist of at most 20.
+// Scholarship matcher: hard filters, then a weighted score, then a shortlist of at most 40.
 // Plan doc feature 4, with the build notes' changes: the level filter for the Master's path, the
 // "Minimum marks %" filter (skipped for CGPA and for A-level grades with no IBCC estimate), and score
 // parts kept so "why this was picked" is built from them, never written by the AI.
@@ -18,8 +18,9 @@ import {
 } from "./requirements";
 import type { Coverage, CoverageItem, IsoDate, MarksBasis, ResultRule, ScholarshipLevel, Stage, StudentGroup } from "./types";
 
-export const SHORTLIST_MAX = 20;
-/** The plan's target is 10–20; when fewer records pass the hard filters, all of them are shown. */
+/** Wide enough for every open scholarship that fits a student (27 at most, on 27 Dec 2026). Those without one deadline have a limit of their own, VARIES_MAX in plan.ts. */
+export const SHORTLIST_MAX = 40;
+/** The plan doc's lower target; when fewer records pass the hard filters, all of them are shown. */
 export const SHORTLIST_MIN = 10;
 
 /** Places kept for the best records whose deadline has passed, so open ones don't empty the Next cycle lane. */
@@ -153,8 +154,8 @@ export function scoreRecord<R extends MatchRecord>(profile: MatchProfile, record
 }
 
 /**
- * The shortlist: records that pass every hard filter, best score first, at most 20. Records whose
- * deadline has passed rank after those the student can still make (they can only go to Next cycle), and
+ * The shortlist: records that pass every hard filter, best score first, at most 40. Records whose
+ * deadline has passed rank after those the student can still make (there is nothing to apply to yet), and
  * the best of them keep PASSED_PLACES of the places.
  */
 export function matchScholarships<R extends MatchRecord>(profile: MatchProfile, records: readonly R[], today: IsoDate): Match<R>[] {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { excludeReason, matchScholarships, scoreRecord, SHORTLIST_MAX, type MatchProfile, type MatchRecord } from "./matcher";
+import { excludeReason, matchScholarships, scoreRecord, type MatchProfile, type MatchRecord } from "./matcher";
 
 const TODAY = "2026-12-22";
 const FULL = { tuition: "yes", stipend: "yes", housing: "yes", flights: "yes", insurance: "yes", app_fee: "yes" } as const;
@@ -107,20 +107,20 @@ describe("score", () => {
 });
 
 describe("shortlist", () => {
-  it("returns at most 20, best score first", () => {
-    const records = Array.from({ length: 25 }, (_, i) => rec({ country: i % 2 ? "UK" : "Japan" }));
+  it("returns at most 40, best score first", () => {
+    const records = Array.from({ length: 50 }, (_, i) => rec({ country: i % 2 ? "UK" : "Japan" }));
     const list = matchScholarships(student, records, TODAY);
-    expect(list).toHaveLength(SHORTLIST_MAX);
-    expect(list.slice(0, 12).every((m) => m.record.country === "UK")).toBe(true);
+    expect(list).toHaveLength(40);
+    expect(list.slice(0, 25).every((m) => m.record.country === "UK")).toBe(true);
     expect(list.map((m) => m.score)).toEqual([...list.map((m) => m.score)].sort((a, b) => b - a));
   });
 
   it("keeps places for the 5 best passed records, so open ones don't empty the Next cycle lane", () => {
-    const open = Array.from({ length: 30 }, () => rec({ country: "Japan" }));
+    const open = Array.from({ length: 45 }, () => rec({ country: "Japan" }));
     const passed = Array.from({ length: 8 }, (_, i) => rec({ deadline: "2026-11-30", country: i < 5 ? "UK" : "Japan" }));
     const list = matchScholarships(student, [...open, ...passed], TODAY);
-    expect(list).toHaveLength(SHORTLIST_MAX);
-    expect(list.slice(15).map((m) => m.record.id).sort()).toEqual(passed.slice(0, 5).map((r) => r.id).sort());
+    expect(list).toHaveLength(40);
+    expect(list.slice(35).map((m) => m.record.id).sort()).toEqual(passed.slice(0, 5).map((r) => r.id).sort());
     // with few open ones, passed records fill the rest
     expect(matchScholarships(student, [...open.slice(0, 2), ...passed], TODAY)).toHaveLength(10);
   });
