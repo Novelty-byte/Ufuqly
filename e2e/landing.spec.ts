@@ -350,10 +350,11 @@ test("the first screen has one main button; the chat button waits until it's lef
     expect(await height(other)).toBeGreaterThanOrEqual(44);
     expect(await height(other)).toBeLessThan(await height(t.hero.start));
   }
-  // the marker is under the words and stays inside the button
+  // white in the middle and gone at its edges: no ground or ring of its own, and at least half of the words always stays
   await expect(main).toHaveText(t.hero.start);
-  await expect(main.locator("path")).toHaveCSS("stroke", "rgb(255, 180, 46)");
-  await expect(main).toHaveCSS("overflow", "clip");
+  await expect(main).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+  await expect(main).toHaveCSS("box-shadow", "none");
+  await expect(main.locator("span")).toHaveCSS("mask-image", /^linear-gradient\(rgba\(0, 0, 0, 0\.5\)/);
   await expect(main).toBeInViewport();
   const chat = page.locator(".chat-launcher");
   await expect(chat).toBeHidden();
