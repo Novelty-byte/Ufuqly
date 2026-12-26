@@ -914,8 +914,9 @@ html {
     padding-right: var(--chat-room);
     transition: --chat-room var(--motion-slow) var(--ease-out-soft);
   }
-  /* Next keeps the last few pages in the document with `display: none`: a chat left open on one takes no room */
-  body:has(.chat-shell:is([data-phase="opening"], [data-phase="open"]):not([style*="display: none"] *)) {
+  /* set by the chat window (chat-window.tsx), not found with :has(): a rule that reads `style` from here makes the browser
+     check the whole page again on every step of every animation */
+  body[data-chat="open"] {
     --chat-room: max(100vw / 3, 22.5rem);
   }
 }
@@ -1089,8 +1090,10 @@ html {
   .page:has(> .chat-page:not([style*="display: none"])) {
     --page-end: 0rem;
   }
-  body:has(.chat-page:not([style*="display: none"])) .site-cta {
-    display: none; /* it leads here */
+  /* it leads here. Next keeps the last few pages in the document with `display: none`. The whole path, so that only styles
+     set on these two levels are watched */
+  body:has(> .page:not([style*="display: none"]) > .chat-page:not([style*="display: none"])) .site-cta {
+    display: none;
   }
   .chat-page {
     height: calc(100dvh - var(--site-header));

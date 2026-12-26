@@ -2,7 +2,7 @@
 
 import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
-import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import type { Facts } from "@/core/chat/facts";
 import { takeReopen } from "@/components/site/language";
@@ -122,6 +122,16 @@ export function ChatWindow({ planFacts }: { /** On the plan page: the saved prof
     chatStore.openPlan(planFacts, opened);
     if (opened) window.history.replaceState(null, "", window.location.pathname); // once, not on every reload
   }, [planFacts]);
+
+  // On a laptop the page makes room for the open chat (globals.css). Next hides a page that is left, which ends this effect
+  // too, so a chat left open there takes no room.
+  useLayoutEffect(() => {
+    if (!isOpen) return;
+    document.body.dataset.chat = "open";
+    return () => {
+      delete document.body.dataset.chat;
+    };
+  }, [isOpen]);
 
   // Focus follows the window: the text box when it opens, back to the launcher when it closes.
   useEffect(() => {

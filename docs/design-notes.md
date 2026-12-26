@@ -246,8 +246,10 @@ holds content: the page is in the DOM underneath and the loader is `aria-hidden`
   longest words take two thirds of a second (30% less than at first, the user's choice). Each link and button has its
   words as its `aria-label`, because a screen reader can't read a word in pieces. Reduced motion turns it off.
 - **Pages kept in the document (23 Dec):** Next keeps the last few pages in the document with `display: none`. A rule
-  on `body` that looks for something in a page (`body:has(…)`) must leave hidden pages out, as the chat's rule in
-  globals.css does, and ids must differ between layouts (`#landing` and `#page`).
+  on `body` that looks for something in a page (`body:has(…)`) must leave hidden pages out, and ids must differ between
+  layouts (`#landing` and `#page`). Such a rule names the whole path (`body:has(> .page:not([style…]) > .chat-page…)`), as the
+  one for the header's button in globals.css does: with `[style…]` at any depth, every step of every animation made the
+  browser check the whole page again (26 Dec). The open chat marks `body` itself (`data-chat`, `chat-window.tsx`).
 
 ## 8. Roman Urdu (phase 9)
 
