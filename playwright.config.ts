@@ -1,6 +1,6 @@
 import { defineConfig } from "@playwright/test";
 
-// Runs against the production build, or against a deployed site: E2E_URL=https://ufuqly.vercel.app
+// Runs against the production build, or against a deployed site: E2E_URL=https://www.ufuqly.xyz
 // It uses the Chrome already on the computer.
 const site = process.env.E2E_URL;
 /** The only admin on the test server. The address can't receive mail. */

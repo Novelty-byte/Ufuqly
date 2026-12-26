@@ -6,8 +6,11 @@ const STUDENT_PAGES = ["/", "/start", "/example/:path*", "/plan/:path*", "/s/:pa
 const to = (lang: string, source: string) => `/${lang}${source === "/" ? "" : source}`;
 
 const nextConfig: NextConfig = {
-  // The [lang] part of a route is ours alone: an address that has it would ignore the student's own choice.
   redirects: async () => [
+    // The old address. Plans live in the browser per address, so everyone should start on the same one.
+    // Not /api: Vercel calls the reminder job on the old address, and its scheduled jobs don't follow redirects.
+    { source: "/:path((?!api/).*)", has: [{ type: "host", value: "ufuqly\\.vercel\\.app" }], destination: "https://www.ufuqly.xyz/:path", permanent: false },
+    // The [lang] part of a route is ours alone: an address that has it would ignore the student's own choice.
     { source: "/:lang(en|ur)", destination: "/", permanent: false },
     { source: "/:lang(en|ur)/:path+", destination: "/:path+", permanent: false },
   ],
