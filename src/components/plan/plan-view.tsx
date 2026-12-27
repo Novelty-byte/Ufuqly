@@ -4,7 +4,6 @@ import { ArrowRight } from "lucide-react";
 import { Link } from "@/components/flight/link";
 import { cn } from "cn";
 import type { CalendarChoices } from "@/core/ics";
-import { waitsForNextRound } from "@/core/lanes";
 import type { HowSure } from "@/core/past-dates";
 import { groupByLane, LANE_GROUPS, type PlanCompetition } from "@/core/plan";
 import type { TodoDone } from "@/core/todo";
@@ -31,8 +30,7 @@ export function PlanView({ plan, sure, base, own }: { plan: PlanData; sure: HowS
   const { today, clock, ctx, items, wait } = plan;
   const { late, free, toggleLate, toggleFree, degree, changes, shown, groups, card, lane, query } = useLanes(plan, own && own.todo);
   const saved = groupByLane(items, ctx);
-  /** What the student can still apply to: a closed round has only its old deadline. */
-  const ahead = ({ now, after }: typeof saved) => [...now, ...after].filter((p) => !waitsForNextRound(p.lane.placement)).map((p) => p.item);
+  const ahead = ({ now, after }: typeof saved) => [...now, ...after].map((p) => p.item);
   const deadlines = ahead(saved).flatMap((i) => i.record.deadline ?? []);
 
   const resultKind = clock.kind === "student_estimate" ? "student" : clock.target?.method === "announced" ? "announced" : "estimate";
@@ -65,7 +63,8 @@ export function PlanView({ plan, sure, base, own }: { plan: PlanData; sure: HowS
 
       <NextDeadlines items={ahead(groups)} today={today} own={own !== null} />
 
-      <div className="mt-10 flex flex-wrap items-center gap-x-4 gap-y-2">
+      {items.length === 0 && <p className="mt-10 max-w-prose rounded-card bg-secondary p-5">{t.lanes.noneFit}</p>}
+      <div hidden={items.length === 0} className="mt-10 flex flex-wrap items-center gap-x-4 gap-y-2">
         <SwitchChip on={free} toggle={toggleFree}>
           {t.filter.label}
         </SwitchChip>
@@ -75,7 +74,7 @@ export function PlanView({ plan, sure, base, own }: { plan: PlanData; sure: HowS
         </p>
       </div>
 
-      <div className="mt-6">
+      <div hidden={items.length === 0} className="mt-6">
         <LaneNav lanes={LANE_GROUPS.map((group) => ({ id: `lane-${group}`, title: lane(group).title, count: lane(group).count }))} />
         <ol className="lanes">
           {LANE_GROUPS.map((group) => {

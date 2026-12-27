@@ -27,6 +27,8 @@ export function useLanes({ today, clock, ctx, items, wait }: PlanData, todo: Tod
   const changes = whatIfLate(items.map((i) => i.record), ctx).changes.map((c) => ({ id: c.id, name: names.get(c.id) ?? "", from: placement(c.from), to: placement(c.to) }));
   const shown = items.filter((i) => !free || i.free);
   const groups = groupByLane(shown, now);
+  /** Rounds that are open, but not for this student's result. */
+  const tooLate = groups.next.some(({ item }) => (item.record.deadline ?? "") >= today);
   const movedFrom = new Map(late ? changes.map((c) => [c.id, c.from]) : []);
 
   const card = ({ item, lane }: Placed<PlanItem>, competitions?: PlanCompetition[]) => (
@@ -42,7 +44,7 @@ export function useLanes({ today, clock, ctx, items, wait }: PlanData, todo: Tod
     return {
       title: group === "after" && degree ? degree.after.title : t.lanes[group].title,
       text: group === "now" && ctx.inHand ? (degree ?? t.lanes).now.inHand : group === "next" ? t.lanes.next.text : (degree ?? t.lanes)[group].text,
-      empty: free ? t.lanes.emptyFiltered : group === "after" ? t.lanes.emptyAfter : t.lanes.empty,
+      empty: free ? t.lanes.emptyFiltered : group === "after" ? t.lanes.emptyAfter : group === "now" && tooLate ? t.lanes.emptyNow : t.lanes.empty,
       count: placed.length,
       cards: (first = placed.length) => placed.slice(0, first).map((p, i) => card(p, group === "next" ? wait.slice(i * WAIT_PER_CARD, (i + 1) * WAIT_PER_CARD) : undefined)),
     };

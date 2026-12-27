@@ -10,7 +10,7 @@ import { GapFigure, GapWords } from "@/components/us/gap";
 import { formatDate } from "@/core/chat/format";
 import { ruleText } from "@/core/chat/reply";
 import { daysBetween, karachiToday } from "@/core/dates";
-import { placeRecord, waitsForNextRound, type LaneResult } from "@/core/lanes";
+import { placeRecord, type LaneResult } from "@/core/lanes";
 import { scoreRecord, type ScoreParts } from "@/core/matcher";
 import { fullyFunded, laneContextOn, readiness, toMatchProfile, withRecords, type PlanProfile, type PlanRecord } from "@/core/plan";
 import { todoSteps } from "@/core/todo";
@@ -186,10 +186,11 @@ async function Deadline({ record, lane, today, resultDate, degree }: { record: P
           <p>{card.varies}</p>
           {resultDate && <p>{(degree ? messages.plan.degree.card : card.result)(formatDate(resultDate))}</p>}
         </>
-      ) : waitsForNextRound(lane.placement) ? (
+      ) : lane.placement === "next_cycle" ? (
         <>
           <p>{date && (record.deadline! < today ? card.lastDeadline(date) : card.thisDeadline(date))}</p>
           <p>{card.nextUnknown}</p>
+          {record.deadline && record.deadline >= today && lane.papersBy && <p>{card.tooLate(formatDate(lane.papersBy))}</p>}
         </>
       ) : (
         <p className="font-mono">
@@ -197,7 +198,7 @@ async function Deadline({ record, lane, today, resultDate, degree }: { record: P
         </p>
       )}
       {rule && <p className="mt-1">{rule}</p>}
-      {lane.ibccTight && <p className="mt-1 text-warning">{card.tight}</p>}
+      {lane.ibccTight && lane.papersBy && <p className="mt-1 text-warning">{card.tight(formatDate(lane.papersBy))}</p>}
     </section>
   );
 }
@@ -247,6 +248,5 @@ function reasons(record: PlanRecord, parts: ScoreParts, messages: Messages): str
   if (parts.field.fit === "match") out.push(t.reasons.field);
   if (parts.field.fit === "open") out.push(t.reasons.openField);
   if (parts.marks.headroom) out.push(t.reasons.marks(parts.marks.headroom));
-  if (parts.country.fit === "other") out.push(t.reasons.otherCountry);
   return out;
 }

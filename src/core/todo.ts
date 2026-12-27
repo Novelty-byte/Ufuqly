@@ -4,7 +4,7 @@
 import type { Messages } from "@/messages/en";
 import { formatDate } from "./chat/format";
 import { addDays, byDate } from "./dates";
-import { waitsForNextRound, type LaneContext, type LaneResult } from "./lanes";
+import type { LaneContext, LaneResult } from "./lanes";
 import type { PlanRecord, Readiness } from "./plan";
 import { PAPERWORK_DAYS } from "./result-clock";
 import type { IsoDate } from "./types";
@@ -37,7 +37,7 @@ function papers(t: Messages["todo"]["papers"], ctx: LaneContext, due: IsoDate | 
 export function todoSteps({ record, lane, ctx, readiness, degree }: TodoInput, messages: Messages): TodoStep[] {
   const t = messages.todo;
   const { id, deadline, result_rule: rule } = record;
-  const closed = waitsForNextRound(lane.placement);
+  const closed = lane.placement === "next_cycle";
   const varies = lane.placement === "deadline_varies";
   const open = !closed && !varies && deadline !== null;
   const steps: (TodoStep & { on: IsoDate | null })[] = [];
@@ -57,16 +57,14 @@ export function todoSteps({ record, lane, ctx, readiness, degree }: TodoInput, m
   if (!ctx.inHand && (!part1 || ctx.firstYear)) {
     const date = part1 ? ctx.part1ResultDate : ctx.resultDate;
     const missed = closed && deadline !== null && deadline >= ctx.today;
-    const note = date && (missed ? t.result.tooLate(formatDate(date), formatDate(lane.uploadBy ?? deadline)) : rule === "provisional_ok" && !closed ? t.result.sendLater(formatDate(date)) : t.result.expected(formatDate(date)));
+    const note = date && (missed ? t.result.tooLate(formatDate(date), formatDate(lane.papersBy ?? deadline)) : rule === "provisional_ok" && !closed ? t.result.sendLater(formatDate(date)) : t.result.expected(formatDate(date)));
     add(part1 ? "part1" : "result", part1 ? t.result.part1 : degree ? t.result.degree : t.result.board, note, date);
   }
 
   if (degree) add("papers", t.papers.hec, null, ctx.inHand ? ctx.today : ctx.resultDate);
   else if (ctx.isPakistani) {
-    // before the final result there are no final papers: rules that let the student apply without it don't wait for them
-    const early = open && !ctx.inHand && (part1 || rule === "provisional_ok");
-    const { note, on } = papers(t.papers, ctx, open && !early ? (lane.uploadBy ?? deadline) : null);
-    add("papers", t.papers.title, early ? t.papers.after : note, on);
+    const { note, on } = papers(t.papers, ctx, open ? lane.papersBy : null);
+    add("papers", t.papers.title, note, on);
   }
 
   if (closed) add(`next:${id}`, t.next.title, t.next.note, null);

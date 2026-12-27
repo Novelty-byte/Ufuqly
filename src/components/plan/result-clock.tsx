@@ -44,6 +44,9 @@ function notes(clock: ResultClock, messages: Messages): string[] {
   return rest.filter((line) => !said.has(line));
 }
 
+/** With this many moves, the what-if names the scholarships; with more, it counts them. */
+const NAMED = 4;
+
 /** The date counts up from today to the result, and on to the later date in the what-if. */
 function CountingDate({ date, today }: { date: IsoDate; today: IsoDate }) {
   const text = useRef<HTMLSpanElement>(null);
@@ -127,7 +130,14 @@ function HorizonLine({ today, result, label, papers, deadlines }: { today: IsoDa
   );
 }
 
-export type WhatIf = { on: boolean; toggle(): void; changes: { id: string; name: string; from: string; to: string }[] };
+type Change = { id: string; name: string; from: string; to: string };
+function changesShown(changes: Change[], messages: Messages): Change[] {
+  if (changes.length <= NAMED) return changes;
+  const move = (c: Change) => `${c.from} ${c.to}`;
+  return [...new Map(changes.map((c) => [move(c), c]))].map(([id, one]) => ({ ...one, id, name: messages.plan.filter.count(changes.filter((c) => move(c) === id).length) }));
+}
+
+export type WhatIf = { on: boolean; toggle(): void; changes: Change[] };
 
 /** The same clock with every date 2 weeks later, for the what-if. */
 function lateClock(clock: ResultClock): ResultClock {
@@ -215,7 +225,7 @@ export function ResultClockCard({ clock: saved, sure, today, deadlines, whatIf }
                 <p className="text-muted-foreground">{(degree ? degreeWords : t).whatIf.result(formatDate(date))}</p>
                 {whatIf.changes.length ? (
                   <ul className="mt-1.5 space-y-1.5">
-                    {whatIf.changes.map((c) => (
+                    {changesShown(whatIf.changes, messages).map((c) => (
                       <li key={c.id}>
                         <span className="font-medium">{c.name}</span>
                         <span className="block text-horizon">{t.whatIf.change(c.from, c.to)}</span>

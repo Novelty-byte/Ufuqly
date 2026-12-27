@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { countryMatches, fieldFit, groupAllows, parseGroupRule, parseTests, testStatus } from "./requirements";
+import { choseUs, countryMatches, fieldFit, groupAllows, parseGroupRule, parseTests, testStatus } from "./requirements";
 
 describe("groups allowed", () => {
   it("'Any …' is open, whatever the bracket says", () => {
@@ -70,6 +70,10 @@ describe("countries", () => {
     }
     for (const country of ["Türkiye", "USA", "Saudi Arabia"]) expect(countryMatches(country, ["Europe"]), country).toBe(false);
     expect(countryMatches("Germany", ["Italy"])).toBe(false);
+  });
+
+  it("US costs are for students who chose the US, or any country", () => {
+    expect([["Australia"], ["UK", "Europe"], ["Türkiye", "USA"], []].map((countries) => choseUs(countries))).toEqual([false, false, true, true]);
   });
 });
 

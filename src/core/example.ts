@@ -11,7 +11,7 @@ export const EXAMPLE = {
   birth_year: 2008,
   expected_result_month: null,
   budget_pkr: 300_000,
-  countries: ["UK", "Türkiye"],
+  countries: [], // any country, so the example shows them all
   fields: ["engineering", "computer_science"],
   tests: {},
 } satisfies PlanProfile;

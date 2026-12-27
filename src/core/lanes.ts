@@ -1,20 +1,17 @@
 // Lane rules: which lane of the Funded Path each record goes in, given the Result Clock.
 // Exactly the "Lane rules" table in UFUQLY_BUILD_NOTES.md section 1 (decided 7 Dec), plus the IBCC
 // warning, "Result in hand", the "Deadline set by each university" group and the "+2 weeks" what-if.
-// Since 27 December a closed round that needed the final result is told apart by the board's last real date.
-import { addDays } from "./dates";
-import { closedRound } from "./last-round";
-import type { ResultClock } from "./result-clock";
+// Since 27 December an application sent before the result also needs its final papers by the end of September.
+import { addDays, yearOf } from "./dates";
+import { PAPERWORK_DAYS, type ResultClock } from "./result-clock";
 import type { IsoDate, ResultRule, Stage } from "./types";
 
 export const APPLY_LANES = ["apply_now", "apply_now_send_later", "apply_now_upload_by", "apply_after_result"] as const;
 export type ApplyLane = (typeof APPLY_LANES)[number];
-/** `next_after_result`: the round has closed, but this board's last real result was in time for it, so the next one is for after the result. */
-export type Lane = ApplyLane | "next_after_result" | "next_cycle";
+/** `next_cycle`: the round has closed, or this board's result comes too late for it. */
+export type Lane = ApplyLane | "next_cycle";
 /** `deadline_varies` records never go in a lane: they show in their own group below the lanes. */
 export type Placement = Lane | "deadline_varies";
-/** Nothing to apply to yet: the round has closed, or the student can't make it. */
-export const waitsForNextRound = (p: Placement): boolean => p === "next_after_result" || p === "next_cycle";
 
 /** For `upload_by`, the result must be out at least this many days before the upload date. */
 export const UPLOAD_MARGIN_DAYS = 14;
@@ -34,8 +31,6 @@ export type LaneContext = {
   part1ResultDate: IsoDate | null;
   isPakistani: boolean;
   papersReadyTo: IsoDate | null;
-  /** The board's newest real result date, for a student whose papers go through IBCC. */
-  lastResult?: IsoDate;
 };
 
 export type LaneResult = {
@@ -43,7 +38,9 @@ export type LaneResult = {
   placement: Placement;
   /** The upload date of an `upload_by` rule. */
   uploadBy: IsoDate | null;
-  /** "Tight: your IBCC-attested papers may not be ready by this date". The record keeps its lane. */
+  /** The day the student's final papers have to be ready for this round. */
+  papersBy: IsoDate | null;
+  /** "Tight: your IBCC-attested papers may not be ready by" that day. The record keeps its lane. */
   ibccTight: boolean;
 };
 
@@ -63,22 +60,32 @@ export function uploadDate(rule: ResultRule): IsoDate | null {
   return rule.startsWith("upload_by:") ? rule.slice("upload_by:".length) : null;
 }
 
-function lane(record: LaneRecord, ctx: LaneContext, uploadBy: IsoDate | null): Lane {
+/**
+ * The day the final papers have to be ready. Most students leave Pakistan in September, so that is the end of
+ * September when the page gives no date of its own; a deadline from October on is for the September after it.
+ * A scholarship that lets students arrive later carries its own date, as `upload_by`.
+ */
+function papersDue(rule: ResultRule, deadline: IsoDate | null, uploadBy: IsoDate | null): IsoDate | null {
+  if (uploadBy || !deadline || rule === "final_required") return uploadBy ?? deadline;
+  return `${yearOf(deadline) + (deadline.slice(5) >= "10-01" ? 1 : 0)}-09-30`;
+}
+
+function lane(record: LaneRecord, ctx: LaneContext, uploadBy: IsoDate | null, papersBy: IsoDate | null): Lane {
   const { deadline } = record;
-  // A deadline today still counts: the student can apply today. A passed deadline is Next cycle, unless the
-  // board's last real result was in time for it (the card shows the last deadline; next year's date is never estimated).
-  if (deadline === null || deadline < ctx.today) {
-    const last = closedRound(record, ctx.lastResult, ctx.today);
-    return last === "ready" || last === "tight" ? "next_after_result" : "next_cycle";
-  }
+  // A deadline today still counts: the student can apply today. A passed deadline is Next cycle for
+  // every rule (the card shows the last deadline; next year's date is never estimated).
+  if (deadline === null || deadline < ctx.today) return "next_cycle";
   if (ctx.inHand) return "apply_now";
 
   const rule = record.result_rule;
-  if (rule === "part1_ok") {
+  if (rule === "part1_ok" || rule === "provisional_ok") {
+    // the result and the quickest IBCC attestation; without IBCC (a degree, another nationality) the result alone
+    const ready = ctx.resultDate && (ctx.papersReadyTo ? addDays(ctx.resultDate, PAPERWORK_DAYS.from) : ctx.resultDate);
+    if (ready && papersBy && ready > papersBy) return "next_cycle";
+    if (rule === "provisional_ok") return "apply_now_send_later";
     if (!ctx.firstYear) return "apply_now";
     return ctx.part1ResultDate !== null && ctx.part1ResultDate < deadline ? "apply_now" : "next_cycle";
   }
-  if (rule === "provisional_ok") return "apply_now_send_later";
   if (uploadBy !== null) {
     return ctx.resultDate !== null && addDays(ctx.resultDate, UPLOAD_MARGIN_DAYS) <= uploadBy ? "apply_now_upload_by" : "next_cycle";
   }
@@ -90,13 +97,13 @@ function lane(record: LaneRecord, ctx: LaneContext, uploadBy: IsoDate | null): L
 
 export function placeRecord(record: LaneRecord, ctx: LaneContext): LaneResult {
   const uploadBy = uploadDate(record.result_rule);
-  if (record.deadline_varies) return { id: record.id, placement: "deadline_varies", uploadBy, ibccTight: false };
+  if (record.deadline_varies) return { id: record.id, placement: "deadline_varies", uploadBy, papersBy: null, ibccTight: false };
 
-  const placement = lane(record, ctx, uploadBy);
-  const dueBy = uploadBy ?? record.deadline;
+  const papersBy = papersDue(record.result_rule, record.deadline, uploadBy);
+  const placement = lane(record, ctx, uploadBy, papersBy);
   const ibccTight =
-    !waitsForNextRound(placement) && ctx.isPakistani && ctx.papersReadyTo !== null && dueBy !== null && ctx.papersReadyTo > dueBy;
-  return { id: record.id, placement, uploadBy, ibccTight };
+    placement !== "next_cycle" && ctx.isPakistani && ctx.papersReadyTo !== null && papersBy !== null && ctx.papersReadyTo > papersBy;
+  return { id: record.id, placement, uploadBy, papersBy, ibccTight };
 }
 
 export function placeRecords(records: readonly LaneRecord[], ctx: LaneContext): LaneResult[] {
@@ -106,7 +113,7 @@ export function placeRecords(records: readonly LaneRecord[], ctx: LaneContext): 
 /** The same student with every result date some days later. */
 export function lateContext(ctx: LaneContext, days: number = WHAT_IF_DAYS): LaneContext {
   const shift = (d: IsoDate | null) => (d === null ? null : addDays(d, days));
-  return { ...ctx, resultDate: shift(ctx.resultDate), part1ResultDate: shift(ctx.part1ResultDate), papersReadyTo: shift(ctx.papersReadyTo), lastResult: ctx.lastResult && addDays(ctx.lastResult, days) };
+  return { ...ctx, resultDate: shift(ctx.resultDate), part1ResultDate: shift(ctx.part1ResultDate), papersReadyTo: shift(ctx.papersReadyTo) };
 }
 
 /** Extra 1, "What if my result is late?": the same rules with every result date 2 weeks later. */

@@ -7,7 +7,7 @@ import { HoldingPage } from "@/components/holding-page";
 import { SaveButton } from "@/components/saved/save-button";
 import { CollegeCostView } from "@/components/us/college-cost";
 import { withRecords, type PlanRecord } from "@/core/plan";
-import type { FieldKey } from "@/core/requirements";
+import { choseUs, type FieldKey } from "@/core/requirements";
 import { serverEnv } from "@/lib/env";
 import { usColleges } from "@/lib/gradbuddy/open";
 import { openCost, studentCost } from "@/lib/gradbuddy/store";
@@ -39,7 +39,10 @@ export default async function CollegePage({ params }: PageProps<"/[lang]/us/[uni
   );
 }
 
-/** Every US college in our records opens for everyone: for the student's own fields when we know them, else for the example subject. */
+/**
+ * Every US college in our records opens for visitors and for students who chose the US, or saved its scholarship: for the
+ * student's own fields when we know them, else for the example subject.
+ */
 async function College({ params }: Pick<PageProps<"/[lang]/us/[unitid]">, "params">) {
   const messages = await getMessages();
   const t = messages.us;
@@ -55,6 +58,15 @@ async function College({ params }: Pick<PageProps<"/[lang]/us/[unitid]">, "param
       <HoldingPage title={t.missing} text={t.missingText}>
         <Link href="/us" className={linkClass}>
           {t.index.title}
+        </Link>
+      </HoldingPage>
+    );
+  }
+  if (profile && !record && !choseUs(profile.countries)) {
+    return (
+      <HoldingPage title={t.section} text={t.index.notChosen}>
+        <Link href={plan ? `/plan/${student}` : "/start"} className={linkClass}>
+          {plan ? t.index.change : messages.shared.start}
         </Link>
       </HoldingPage>
     );

@@ -15,16 +15,19 @@ test("the example plan opens from the landing page as a real plan, and nothing i
   await expect(main.getByText(en.example.text)).toBeVisible();
   expect(await main.locator("[data-lane=now]").getByRole("article").count()).toBeGreaterThan(0);
 
-  // a closed round that needed the final result says what this board's real 2026 date would have meant, and it was in time
-  await expect(main.locator("[data-lane=after]").getByText(en.plan.card.lastRound.tight("9 September 2026")).first()).toBeAttached();
+  // a closed round is under Next cycle, whatever this board's last date would have meant for it
+  await expect(main.locator("[data-lane=after]").getByRole("article")).toHaveCount(0);
+  await expect(main.locator("[data-lane=after]")).toContainText(en.plan.lanes.emptyAfter);
 
-  // two weeks later would have been too late for it, and the switch shows that
+  // two weeks later, the attested papers would come after September: everything to apply to now moves to Next cycle
   const late = main.getByRole("switch", { name: /What if my result is late/ });
-  await expect(main.locator("[data-lane=next]")).not.toContainText("What if: was in After your result");
+  await expect(main.locator("[data-lane=next]")).not.toContainText("What if: was in Apply now");
   await late.tap();
-  await expect(main.locator("[data-lane=next]")).toContainText("What if: was in After your result");
+  await expect(main.locator("[data-lane=next]")).toContainText("What if: was in Apply now");
+  await expect(main.locator("[data-lane=now]")).toContainText(en.plan.lanes.emptyNow);
+  await expect(main.getByRole("status").filter({ hasText: "Apply now → Next cycle" })).toContainText(/\d+ scholarships/);
   await late.tap();
-  await expect(main.locator("[data-lane=after]").getByRole("article").first()).toBeVisible();
+  await expect(main.locator("[data-lane=now]").getByRole("article").first()).toBeVisible();
 
   // the board's real past dates, closed until they are asked for
   const t = en.plan.clock.past;

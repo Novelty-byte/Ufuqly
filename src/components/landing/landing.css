@@ -1188,24 +1188,32 @@ html[data-intro] .wordmark-bottom {
 }
 @media (prefers-reduced-motion: no-preference) {
   .pitch {
-    height: 240svh;
+    contain-intrinsic-height: auto 240svh;
   }
+  /* it stays for this much scrolling, while the day opens */
+  .pitch::after {
+    content: "";
+    display: block;
+    height: 140svh;
+  }
+  /* as tall as the day's words need: on a short phone their top would slide under the header */
   .pitch-stage {
     position: sticky;
     top: 0;
-    height: 100svh;
-    min-height: 42rem;
+    display: grid;
+    min-height: 100svh;
     overflow: clip;
   }
   .pitch-night,
   .pitch-day {
-    position: absolute;
-    inset: 0;
+    grid-area: 1 / 1;
   }
-  /* the words stand on the line that opens */
+  /* the words stand on the line that opens, halfway down */
   .pitch-night {
+    grid-template-rows: 1fr 1fr;
+    row-gap: 4rem;
     align-items: end;
-    padding-bottom: calc(max(50svh, 21rem) + 2rem);
+    padding-block: 0;
   }
   .pitch-day {
     display: flex;
@@ -1267,6 +1275,20 @@ html[data-intro] .wordmark-bottom {
   left: calc(100% + 0.875rem);
   translate: 0 -50%;
   white-space: nowrap;
+}
+@media (width < 48rem) and (height < 48rem) {
+  .pitch-day {
+    padding-top: calc(var(--site-header) + 1rem);
+  }
+  .pitch-line {
+    margin-top: 1.25rem;
+  }
+  .pitch-line ol {
+    gap: 0.5rem;
+  }
+  .pitch-line li {
+    padding: 0.75rem 1rem;
+  }
 }
 @media (width >= 48rem) {
   .pitch-line {

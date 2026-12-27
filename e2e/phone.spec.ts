@@ -42,7 +42,10 @@ test("chat to plan: a tap on the launcher leads to the chat page, chatting creat
   await page.waitForURL(/\/plan\/[0-9a-f-]{36}$/, { timeout: 25_000 });
   await expect(page.getByRole("heading", { name: "Your board result is expected around" })).toBeVisible();
   for (const lane of ["Apply now", "After your result", "Next cycle"]) await expect(page.getByRole("heading", { name: lane })).toBeVisible();
-  expect(await page.getByRole("article").count()).toBeGreaterThan(3);
+  // the student chose the UK and Türkiye, so nothing from anywhere else is in the plan
+  const places = await page.getByRole("article").allInnerTexts();
+  expect(places.length).toBeGreaterThan(0);
+  for (const text of places) expect(text).toMatch(/\b(UK|Türkiye)\b/);
 
   // read the row back with the student's own session, then remove it
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL as string;

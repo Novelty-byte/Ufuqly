@@ -18,7 +18,7 @@ import {
 } from "./requirements";
 import type { Coverage, CoverageItem, IsoDate, MarksBasis, ResultRule, ScholarshipLevel, Stage, StudentGroup } from "./types";
 
-/** Wide enough for every open scholarship that fits a student (27 at most, on 27 Dec 2026). Those without one deadline have a limit of their own, VARIES_MAX in plan.ts. */
+/** Wide enough for every open scholarship that fits a student (27 at most, on 27 Dec 2026). */
 export const SHORTLIST_MAX = 40;
 /** The plan doc's lower target; when fewer records pass the hard filters, all of them are shown. */
 export const SHORTLIST_MIN = 10;
@@ -67,13 +67,14 @@ export type MatchRecord = {
   tests_needed: string | null;
 };
 
-export type ExcludeReason = "level" | "age" | "group" | "marks";
+export type ExcludeReason = "level" | "country" | "age" | "group" | "marks";
 
 export type MarksCheck = "met" | "no_requirement" | "not_given" | "skipped_cgpa" | "skipped_no_estimate";
 
 export type ScoreParts = {
   marks: { points: number; check: MarksCheck; headroom: number | null };
   funding: { points: number; coverageShare: number; budgetHelps: boolean };
+  /** "other" is only in plans saved before 27 Dec 2026: since then other countries are left out. */
   country: { points: number; fit: "no_preference" | "preferred" | "other" };
   field: { points: number; fit: FieldFit };
 };
@@ -97,6 +98,7 @@ export function allowedLevels(stage: Stage): readonly ScholarshipLevel[] {
 /** The first hard filter the record fails, or null when it passes them all. */
 export function excludeReason(profile: MatchProfile, record: MatchRecord, today: IsoDate): ExcludeReason | null {
   if (!allowedLevels(profile.stage).includes(record.level)) return "level";
+  if (profile.countries.length > 0 && !countryMatches(record.country, profile.countries)) return "country";
   if (profile.birthYear !== null && record.age_max !== null) {
     // Only the birth year is known, so use the youngest age she can be at the deadline.
     const youngest = yearOf(record.deadline ?? today) - profile.birthYear - 1;
@@ -129,10 +131,8 @@ function fundingPart(profile: MatchProfile, record: MatchRecord): ScoreParts["fu
   return { points: round1(WEIGHTS.funding * counted), coverageShare: Math.round(share * 1000) / 1000, budgetHelps };
 }
 
-function countryPart(profile: MatchProfile, record: MatchRecord): ScoreParts["country"] {
-  if (profile.countries.length === 0) return { points: WEIGHTS.country, fit: "no_preference" };
-  return countryMatches(record.country, profile.countries) ? { points: WEIGHTS.country, fit: "preferred" } : { points: 0, fit: "other" };
-}
+/** Full points for every record: the hard filter has left out the countries the student didn't choose. */
+const countryPart = (profile: MatchProfile): ScoreParts["country"] => ({ points: WEIGHTS.country, fit: profile.countries.length === 0 ? "no_preference" : "preferred" });
 
 const FIELD_POINTS: Record<FieldFit, number> = { no_preference: 1, open: 1, match: 1, unknown: 0.5, no_match: 0, excluded: 0 };
 
@@ -145,7 +145,7 @@ export function scoreRecord<R extends MatchRecord>(profile: MatchProfile, record
   const parts: ScoreParts = {
     marks: marksPart(profile, record),
     funding: fundingPart(profile, record),
-    country: countryPart(profile, record),
+    country: countryPart(profile),
     field: fieldPart(profile, record),
   };
   const score = round1(parts.marks.points + parts.funding.points + parts.country.points + parts.field.points);

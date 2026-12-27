@@ -256,7 +256,9 @@ function checkMarks(raw: RawFacts, facts: Facts): { marks?: Marks; refusal?: Ref
     return null;
   }
   // Without a named exam, the marks answer the marks question for the student's stage.
-  const basis = aLevel ? "grades" : (examBasis(raw.marks_exam) ?? requiredBasis(facts));
+  const named = examBasis(raw.marks_exam);
+  // A Class 12 student has no final result yet, so a percentage that was read as the final one is the Part I one.
+  const basis = aLevel ? "grades" : facts.stage === "class_12" && named === "final" ? "part1" : (named ?? requiredBasis(facts));
   return { marks: { basis, pct, grades: null, unknown: false } };
 }
 

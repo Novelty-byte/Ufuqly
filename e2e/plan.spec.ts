@@ -50,7 +50,6 @@ test("the plan: the Result Clock on top, three lanes, and deadlines the universi
   // these cards show no date of their own and no days left
   const varies = lane(page, "varies").getByRole("article");
   expect(await varies.count()).toBeGreaterThan(0);
-  expect(await varies.count()).toBeLessThanOrEqual(3);
   for (const text of await varies.allInnerTexts()) {
     expect(text).toContain("Each university sets its own deadline. Check the one you apply to.");
     expect(text.replace(/Your result is expected around .*/, "")).not.toMatch(/days? left|\d{4}/);

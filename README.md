@@ -19,7 +19,7 @@ Made for Cosmo Hacks 2026.
 | `/saved` | The scholarships and contests a student saved, as a timetable of the dates ahead, a PDF and one calendar file |
 | `/compete` | Contests and hackathons that fit the student's class, age, group and fields first, and the NSTC route to the olympiads |
 | `/check` | Paste a scholarship message and see warning signs, our own record of the programme and what the web says |
-| `/us` | What the US colleges on our list cost a year, for everyone, with or without a plan. Each college's page shows the gap for every year, ways to close it and first-year pay, worked out by GradBuddy |
+| `/us` | What the US colleges on our list cost a year, for visitors and for students who chose the US. Each college's page shows the gap for every year, ways to close it and first-year pay, worked out by GradBuddy |
 | `/settings` | Turn reminders off, sign out of Google, or delete everything |
 
 Staff review new records at `/admin`, behind an emailed sign-in link and a role check.
@@ -80,16 +80,17 @@ A tapped button skips Gemini. When Gemini is slow, a second model is asked besid
 ### From answers to a plan
 
 1. **When will the result come out?** (`src/core/result-clock.ts`) An announced date is used as it is. Otherwise we take the day halfway between two guesses: the end of this year's exams plus the days the board needed last year, and last year's result date. The plan says how sure we are: high, medium or low. Tested on 26 results from 2026 that the rule didn't get to see, it was within a week for 21 of them and 10 days off on average.
-2. **Which scholarships fit?** (`src/core/matcher.ts`) Level, age, subject group and minimum marks decide what is left out. The rest is scored out of 100: what it pays (35), country (25), marks (20) and field of study (20). A plan holds the best 40, and at least 5 of those places are kept for rounds that have closed.
+2. **Which scholarships fit?** (`src/core/matcher.ts`) Level, the countries the student chose, age, subject group and minimum marks decide what is left out. The rest is scored out of 100: 25 for being in a chosen country, which they all are, then what it pays (35), marks (20) and field of study (20). A plan holds the best 40, and at least 5 of those places are kept for rounds that have closed.
 3. **Which lane?** (`src/core/lanes.ts`) It depends on the result each scholarship asks for:
 
 | It asks for | Lane |
 |---|---|
-| First-year marks | Apply now |
-| A provisional result | Apply now, and send the final result later |
+| First-year marks, or a provisional result | Apply now, if the final result and its attested papers can be ready by the end of September, when most students leave Pakistan. Otherwise next cycle |
 | The final result, uploaded by a set day | Apply now, if the result should be out at least 14 days before that day. Otherwise next cycle |
 | The final result | After your result, if it comes before the deadline. Otherwise next cycle |
-| The final result, for a round that has closed | After your result, if this board's last result and papers were in time for that round. Otherwise next cycle |
+| Anything, once its deadline has passed | Next cycle |
+
+A scholarship that lets students arrive later has its own date for the final result, and that date is used instead of September.
 
 A plan saves which scholarships were picked, but not their lanes. Those are worked out again at every visit, from today's date and the records as they are now.
 

@@ -34,16 +34,16 @@ describe("the to-do list of one scholarship", () => {
   });
 
   it("can apply before the result: the test and applying come first, the result and papers later", () => {
-    const steps = list("provisional_ok", "2027-01-20", { tests_needed: "IELTS 6.5" });
+    const steps = list("provisional_ok", "2027-01-20", { tests_needed: "IELTS 6.5", resultDate: "2027-08-05", papersReadyTo: "2027-09-16" });
     expect(keys(steps)).toEqual(["test:ielts", "apply", "result", "papers"]);
     expect(note(steps, "test")).toBe("Have your score by 20 January 2027.");
     expect(note(steps, "result")).toContain("send it later");
-    expect(note(steps, "papers")).toContain("check if you can send these papers later");
+    expect(note(steps, "papers")).toBe("Start by 19 August 2027. It takes 3 to 6 weeks."); // ready by 30 September
   });
 
   it("Part I marks are enough: no result step, except for Class 11", () => {
-    expect(keys(list("part1_ok", "2027-03-01"))).toEqual(["apply", "papers"]);
-    const c11 = list("part1_ok", "2027-11-15", { firstYear: true, part1ResultDate: "2027-10-05", resultDate: "2028-09-23" });
+    expect(keys(list("part1_ok", "2027-03-01", { resultDate: "2027-08-05", papersReadyTo: "2027-09-16" }))).toEqual(["apply", "papers"]);
+    const c11 = list("part1_ok", "2027-11-15", { firstYear: true, part1ResultDate: "2027-10-05", resultDate: "2028-08-05", papersReadyTo: "2028-09-16" });
     expect(keys(c11)).toEqual(["part1", "apply", "papers"]);
     expect(note(c11, "part1")).toBe("Expected around 5 October 2027.");
   });
@@ -55,16 +55,11 @@ describe("the to-do list of one scholarship", () => {
     expect(note(steps, "papers")).toContain("10 October 2027");
   });
 
-  it("a closed round that comes after the result: the result, the papers, then look out for its next round", () => {
-    const steps = list("final_required", "2026-10-06", { lastResult: "2026-08-17" });
-    expect(keys(steps)).toEqual(["result", "papers", "next"]);
-    expect(note(steps, "result")).toBe("Expected around 23 September 2027.");
-  });
-
   it("next cycle: no step has a date this round could meet, and an open round says why it is missed", () => {
     const open = list("final_required", "2027-08-06");
     expect(keys(open)).toEqual(["result", "papers", "next"]);
-    expect(note(open, "result")).toContain("too late for this round (6 August 2027)");
+    expect(note(open, "result")).toContain("Your final papers wouldn't be ready by 6 August 2027");
+    expect(note(list("provisional_ok", "2027-01-20"), "result")).toContain("Your final papers wouldn't be ready by 30 September 2027");
     expect(note(open, "papers")).toBe("Start when your result comes. It takes 3 to 6 weeks.");
     expect(note(list("final_required", "2026-10-06"), "result")).toBe("Expected around 23 September 2027.");
     expect(note(list("final_required", null), "result")).toBe("Expected around 23 September 2027.");

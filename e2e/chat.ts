@@ -30,7 +30,7 @@ export const facts = {
   group: "pre_medical",
   stage: "class_12",
   marks: { basis: "part1", pct: 88, grades: null, unknown: false },
-  countries: ["GB", "TR", "EU"],
+  countries: [], // any country
   fields: ["medicine"],
   budget: "1_to_5_lakh",
   english: { test: "ielts", score: 6.5 },

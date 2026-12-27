@@ -13,6 +13,13 @@ describe("marks", () => {
     expect(check({ marks_percent: 90, marks_exam: "matric" }, class12).accepted.marks?.basis).toBe("matric");
   });
 
+  it("saves a Class 12 student's percentage as Part I marks, even when it was read as the final ones: that result isn't out yet", () => {
+    const part1 = { basis: "part1", pct: 85, grades: null, unknown: false };
+    expect(check({ marks_percent: 85, marks_exam: "part2" }, class12).accepted.marks).toEqual(part1);
+    expect(check({ class: "class_12", marks_percent: 85, marks_exam: "part2" }, { board: "FBISE" }).accepted.marks).toEqual(part1); // both in one message
+    expect(check({ marks_percent: 85, marks_exam: "part2" }, { board: "FBISE", stage: "finished" }).accepted.marks?.basis).toBe("final");
+  });
+
   it("refuses 140% with the reason and no guess, and offers 74% for 740%", () => {
     expect(check({ marks_percent: 140 }, class12)).toEqual({
       accepted: {},

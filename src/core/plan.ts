@@ -1,7 +1,7 @@
 // The Funded Path plan: what is saved for a student, and what is worked out from it each time it is shown.
 // Saved: the shortlist's ids with their score parts, and the Result Clock. The lanes are worked out again
 // on every view, from the records as they are now and today's date, so a passed deadline always moves.
-import { laneContext, placeRecord, waitsForNextRound, type LaneContext, type LaneResult, type Placement } from "./lanes";
+import { laneContext, placeRecord, type LaneContext, type LaneResult, type Placement } from "./lanes";
 import { matchScholarships, type MatchProfile, type MatchRecord, type ScoreParts } from "./matcher";
 import { parseTests, testStatus, type FieldKey, type StudentTests, type TestRequirement, type TestStatus } from "./requirements";
 import { isALevelBoard, resultClock, type ResultClock } from "./result-clock";
@@ -29,14 +29,13 @@ export type PlanRecord = MatchRecord & { provider: string; official_url: string;
 
 /** One entry of `plans.items`. The parts are kept so "why this was picked" is built from them. */
 export type SavedItem = { id: string; score: number; parts: ScoreParts };
+/** Only the countries the student chose, also in a plan saved before the matcher left the others out. */
+export const inChosenCountries = (items: readonly SavedItem[]): SavedItem[] => items.filter((i) => i.parts.country.fit !== "other");
 /** `plans.result_estimate`. */
-export type SavedEstimate = { clock: ResultClock; lanes: Omit<LaneContext, "today" | "lastResult"> };
+export type SavedEstimate = { clock: ResultClock; lanes: Omit<LaneContext, "today"> };
 
 /** What a saved plan's lanes are worked out from on this day. */
-export const laneContextOn = ({ clock, lanes }: SavedEstimate, today: IsoDate): LaneContext => ({ ...lanes, today, lastResult: clock.papersReadyTo ? clock.target?.lastResult : undefined });
-
-/** "Deadline set by each university" shows at most this many cards. */
-export const VARIES_MAX = 3;
+export const laneContextOn = ({ lanes }: SavedEstimate, today: IsoDate): LaneContext => ({ ...lanes, today });
 
 export function toMatchProfile(p: PlanProfile): MatchProfile {
   return {
@@ -69,10 +68,7 @@ export function buildPlan(
     history,
     today,
   });
-  let varies = 0;
-  const items = matchScholarships(toMatchProfile(profile), candidates, today)
-    .filter((m) => !m.record.deadline_varies || ++varies <= VARIES_MAX)
-    .map(({ record, score, parts }) => ({ id: record.id, score, parts }));
+  const items = matchScholarships(toMatchProfile(profile), candidates, today).map(({ record, score, parts }) => ({ id: record.id, score, parts }));
   const lanes: Partial<LaneContext> = laneContext(clock, { stage: profile.stage, isPakistani: profile.is_pakistani }, today);
   delete lanes.today;
   return { items, result_estimate: { clock, lanes: lanes as SavedEstimate["lanes"] }, confidence: clock.confidence };
@@ -87,16 +83,13 @@ export const isLaneGroup = (name: string): name is LaneGroup => (LANE_GROUPS as 
 /** The timeline's lane for a placement; null for "Deadline set by each university", which has its own group. */
 export function laneGroup(placement: Placement): LaneGroup | null {
   if (placement === "deadline_varies") return null;
-  if (placement === "apply_after_result" || placement === "next_after_result") return "after";
+  if (placement === "apply_after_result") return "after";
   return placement === "next_cycle" ? "next" : "now";
 }
 
 export type Placed<T> = { item: T; lane: LaneResult };
 
-/**
- * Items by lane. Where the student can apply, the countries they chose come first, then the soonest
- * deadline; elsewhere the best score comes first.
- */
+/** Items by lane: the soonest deadline first where the student can apply, elsewhere the best score. */
 export function groupByLane<T extends SavedItem & { record: PlanRecord }>(items: readonly T[], ctx: LaneContext): Record<LaneGroup | "varies", Placed<T>[]> {
   const groups: Record<LaneGroup | "varies", Placed<T>[]> = { now: [], after: [], next: [], varies: [] };
   for (const item of items) {
@@ -104,12 +97,11 @@ export function groupByLane<T extends SavedItem & { record: PlanRecord }>(items:
     groups[laneGroup(lane.placement) ?? "varies"].push({ item, lane });
   }
   const byScore = (a: Placed<T>, b: Placed<T>) => b.item.score - a.item.score || a.item.record.name.localeCompare(b.item.record.name);
-  const elsewhere = (p: Placed<T>) => Number(p.item.parts.country.fit === "other");
-  const byDeadline = (a: Placed<T>, b: Placed<T>) => elsewhere(a) - elsewhere(b) || byDate(a.item.record.deadline ?? "", b.item.record.deadline ?? "") || byScore(a, b);
+  const byDeadline = (a: Placed<T>, b: Placed<T>) => byDate(a.item.record.deadline ?? "", b.item.record.deadline ?? "") || byScore(a, b);
   groups.now.sort(byDeadline);
-  groups.after.sort((a, b) => Number(waitsForNextRound(a.lane.placement)) - Number(waitsForNextRound(b.lane.placement)) || byDeadline(a, b));
+  groups.after.sort(byDeadline);
   groups.next.sort(byScore);
-  groups.varies.sort(byScore).splice(VARIES_MAX);
+  groups.varies.sort(byScore);
   return groups;
 }
 

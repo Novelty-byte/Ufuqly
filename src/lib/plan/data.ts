@@ -5,7 +5,7 @@ import { z } from "zod";
 import type { ProfileColumns } from "@/core/chat/profile";
 import { hideEmail } from "@/core/google";
 import type { ScholarshipRecord } from "@/core/chat/records";
-import { sharedPlan, type buildPlan, type PlanCompetition, type PlanRecord, type SavedEstimate, type SavedItem, type SharedPlan } from "@/core/plan";
+import { inChosenCountries, sharedPlan, type buildPlan, type PlanCompetition, type PlanRecord, type SavedEstimate, type SavedItem, type SharedPlan } from "@/core/plan";
 import type { CalendarChoices } from "@/core/ics";
 import type { TodoDone } from "@/core/todo";
 import type { IsoDate } from "@/core/types";
@@ -74,7 +74,7 @@ export type PlanSummary = Pick<ProfileColumns, "board" | "student_group" | "stag
 export async function loadPlanSummary(db: SupabaseClient, id: string): Promise<PlanSummary | null> {
   const [profile, plan] = await Promise.all([loadProfile(db, id), db.from("plans").select("items, generated_at").eq("profile_id", id).maybeSingle()]);
   const row = check("plans", plan) as { items: SavedItem[]; generated_at: string } | null;
-  return profile && row && { board: profile.board, student_group: profile.student_group, stage: profile.stage, scholarships: row.items.length, madeAt: row.generated_at };
+  return profile && row && { board: profile.board, student_group: profile.student_group, stage: profile.stage, scholarships: inChosenCountries(row.items).length, madeAt: row.generated_at };
 }
 
 /** A plan that moved to a Google account is still found at its old address: this is where it is now. */
@@ -96,7 +96,8 @@ export async function loadPlan(at: PlanDb, id: string): Promise<OwnPlan | null> 
     todo_done: TodoDone;
   } | null;
   if (!row?.result_estimate) return null;
-  return { shareToken: row.share_token, items: row.items, estimate: row.result_estimate, records: await planRecords(at, row.items.map((i) => i.id)), choices: row.calendar_choices, todo: row.todo_done };
+  const items = inChosenCountries(row.items);
+  return { shareToken: row.share_token, items, estimate: row.result_estimate, records: await planRecords(at, items.map((i) => i.id)), choices: row.calendar_choices, todo: row.todo_done };
 }
 
 /** What a shared link shows, or null when the token isn't a plan's. */
@@ -104,7 +105,9 @@ export async function loadSharedPlan(at: PlanDb, token: string, today: IsoDate):
   if (!/^[0-9a-f]{64}$/.test(token)) return null;
   const rows = check("shared_plan", await at.db.rpc("shared_plan", { p_key: at.serverKey, p_token: token })) as { items: SavedItem[]; result_estimate: SavedEstimate | null }[];
   const row = rows[0];
-  return row?.result_estimate ? sharedPlan(row.items, row.result_estimate, await planRecords(at, row.items.map((i) => i.id)), today) : null;
+  if (!row?.result_estimate) return null;
+  const items = inChosenCountries(row.items);
+  return sharedPlan(items, row.result_estimate, await planRecords(at, items.map((i) => i.id)), today);
 }
 
 /** A plan's record as the chat's cards and Gemini's second call take it. */

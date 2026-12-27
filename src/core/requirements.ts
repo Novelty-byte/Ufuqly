@@ -113,6 +113,9 @@ export function countryMatches(recordCountry: string, studentCountries: readonly
   return studentCountries.some((c) => aliasesOf(c).some((alias) => hasPhrase(haystack, alias)));
 }
 
+/** US costs are for students who chose the US, or any country. */
+export const choseUs = (countries: readonly string[]): boolean => countries.length === 0 || countryMatches("USA", countries);
+
 // ---------- Tests needed ----------
 
 export const ENGLISH_TESTS = ["ielts", "toefl", "pte", "duolingo"] as const;

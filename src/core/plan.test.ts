@@ -4,6 +4,7 @@ import {
   buildPlan,
   canEnter,
   groupByLane,
+  inChosenCountries,
   laneContextOn,
   laneGroup,
   noUpfrontCost,
@@ -67,8 +68,8 @@ const records = [
   rec("passed", { deadline: "2026-11-01" }),
   varies("v1"),
   varies("v2", { coverage: { tuition: "partly" } }),
-  varies("v3", { country: "Japan" }),
-  varies("v4", { country: "Japan", coverage: {} }),
+  varies("v3", { coverage: { stipend: "partly" } }),
+  varies("v4", { coverage: {} }),
 ];
 const plan = buildPlan(profile, records, history, TODAY);
 const ctx = { ...plan.result_estimate.lanes, today: TODAY };
@@ -84,9 +85,22 @@ describe("building a plan", () => {
     expect(plan.result_estimate.lanes).not.toHaveProperty("today");
   });
 
-  it("keeps the 3 best records whose deadline each university sets", () => {
-    expect(plan.items.map((i) => i.id)).toEqual(expect.arrayContaining(["v1", "v2", "v3"]));
-    expect(plan.items.map((i) => i.id)).not.toContain("v4");
+  it("keeps every record whose deadline each university sets", () => {
+    expect(plan.items.map((i) => i.id)).toEqual(expect.arrayContaining(["v1", "v2", "v3", "v4"]));
+  });
+});
+
+describe("the countries the student chose", () => {
+  const abroad = rec("abroad", { country: "Japan" });
+
+  it("are the only ones in the plan", () => {
+    expect(buildPlan(profile, [...records, abroad], history, TODAY).items).toEqual(plan.items);
+  });
+
+  it("are the only ones shown from a plan saved before that rule", () => {
+    const [first] = plan.items;
+    const old = { ...first, id: "abroad", parts: { ...first.parts, country: { points: 0, fit: "other" as const } } };
+    expect(inChosenCountries([...plan.items, old])).toEqual(plan.items);
   });
 });
 
@@ -97,13 +111,8 @@ describe("the three lanes", () => {
     expect(ids(groups.now)).toEqual(["sooner", "later"]);
     expect(ids(groups.after)).toEqual(["after"]);
     expect(ids(groups.next)).toEqual(["passed"]);
-    expect(ids(groups.varies)).toEqual(["v1", "v2", "v3"]);
+    expect(ids(groups.varies)).toEqual(["v1", "v2", "v3", "v4"]);
     expect(laneGroup("deadline_varies")).toBeNull();
-  });
-
-  it("puts the countries the student chose first, whatever the deadline", () => {
-    const all = [...records, rec("abroad", { country: "Japan", deadline: "2027-01-05" })];
-    expect(ids(groupByLane(withRecords(buildPlan(profile, all, history, TODAY).items, all), ctx).now)).toEqual(["sooner", "later", "abroad"]);
   });
 
   it("moves a record to Next cycle once its deadline passes, without building the plan again", () => {
@@ -111,13 +120,12 @@ describe("the three lanes", () => {
     expect(ids(later.next)).toContain("sooner");
   });
 
-  it("puts a closed round that the board's last date was in time for under After your result, below the open ones", () => {
-    const all = [...records, rec("closed", { result_rule: "final_required", deadline: "2026-10-06" })];
-    const { items, result_estimate } = buildPlan(profile, all, history, TODAY);
-    const lanes = groupByLane(withRecords(items, all), laneContextOn(result_estimate, TODAY));
-    expect(ids(lanes.after)).toEqual(["after", "closed"]);
-    expect(ids(lanes.next)).toEqual(["passed"]);
-    expect(sharedPlan(items, result_estimate, all, TODAY).lanes.after.map((i) => i.name)).toEqual(["Fixture after", "Fixture closed"]);
+  it("puts everything this board's result is too late for under Next cycle, with nothing left to apply to now", () => {
+    const punjab = history.map((h) => ({ ...h, exam_end: null, result_date: "2026-09-23" }));
+    const { items, result_estimate } = buildPlan(profile, records, punjab, TODAY);
+    const lanes = groupByLane(withRecords(items, records), laneContextOn(result_estimate, TODAY));
+    expect(ids(lanes.now)).toEqual([]);
+    expect(ids(lanes.next)).toEqual(expect.arrayContaining(["sooner", "later", "passed"]));
   });
 
   it("extra 1: a deadline inside the 2 late weeks changes lane, and nothing else does", () => {
@@ -210,7 +218,7 @@ describe("extra 6: the shared plan", () => {
   });
 
   it("counts fully funded items (tuition and stipend) and items marked free to apply", () => {
-    expect(shared.summary).toEqual({ total: 7, fullyFunded: 5, freeToApply: 6 });
+    expect(shared.summary).toEqual({ total: 8, fullyFunded: 4, freeToApply: 7 });
   });
 });
 

@@ -162,7 +162,8 @@ describe("the calendar of the saved items", () => {
   };
 
   it("has every date of the timetable and no other, with the plan's own ids so nothing is added twice", () => {
-    const p = page([scholarship("a"), scholarship("up", { result_rule: "upload_by:2027-10-30" })], [contest("c", { openDate: "2027-01-10", contestDates: "2027-02-20" })], { plan: estimate });
+    const early = { clock: { ...estimate.clock, resultDate: "2027-08-05" }, lanes: { ...estimate.lanes, resultDate: "2027-08-05", papersReadyTo: "2027-09-16" } };
+    const p = page([scholarship("a"), scholarship("up", { result_rule: "upload_by:2027-10-30" })], [contest("c", { openDate: "2027-01-10", contestDates: "2027-02-20" })], { plan: early });
     const got = events(p);
     expect(got.events.map((e) => e.date)).toEqual(p.timetable.map((d) => d.date));
     expect(got.events.map((e) => e.uid)).toEqual(["opens-c", "competition-c", "contest-c", "scholarship-a", "scholarship-up", "result", "upload-up"]);

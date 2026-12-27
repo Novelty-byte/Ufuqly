@@ -13,7 +13,7 @@ import type { FieldKey } from "../src/core/requirements";
 import { answerKey, gradbuddyEnv } from "../src/lib/gradbuddy/service";
 import { loadPlan, loadProfile, planCompetitions } from "../src/lib/plan/data";
 import { sendReminders, stopToken, type RunDeps } from "../src/lib/reminders/run";
-import { chips, launcher } from "./chat";
+import { chips, facts, launcher, makePlan } from "./chat";
 
 process.loadEnvFile(".env.local");
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL as string;
@@ -197,6 +197,30 @@ test("the list of US colleges has the student's own first", async ({ page }) => 
   const links = await page.locator("main ul").first().getByRole("link").evaluateAll((all) => all.map((a) => a.getAttribute("href")?.split("/").at(-1)));
   expect(links.sort()).toEqual(own);
   await fitsPhone(page);
+});
+
+test("a student who didn't choose the US sees no US college, on the list or by its address", async ({ browser }) => {
+  const made = await makePlan(browser, { ...facts, countries: ["AU"] });
+  const context = await browser.newContext({ storageState: made.state });
+  try {
+    const page = await context.newPage();
+    const main = page.locator("main").filter({ visible: true });
+    await page.goto(made.path);
+    for (const text of await main.getByRole("article").allInnerTexts()) expect(text).toContain("Australia");
+    await page.goto("/us");
+    await expect(main.getByText(messages.us.index.notChosen)).toBeVisible();
+    await expect(main.locator('a[href^="/us/"]')).toHaveCount(0);
+    await main.getByRole("link", { name: messages.us.index.change }).tap();
+    await expect(page).toHaveURL(made.path);
+    const [{ college_unitid: unitid }] = await rows("gradbuddy_cache");
+    await page.goto(`/us/${unitid}`);
+    await expect(main.getByText(messages.us.index.notChosen)).toBeVisible();
+    await expect(page.locator("[data-gap]")).toHaveCount(0);
+  } finally {
+    const mine = createServerClient(url, key, { cookies: { getAll: () => made.state.cookies, setAll: () => {} } });
+    await mine.from("profiles").delete().eq("id", made.path.split("/").at(-1) as string);
+    await context.close();
+  }
 });
 
 test("without a plan: every US college with its cost in the first HTML, and one college for an example subject", async ({ browser }) => {

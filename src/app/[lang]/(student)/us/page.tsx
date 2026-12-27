@@ -4,8 +4,9 @@ import { Suspense } from "react";
 import { Scene } from "@/components/site/scene";
 import { CollegeList } from "@/components/us/college-list";
 import { withRecords } from "@/core/plan";
+import { choseUs } from "@/core/requirements";
 import { serverEnv } from "@/lib/env";
-import { openColleges, type OpenCollege } from "@/lib/gradbuddy/open";
+import { openColleges } from "@/lib/gradbuddy/open";
 import { loadPlan, loadProfile } from "@/lib/plan/data";
 import { currentUserId, supabaseServer } from "@/lib/supabase/server";
 import { getMessages } from "@/messages/server";
@@ -16,27 +17,26 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: `${t.title} | ${messages.site.name}`, description: t.lead };
 }
 
-/** What a year at every US college in our records costs. It needs no plan, and the list is already in the page's first HTML. */
+/** What a year at every US college in our records costs, for visitors and for students who chose the US. */
 export default async function UsIndex() {
   const messages = await getMessages();
   const t = messages.us.index;
-  const colleges = await openColleges();
   return (
     <>
       <Scene of="us" />
       <main className="mx-auto max-w-3xl px-4 pt-8 pb-16 sm:px-6 sm:pt-12">
         <h1 className="text-h2">{t.title}</h1>
         <p className="mt-2 text-lead text-muted-foreground">{t.lead}</p>
-        <Suspense fallback={<CollegeList colleges={colleges} t={t} pay />}>
-          <Colleges all={colleges} />
+        <Suspense fallback={<p className="mt-6 text-muted-foreground">{t.loading}</p>}>
+          <Colleges />
         </Suspense>
       </main>
     </>
   );
 }
 
-/** The same list with the student's own colleges first, once we know who is asking. */
-async function Colleges({ all }: { all: OpenCollege[] }) {
+/** The student's own colleges first, once we know who is asking. */
+async function Colleges() {
   const messages = await getMessages();
   const t = messages.us.index;
   const db = await supabaseServer();
@@ -44,11 +44,13 @@ async function Colleges({ all }: { all: OpenCollege[] }) {
   const [profile, plan] = student ? await Promise.all([loadProfile(db, student), loadPlan({ db, serverKey: serverEnv().SERVER_RECORDS_KEY }, student)]) : [null, null];
   // GradBuddy's costs are for a bachelor's degree, so a Master's applicant has none of their own.
   const ids = new Set(plan && profile?.stage !== "bachelors" ? withRecords(plan.items, plan.records).map((i) => i.record.college_unitid) : []);
+  const chosen = !profile || choseUs(profile.countries);
+  const all = chosen ? await openColleges() : [];
   const own = all.filter((c) => ids.has(c.unitid));
   if (!own.length) {
     return (
       <>
-        <CollegeList colleges={all} t={t} pay />
+        {chosen ? <CollegeList colleges={all} t={t} pay /> : <p className="mt-6 rounded-card bg-secondary p-5">{t.notChosen}</p>}
         <Link href={plan ? `/plan/${student}` : "/start"} className="mt-8 inline-flex min-h-11 items-center font-medium text-link underline decoration-link/40 hover:decoration-link">
           {plan ? t.change : messages.shared.start}
         </Link>

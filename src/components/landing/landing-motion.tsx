@@ -62,6 +62,9 @@ export function LandingMotion() {
       scenes.add(() => {
         const open = { by: 0 };
         const day = document.querySelector<HTMLElement>(".pitch-day");
+        const height = (part: string) => document.querySelector<HTMLElement>(part)?.offsetHeight ?? 0;
+        // for as long as the stage stays: on a short phone it is taller than the screen, and its end scrolls by after that
+        const stays = () => `+=${height(".pitch") - height(".pitch-stage")}`;
         const draw = () => {
           const side = `calc(${50 * (1 - open.by)}% - 1px)`;
           // a short line at first; it reaches both edges a third of the way
@@ -69,7 +72,7 @@ export function LandingMotion() {
           if (day) day.style.clipPath = open.by >= 1 ? "none" : `inset(${side} ${14 * short}% ${side} ${14 * short}% round ${28 * (1 - open.by)}px)`;
         };
         const opening = gsap
-          .timeline({ scrollTrigger: { trigger: ".pitch", start: "top top", end: "bottom bottom", scrub: 0.4 } })
+          .timeline({ scrollTrigger: { trigger: ".pitch", start: "top top", end: stays, scrub: 0.4 } })
           .to({}, { duration: 0.12 })
           .to(open, { by: 1, duration: 0.6, ease: "power2.inOut", onUpdate: draw }, 0.12)
           .to(".pitch-night > p", { yPercent: -60, opacity: 0, duration: 0.3, ease: "none" }, 0.14)

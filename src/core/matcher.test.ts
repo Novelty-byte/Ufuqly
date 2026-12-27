@@ -49,6 +49,14 @@ describe("hard filters", () => {
     expect(excludeReason(masters, rec({ level: "masters" }), TODAY)).toBeNull();
   });
 
+  it("country: only the ones the student chose, and every one when any country is fine", () => {
+    expect(excludeReason({ ...student, countries: ["Australia"] }, rec({ country: "Türkiye" }), TODAY)).toBe("country");
+    expect(excludeReason({ ...student, countries: ["Australia"] }, rec({ country: "Australia" }), TODAY)).toBeNull();
+    expect(excludeReason({ ...student, countries: ["Australia", "Japan"] }, rec({ country: "Multiple (UK, USA, Japan)" }), TODAY)).toBeNull();
+    expect(excludeReason({ ...student, countries: ["Europe"] }, rec({ country: "Germany" }), TODAY)).toBeNull();
+    expect(excludeReason({ ...student, countries: [] }, rec({ country: "Japan" }), TODAY)).toBeNull();
+  });
+
   it("age: uses the youngest she can be at the deadline (only the birth year is known)", () => {
     const r = rec({ age_max: 24, deadline: "2027-02-01" });
     expect(excludeReason({ ...student, birthYear: 2002 }, r, TODAY)).toBeNull(); // 24 or 25
@@ -91,11 +99,6 @@ describe("score", () => {
     expect(withBudget).toMatchObject({ budgetHelps: true, points: 25.8 });
   });
 
-  it("gives no country points outside her countries, and full points when she has no preference", () => {
-    expect(scoreRecord(student, rec({ country: "Japan" })).parts.country).toEqual({ points: 0, fit: "other" });
-    expect(scoreRecord({ ...student, countries: [] }, rec({ country: "Japan" })).parts.country.points).toBe(25);
-  });
-
   it("lists the readiness gap from the record's tests", () => {
     const m = scoreRecord({ ...student, tests: { ielts: 6 } }, rec({ tests_needed: "SAT or ACT; IELTS 6.5" }));
     expect(m.readiness.map((r) => r.status)).toEqual(["missing", "score_low"]);
@@ -108,16 +111,16 @@ describe("score", () => {
 
 describe("shortlist", () => {
   it("returns at most 40, best score first", () => {
-    const records = Array.from({ length: 50 }, (_, i) => rec({ country: i % 2 ? "UK" : "Japan" }));
+    const records = Array.from({ length: 50 }, (_, i) => rec({ min_pct: i % 2 ? 60 : 85 }));
     const list = matchScholarships(student, records, TODAY);
     expect(list).toHaveLength(40);
-    expect(list.slice(0, 25).every((m) => m.record.country === "UK")).toBe(true);
+    expect(list.slice(0, 25).every((m) => m.record.min_pct === 60)).toBe(true);
     expect(list.map((m) => m.score)).toEqual([...list.map((m) => m.score)].sort((a, b) => b - a));
   });
 
   it("keeps places for the 5 best passed records, so open ones don't empty the Next cycle lane", () => {
-    const open = Array.from({ length: 45 }, () => rec({ country: "Japan" }));
-    const passed = Array.from({ length: 8 }, (_, i) => rec({ deadline: "2026-11-30", country: i < 5 ? "UK" : "Japan" }));
+    const open = Array.from({ length: 45 }, () => rec({ min_pct: 85 }));
+    const passed = Array.from({ length: 8 }, (_, i) => rec({ deadline: "2026-11-30", min_pct: i < 5 ? 60 : 85 }));
     const list = matchScholarships(student, [...open, ...passed], TODAY);
     expect(list).toHaveLength(40);
     expect(list.slice(35).map((m) => m.record.id).sort()).toEqual(passed.slice(0, 5).map((r) => r.id).sort());
@@ -127,10 +130,11 @@ describe("shortlist", () => {
 
   it("drops records that fail a hard filter, and ranks passed deadlines after open ones", () => {
     const passed = rec({ name: "Passed", deadline: "2026-11-30" });
-    const openLower = rec({ name: "Open", country: "Japan" });
-    const varies = rec({ name: "Varies", deadline: null, deadline_varies: true, country: "Japan" });
+    const openLower = rec({ name: "Open", min_pct: 85 });
+    const varies = rec({ name: "Varies", deadline: null, deadline_varies: true, min_pct: 85 });
     const masters = rec({ name: "Masters", level: "masters" });
-    const list = matchScholarships(student, [passed, openLower, varies, masters], TODAY);
+    const elsewhere = rec({ name: "Elsewhere", country: "Japan" });
+    const list = matchScholarships(student, [passed, openLower, varies, masters, elsewhere], TODAY);
     // "Open" and "Varies" tie on score; the dated one comes first.
     expect(list.map((m) => m.record.name)).toEqual(["Open", "Varies", "Passed"]);
   });

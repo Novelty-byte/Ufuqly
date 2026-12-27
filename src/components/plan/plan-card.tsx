@@ -3,7 +3,7 @@ import { Link } from "@/components/flight/link";
 import { formatDate } from "@/core/chat/format";
 import { ruleText } from "@/core/chat/reply";
 import { closesSoon, daysBetween } from "@/core/dates";
-import { waitsForNextRound, type LaneResult } from "@/core/lanes";
+import type { LaneResult } from "@/core/lanes";
 import { closedRound } from "@/core/last-round";
 import type { PlanCompetition, PlanRecord, Readiness, SavedItem } from "@/core/plan";
 import type { TodoCount } from "@/core/todo";
@@ -47,12 +47,13 @@ function DeadlineLine({ record, lane, today, lastResult }: { record: PlanRecord;
   const t = messages.plan.card;
   if (!record.deadline) return null;
   const date = formatDate(record.deadline);
-  if (waitsForNextRound(lane.placement)) {
+  if (lane.placement === "next_cycle") {
     const last = closedRound(record, lastResult, today);
     return (
       <p className="text-small text-muted-foreground">
         {record.deadline < today ? t.lastDeadline(date) : t.thisDeadline(date)}
         <span className="block">{t.nextUnknown}</span>
+        {record.deadline >= today && lane.papersBy && <span className="mt-1.5 block text-foreground">{t.tooLate(formatDate(lane.papersBy))}</span>}
         {last && lastResult && <span className="mt-1.5 block text-foreground">{t.lastRound[last](formatDate(lastResult))}</span>}
       </p>
     );
@@ -136,10 +137,10 @@ export function PlanCard({
               {gap}
             </li>
           ))}
-          {lane.ibccTight && (
+          {lane.ibccTight && lane.papersBy && (
             <li className="flex gap-1.5 text-warning">
               <TriangleAlert aria-hidden className="mt-0.5 size-4 shrink-0" />
-              {t.tight}
+              {t.tight(formatDate(lane.papersBy))}
             </li>
           )}
         </ul>
