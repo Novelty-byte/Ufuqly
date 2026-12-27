@@ -188,7 +188,7 @@ insert into private.server_keys (name, key_hash) values ('records', sha256(conve
 npm run typecheck
 npm run lint
 npm test           # more than 600 unit tests
-npm run test:e2e   # about 100 browser tests, in your own Chrome, on port 3100
+npm run test:e2e   # about 80 browser tests, in your own Chrome, on port 3100
 ```
 
 `E2E_URL=https://your-site npm run test:e2e` runs the browser tests against a deployed site.

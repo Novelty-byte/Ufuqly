@@ -17,12 +17,14 @@ const PLACES = [
   { name: "the stairs", from: CUTS[1][0], to: CUTS[2][1], him: (t: number) => apronAt(t, 1), camera: apronCamera },
   { name: "the sky", from: CUTS[2][0], to: END, him: undefined, camera: skyCamera },
 ];
-/** The furthest that something moves in one step, and when. */
-function fastest(from: number, to: number, where: (t: number) => V) {
-  let most = { far: 0, t: from };
+/** The furthest that each thing moves in one step. */
+function fastest<K extends string>(from: number, to: number, where: (t: number) => Record<K, V>) {
+  let before = where(from);
+  const most = Object.fromEntries(Object.keys(before).map((k) => [k, 0])) as Record<K, number>;
   for (let t = from + STEP; t < to; t += STEP) {
-    const far = long(sub(where(t), where(t - STEP)));
-    if (far > most.far) most = { far, t };
+    const now = where(t);
+    for (const k in now) most[k] = Math.max(most[k], long(sub(now[k], before[k])));
+    before = now;
   }
   return most;
 }
@@ -37,13 +39,17 @@ describe("the story's film", () => {
 
   it.each(PLACES)("never jumps in $name: the camera and he move smoothly, on a laptop and on a phone", ({ from, to, him, camera }) => {
     for (const shape of [2.2, UPRIGHT]) {
-      expect(fastest(from, to, (t) => camera(t, shape).eye).far, `camera at shape ${shape}`).toBeLessThan(0.04);
-      expect(fastest(from, to, (t) => camera(t, shape).to).far, `its aim at shape ${shape}`).toBeLessThan(0.04);
+      const { eye, aim } = fastest(from, to, (t) => ({ eye: camera(t, shape).eye, aim: camera(t, shape).to }));
+      expect(eye, `camera at shape ${shape}`).toBeLessThan(0.04);
+      expect(aim, `its aim at shape ${shape}`).toBeLessThan(0.04);
     }
     if (!him) return;
-    for (const part of ["L", "R"] as const) expect(fastest(from, to, (t) => him(t).pose[part].wrist).far, `hand ${part}`).toBeLessThan(0.03);
-    for (const part of ["legL", "legR"] as const) expect(fastest(from, to, (t) => him(t).pose[part].ankle).far, `foot ${part}`).toBeLessThan(0.03);
-    expect(fastest(from, to, (t) => him(t).at).far, "where he stands").toBeLessThan(0.02);
+    const { stands, ...limbs } = fastest(from, to, (t) => {
+      const { pose, at } = him(t);
+      return { "hand L": pose.L.wrist, "hand R": pose.R.wrist, "foot L": pose.legL.ankle, "foot R": pose.legR.ankle, stands: at };
+    });
+    for (const [limb, far] of Object.entries(limbs)) expect(far, limb).toBeLessThan(0.03);
+    expect(stands, "where he stands").toBeLessThan(0.02);
   });
 
   it("cuts no card off at the sides of an upright phone", () => {

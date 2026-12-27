@@ -1,6 +1,7 @@
 // /admin at 390px with real sessions. The sessions are made by the server, so no email is sent. The test admin's
 // address is on the test server's ADMIN_EMAILS only (playwright.config.ts); a deployed site refuses it.
 // Every row it writes is named "E2E Admin" and removed at the end.
+import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { createServerClient } from "@supabase/ssr";
 import { createClient } from "@supabase/supabase-js";
@@ -9,7 +10,7 @@ import { formatDate } from "../src/core/chat/format";
 import { addDays, karachiToday } from "../src/core/dates";
 import { messages } from "../src/messages/en";
 import { TEST_ADMIN } from "../playwright.config";
-import { launcher } from "./chat";
+import { fitsPhone } from "./page";
 
 process.loadEnvFile(".env.local");
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL as string;
@@ -70,15 +71,7 @@ async function open(page: Page, path: string) {
   if (await field.count()) await expect.poll(() => field.evaluate((el) => Object.keys(el).some((k) => k.startsWith("__reactProps")))).toBe(true);
 }
 
-async function fitsPhone(page: Page) {
-  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
-  for (const target of await page.locator("header a:visible, header button:visible, main button:visible, main a:visible, main summary:visible, main input:visible, main select:visible").all()) {
-    expect(Math.round((await target.boundingBox())?.height ?? 0), await target.evaluate((el) => el.outerHTML.slice(0, 120))).toBeGreaterThanOrEqual(44);
-  }
-  await expect(launcher(page)).toHaveCount(0);
-}
-
-test.describe.configure({ mode: "serial" });
+test.describe.configure({ mode: "default" }); // one admin and one set of rows, so one test at a time
 
 test.beforeAll(async () => {
   const { data } = await db.auth.admin.listUsers({ perPage: 1000 });
@@ -104,7 +97,7 @@ test("everyone else is sent to the sign-in page, and the sign-in form says the s
     expect((await page.request.post("/admin/records", { data: "x" })).status()).toBe(403);
   }
   await open(page, "/admin/login");
-  await fitsPhone(page);
+  await fitsPhone(page, "header, main");
   await page.getByLabel(t.login.email).fill("not-an-admin@ufuqly.example.com");
   await page.getByRole("button", { name: t.login.send }).tap();
   await expect(page.getByText(t.login.sent)).toBeVisible();
@@ -148,8 +141,7 @@ test("the review queue: a change is highlighted and approved, a new one is edite
   const twin = await queued("E2E Admin Changed Award 2", "possible_duplicate", { ...scholarship("E2E Admin Changed Award 2"), deadline: later }, changedLive);
 
   await open(page, "/admin");
-  await fitsPhone(page);
-  await page.screenshot({ path: "test-results/admin-queue.png", fullPage: true });
+  await fitsPhone(page, "header, main");
   await page.getByRole("link", { name: /E2E Admin Changed Changed|Changed.*E2E Admin Changed e2e/ }).first().tap();
   await expect(page).toHaveURL(new RegExp(`/admin/review/(${changed}|${twin})`));
 
@@ -157,8 +149,7 @@ test("the review queue: a change is highlighted and approved, a new one is edite
   await expect(page.locator("[data-changed]")).toHaveCount(1);
   await expect(page.getByText(t.review.now(formatDate(soon)))).toBeVisible();
   await expect(page.getByText("<b>Deadline</b>")).toBeVisible();
-  await fitsPhone(page);
-  await page.screenshot({ path: "test-results/admin-review.png", fullPage: true });
+  await fitsPhone(page, "header, main");
   await page.getByRole("button", { name: t.review.approve, exact: true }).tap();
   await expect(page.getByRole("status")).toHaveText(t.done.approved);
   expect(await one("scholarships", changedLive)).toMatchObject({ deadline: later, verified: true, checked_by: TEST_ADMIN, last_checked: karachiToday(), needs_recheck: false });
@@ -187,7 +178,7 @@ test("the review queue: a change is highlighted and approved, a new one is edite
   await page.getByRole("button", { name: t.review.approve, exact: true }).tap();
   await expect(page.getByRole("status")).toHaveText(t.done.approved);
   expect((await one("scholarships", changedLive)).name).toBe("E2E Admin Changed Award 2");
-  expect((await db.from("scholarships").select("id").like("name", "E2E Admin%")).data).toHaveLength(3);
+  expect((await db.from("scholarships").select("id").like("name", "E2E Admin Changed%")).data).toHaveLength(1); // merged, not added
   // Approving it twice is refused.
   await open(page, `/admin/review/${twin}`);
   await expect(page.getByText(t.queue.gone)).toBeVisible();
@@ -216,7 +207,7 @@ test("records are added, edited and marked, and a spot-check mismatch flags the 
   test.skip(deployed);
   await context.addCookies(admin);
   await open(page, "/admin/records/competition/new");
-  await fitsPhone(page);
+  await fitsPhone(page, "header, main");
   const fill = (name: string, value: string) => page.getByLabel(t.fields[name], { exact: true }).fill(value);
   await fill("name", "E2E Admin Contest");
   await fill("country", "Testland");
@@ -233,7 +224,7 @@ test("records are added, edited and marked, and a spot-check mismatch flags the 
   await page.getByRole("button", { name: t.records.searchButton }).tap();
   await expect(page.locator("main li")).toHaveCount(1);
   await expect(page.locator("main li")).not.toContainText(t.records.needsRecheck);
-  await fitsPhone(page);
+  await fitsPhone(page, "header, main");
   await page.getByRole("link", { name: "E2E Admin Contest" }).tap();
   await expect(page).toHaveURL(new RegExp(String(data?.id)));
   await open(page, `/admin/records/competition/${data?.id}`);
@@ -243,17 +234,18 @@ test("records are added, edited and marked, and a spot-check mismatch flags the 
   expect(await one("competitions", String(data?.id))).toMatchObject({ deadline: soon, needs_recheck: false });
   expect((await logged(String(data?.id))).map((l) => l.action)).toEqual(["add", "edit"]);
 
-  // Rounds pick at random, so look for one that has our own record: other people's rows are never marked.
+  // A round's records come from their ids (loadSpotCheck), so the one with our own record can be worked out: other people's rows are never marked.
   await open(page, "/admin/spot-check");
   await expect(page.locator("main li")).toHaveCount(20);
-  await fitsPhone(page);
+  await fitsPhone(page, "header, main");
   const spotCard = async (name: string) => {
-    for (let round = 1; round <= 60; round++) {
-      if (!(await (await page.request.get(`/admin/spot-check?round=${round}`)).text()).includes(name)) continue;
-      await open(page, `/admin/spot-check?round=${round}`);
-      return page.locator("main li").filter({ hasText: name });
-    }
-    throw new Error(`no round has ${name}`);
+    const records = (await Promise.all(["scholarships", "competitions"].map((table) => db.from(table).select("id, name")))).flatMap(({ data }) => data ?? []);
+    const round = Array.from({ length: 2000 }, (_, i) => i + 1).find((n) => {
+      const place = (id: string) => createHash("sha256").update(`${n}:${id}`).digest("hex");
+      return records.map((r) => ({ name: r.name, at: place(r.id) })).sort((x, y) => x.at.localeCompare(y.at)).slice(0, 10).some((r) => r.name === name);
+    });
+    await open(page, `/admin/spot-check?round=${round}`);
+    return page.locator("main li").filter({ hasText: name });
   };
   const card = await spotCard("E2E Admin Contest");
   await card.getByRole("button", { name: t.spot.mismatch }).tap();
@@ -283,7 +275,7 @@ test("a board's announced date is saved with its source", async ({ page, context
   await context.addCookies(admin);
   const id = await insert("board_result_history", { board: "E2E Admin Board", region: "Testland", exam: "hssc_part2", year: 2027, status: "not_announced" });
   await open(page, "/admin/boards");
-  await fitsPhone(page);
+  await fitsPhone(page, "header, main");
   await page.getByRole("link", { name: /E2E Admin Board/ }).tap();
   await expect(page.getByRole("heading", { name: "E2E Admin Board" })).toBeVisible();
   await open(page, "/admin/boards?board=E2E%20Admin%20Board");
@@ -294,7 +286,7 @@ test("a board's announced date is saved with its source", async ({ page, context
   await expect(row.getByText(t.fieldErrors.required)).toHaveCount(2);
   await row.getByLabel(t.fields.result_date, { exact: true }).fill("2027-09-08");
   await row.getByLabel(t.fields.result_source_url).fill("https://e2e-admin.example.com/result");
-  await fitsPhone(page);
+  await fitsPhone(page, "header, main");
   await row.getByRole("button", { name: t.boards.save }).tap();
   await expect(page.getByRole("status")).toHaveText(t.done.saved);
   await expect(page.getByText("8 September 2027")).toBeVisible();
@@ -315,8 +307,7 @@ test("a date the weekly search found goes live for every board of its group, and
   const card = (date: string) => page.getByRole("listitem").filter({ hasText: "E2E Admin Boards" }).filter({ hasText: date });
   await open(page, "/admin/boards");
   await expect(card("8 September 2027").getByText("announced on September 8")).toBeVisible();
-  await fitsPhone(page);
-  await page.screenshot({ path: "test-results/admin-finds.png" });
+  await fitsPhone(page, "header, main");
   await card("1 July 2027").getByRole("button", { name: t.boards.rejectFind }).tap();
   await expect(page.getByRole("status")).toHaveText(t.done.rejected);
   await expect(card("1 July 2027")).toHaveCount(0);

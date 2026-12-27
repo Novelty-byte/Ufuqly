@@ -11,10 +11,11 @@ export default defineConfig({
   fullyParallel: true,
   workers: 2,
   timeout: 60_000,
+  expect: { timeout: 10_000 }, // the database is far away, and the tests share the computer with the site
   reporter: "list",
-  use: { baseURL: site ?? "http://localhost:3100", channel: "chrome", trace: "retain-on-failure" },
+  use: { baseURL: site ?? "http://localhost:3100", channel: "chrome", trace: "retain-on-failure", actionTimeout: 15_000 },
   projects: [
-    { name: "phone", testMatch: ["phone.spec.ts", "plan.spec.ts", "example.spec.ts", "us.spec.ts", "phase6.spec.ts", "saved.spec.ts", "google.spec.ts", "admin.spec.ts", "landing.spec.ts", "story.spec.ts", "flight.spec.ts"], use: { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true } },
+    { name: "phone", testIgnore: ["desktop.spec.ts", "flight.spec.ts"], use: { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true } },
     { name: "desktop", testMatch: ["desktop.spec.ts", "landing.spec.ts", "story.spec.ts", "flight.spec.ts"], use: { viewport: { width: 1440, height: 900 } } },
   ],
   webServer: site ? undefined : { command: "npm run build && npx next start -p 3100", url: "http://localhost:3100", env: { ADMIN_EMAILS: TEST_ADMIN }, reuseExistingServer: true, timeout: 300_000 },

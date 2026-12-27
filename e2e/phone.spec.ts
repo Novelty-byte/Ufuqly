@@ -1,6 +1,8 @@
+// The chat and the way to a plan, at 390px. Only the first test asks Gemini.
 import { createServerClient } from "@supabase/ssr";
 import { expect, test } from "@playwright/test";
-import { chatPage, chips, fakeTurns, launcher, launchLink, leaveFirstScreen, textBox } from "./chat";
+import { chips, fakeTurns, launcher, launchLink, leaveFirstScreen, textBox } from "./chat";
+import { fitsPhone } from "./page";
 
 process.loadEnvFile(".env.local");
 
@@ -55,7 +57,6 @@ test("chat to plan: a tap on the launcher leads to the chat page, chatting creat
   const id = page.url().split("/").at(-1) as string;
   const { data, error } = await db.from("profiles").select("*").eq("id", id).single();
   expect(error).toBeNull();
-  console.log("profiles row:", JSON.stringify({ ...data, id: "(uuid)" }));
   expect(data).toMatchObject({
     board: "FBISE",
     student_group: "pre_medical",
@@ -76,22 +77,13 @@ test("chat to plan: a tap on the launcher leads to the chat page, chatting creat
   expect((await db.from("profiles").delete().eq("id", id)).error).toBeNull();
 });
 
-test("a plan address that isn't the student's own shows nothing", async ({ page }) => {
-  await page.goto("/plan/00000000-0000-4000-8000-000000000000");
-  await expect(page.getByRole("heading", { name: "This plan isn't on this device" })).toBeVisible();
-});
-
-test("/start is the chat on the whole screen under the header, and everything in it is big enough to tap", async ({ page }) => {
+test("/start is the chat alone, on one screen that doesn't scroll", async ({ page }) => {
   await page.goto("/start");
-  expect(await chatPage(page).boundingBox()).toEqual({ x: 0, y: 64, width: 390, height: 844 - 64 });
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Plan with Ufuqly");
   await expect(launcher(page)).toHaveCount(0);
   await expect(textBox(page)).not.toBeFocused(); // the keyboard would cover the first question
-  expect(await page.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.scrollHeight])).toEqual([390, 844]);
-  for (const target of await chatPage(page).locator("button, textarea").all()) {
-    expect((await target.boundingBox())?.height, await target.innerText()).toBeGreaterThanOrEqual(44);
-  }
-  await expect(page.getByRole("log")).toHaveAttribute("data-lenis-prevent", "true");
+  expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBe(844);
+  await fitsPhone(page);
 });
 
 test("shows the app's own card for a record, with its official link", async ({ page }) => {

@@ -2,6 +2,7 @@
 import { expect, test } from "@playwright/test";
 import { messages as en } from "../src/messages/en";
 import { messages as ur } from "../src/messages/ur-roman";
+import { fitsPhone, main as shown, tap } from "./page";
 
 test("the example plan opens from the landing page as a real plan, and nothing is written", async ({ page, context }) => {
   const sent: string[] = [];
@@ -11,7 +12,7 @@ test("the example plan opens from the landing page as a real plan, and nothing i
   await page.goto("/");
   await page.locator(".hero").getByRole("link", { name: en.landing.hero.example }).tap();
   await page.waitForURL("**/example");
-  const main = page.locator("main").filter({ has: page.getByRole("heading", { level: 1, name: en.example.title }) });
+  const main = shown(page).filter({ has: page.getByRole("heading", { level: 1, name: en.example.title }) });
   await expect(main.getByText(en.example.text)).toBeVisible();
   expect(await main.locator("[data-lane=now]").getByRole("article").count()).toBeGreaterThan(0);
 
@@ -22,11 +23,11 @@ test("the example plan opens from the landing page as a real plan, and nothing i
   // two weeks later, the attested papers would come after September: everything to apply to now moves to Next cycle
   const late = main.getByRole("switch", { name: /What if my result is late/ });
   await expect(main.locator("[data-lane=next]")).not.toContainText("What if: was in Apply now");
-  await late.tap();
+  await tap(late);
   await expect(main.locator("[data-lane=next]")).toContainText("What if: was in Apply now");
   await expect(main.locator("[data-lane=now]")).toContainText(en.plan.lanes.emptyNow);
   await expect(main.getByRole("status").filter({ hasText: "Apply now → Next cycle" })).toContainText(/\d+ scholarships/);
-  await late.tap();
+  await tap(late);
   await expect(main.locator("[data-lane=now]").getByRole("article").first()).toBeVisible();
 
   // the board's real past dates, closed until they are asked for
@@ -42,7 +43,7 @@ test("the example plan opens from the landing page as a real plan, and nothing i
   for (const href of await links.evaluateAll((all) => all.map((a) => a.getAttribute("href")))) expect(href).toMatch(/^(https?:\/\/|\/us\/\d+$)/);
   for (const name of [en.plan.share.whatsapp, en.plan.share.calendar, en.reminders.button]) await expect(main.getByText(name)).toHaveCount(0);
   await expect(main.getByRole("link", { name: en.shared.start })).toHaveAttribute("href", "/start");
-  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+  await fitsPhone(page);
 
   expect(sent).toEqual([]);
   expect((await context.cookies()).filter((c) => c.name.startsWith("sb-"))).toEqual([]);
@@ -52,13 +53,11 @@ test("Show all on the example plan opens the category's own page, for everyone",
   await page.goto("/example");
   const more = page.locator("[data-lane=now]").getByRole("link", { name: /: Show all \d+$/ });
   const all = Number((await more.innerText()).match(/\d+/)?.[0]);
-  await more.tap();
+  await tap(more);
   await page.waitForURL("**/example/now");
-  const main = page.locator("main").filter({ visible: true });
+  const main = shown(page);
   await expect(main.getByRole("heading", { level: 1 })).toHaveText(`${en.plan.lanes.now.title}${all}`);
   await expect(main.getByRole("article")).toHaveCount(all);
-  await main.getByRole("link", { name: en.example.title }).tap();
-  await page.waitForURL("**/example");
   expect((await context.cookies()).filter((c) => c.name.startsWith("sb-"))).toEqual([]);
 });
 

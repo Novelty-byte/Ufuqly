@@ -2,9 +2,10 @@
 // server, look like Google's, and are put where /auth/callback leaves a sign-in that has just come back.
 import { createServerClient } from "@supabase/ssr";
 import { createClient } from "@supabase/supabase-js";
-import { expect, test, type Browser, type Page } from "@playwright/test";
+import { expect, test, type Browser } from "@playwright/test";
 import { messages } from "../src/messages/en";
 import { facts, makePlan } from "./chat";
+import { fitsPhone, main, tap } from "./page";
 
 process.loadEnvFile(".env.local");
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL as string;
@@ -12,14 +13,7 @@ const db = createClient(url, process.env.SUPABASE_SERVICE_ROLE_KEY as string, { 
 const site = process.env.E2E_URL ?? "http://localhost:3100";
 const t = messages.google;
 const users: string[] = [];
-const main = (page: Page) => page.locator("main").filter({ visible: true });
 const planOf = async (id: string) => (await db.from("plans").select("items, share_token").eq("profile_id", id).maybeSingle()).data;
-
-async function tap(target: ReturnType<Page["getByRole"]>) {
-  await expect.poll(() => target.evaluate((el) => Object.keys(el).some((k) => k.startsWith("__reactProps"))), { timeout: 20_000 }).toBe(true);
-  await target.evaluate((el) => el.scrollIntoView({ block: "center" }));
-  await target.tap();
-}
 
 /** An account like the ones Google sign-in makes, with its session under this cookie name (null: the site's own). */
 async function googleAccount(name: string | null) {
@@ -78,7 +72,7 @@ test("the button goes to Google, and changing your mind changes nothing", async 
   await page.goto("/auth/callback?from=plan&code=00000000-0000-0000-0000-000000000000"); // a code this browser never asked for
   await expect(page).toHaveURL(`${made.path}?google=failed`);
   await expect(main(page).getByText(t.failed)).toBeVisible();
-  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+  await page.context().close();
 });
 
 test("/start offers the saved plan, and says when Google has none", async ({ page }) => {
@@ -97,13 +91,14 @@ test("two plans: left as they are, both stay", async ({ browser }) => {
   const { page, here, google } = await twoPlans(browser);
   await expect(main(page).getByText("Finished Class 12, Pre-Medical")).toBeVisible();
   await expect(main(page).getByText("Class 12 (2nd Year), Pre-Medical")).toBeVisible();
-  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+  await fitsPhone(page);
   await tap(page.getByRole("button", { name: t.choose.cancel }));
   await expect(page).toHaveURL(`/plan/${here}`);
   expect(await planOf(here)).not.toBeNull();
   expect(await planOf(google)).not.toBeNull();
   await page.goto("/plan/choose"); // it is over
   await expect(page).toHaveURL(`/plan/${here}`);
+  await page.context().close();
 });
 
 test("two plans: the one in Google is kept, then sign out", async ({ browser }) => {
@@ -125,6 +120,7 @@ test("two plans: the one in Google is kept, then sign out", async ({ browser }) 
   await page.goto(`/plan/${google}`);
   await expect(page.getByRole("heading", { name: messages.plan.missing })).toBeVisible();
   expect(await planOf(google)).not.toBeNull();
+  await page.context().close();
 });
 
 test("two plans: the one on this device is kept", async ({ browser }) => {
@@ -140,4 +136,5 @@ test("two plans: the one on this device is kept", async ({ browser }) => {
   await tap(main(page).getByRole("button", { name: messages.settings.data.confirm }));
   await expect(page.getByRole("heading", { name: messages.settings.data.done })).toBeVisible();
   expect((await db.auth.admin.getUserById(google)).data.user).toBeNull();
+  await page.context().close();
 });
