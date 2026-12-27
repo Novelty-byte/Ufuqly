@@ -150,8 +150,8 @@ export function decide(kind: Kind, found: Values, hash: string, live: readonly L
   const next = exact ? { ...values, name: exact.name } : values; // the queue lists items by name
   return {
     do: pending ? "update" : "add", id: pending?.id, match_key: key,
-    // An admin may have completed the waiting item by hand, so it changes the way a live record does.
-    values: pending?.values ? overlay(kind, pending.values, changesTo(kind, pending.values, next, today) ?? {}, today) : next,
+    // Only a person writes notes. What a person completed stays, and the page adds its new date and what was blank.
+    values: pending?.values?.notes ? overlay(kind, overlay(kind, next, pending.values, today), { deadline: next.deadline }, today) : next,
     change_type: exact ? "changed" : twin ? "possible_duplicate" : "new", live_record_id: exact?.id ?? twin?.id ?? null,
   };
 }

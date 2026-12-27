@@ -59,10 +59,12 @@ describe("duplicate rules", () => {
   });
   it("keeps what an admin completed in a pending item, and still takes the page's new date", () => {
     const done = { ...found, groups_allowed: "Pre-Medical", coverage: { ...cover, housing: "yes" }, notes: "Checked by hand" };
-    const read = { ...found, deadline: "2027-03-01", groups_allowed: null, result_rule: null };
-    expect(run(read, [{ ...row("pending", "old"), values: done }], "h2", [])).toMatchObject({
-      do: "update", values: { deadline: "2027-03-01", groups_allowed: "Pre-Medical", result_rule: "upload_by:2027-08-31", coverage: { tuition: "yes", housing: "yes" }, notes: "Checked by hand" },
+    const read = { ...found, deadline: "2027-03-01", groups_allowed: null, result_rule: "part1_ok", tests_needed: "IELTS" };
+    const again = (values: Values) => run(read, [{ ...row("pending", "old"), values }], "h2", []);
+    expect(again(done)).toMatchObject({
+      do: "update", values: { deadline: "2027-03-01", groups_allowed: "Pre-Medical", result_rule: "upload_by:2027-08-31", tests_needed: "IELTS", coverage: { tuition: "yes", housing: "yes" }, notes: "Checked by hand" },
     });
+    expect(again(found)).toMatchObject({ do: "update", values: read }); // no notes: nobody touched it
   });
   it("compares names without years and filler words", () => {
     expect(similar("Türkiye Bursları Scholarship 2027", "Turkiye Burslari")).toBe(true);
