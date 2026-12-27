@@ -57,6 +57,13 @@ describe("duplicate rules", () => {
     for (const status of ["rejected", "skipped", "approved"] as const) expect(run(change, [row(status)])).toEqual({ do: "nothing", why: "reviewed" });
     expect(run(change, [row("rejected")], "h2")).toMatchObject({ do: "add" });
   });
+  it("keeps what an admin completed in a pending item, and still takes the page's new date", () => {
+    const done = { ...found, groups_allowed: "Pre-Medical", coverage: { ...cover, housing: "yes" }, notes: "Checked by hand" };
+    const read = { ...found, deadline: "2027-03-01", groups_allowed: null, result_rule: null };
+    expect(run(read, [{ ...row("pending", "old"), values: done }], "h2", [])).toMatchObject({
+      do: "update", values: { deadline: "2027-03-01", groups_allowed: "Pre-Medical", result_rule: "upload_by:2027-08-31", coverage: { tuition: "yes", housing: "yes" }, notes: "Checked by hand" },
+    });
+  });
   it("compares names without years and filler words", () => {
     expect(similar("Türkiye Bursları Scholarship 2027", "Turkiye Burslari")).toBe(true);
     expect(similar("Gates Cambridge", "Oxford Cambridge Trust")).toBe(false);

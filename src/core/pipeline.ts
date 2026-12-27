@@ -50,7 +50,8 @@ export const EXTRACT_SYSTEM = `You read one official web page and copy facts fro
 
 const ASK: Record<Kind, string> = {
   scholarship: `Scholarships for bachelor's or master's study.
-result_rule is what the page asks for from a student still in the last year of school or degree: part1_ok (first-year marks or predicted grades are enough), provisional_ok (a provisional result or certificate is enough), final_required (the final result or certificate is needed to apply), upload_by (apply now and upload the final result by a date, given in upload_by). null when the page doesn't say.`,
+result_rule is what the page asks for from a student still in the last year of school or degree: part1_ok (first-year marks or predicted grades are enough), provisional_ok (a provisional result or certificate is enough), final_required (the final result or certificate is needed to apply), upload_by (apply now, the final result or certificate comes later, by the date given in upload_by). null when the page doesn't say.
+Many boards in Pakistan announce results only at the end of September, so look for the last day the page accepts the final result, certificate or transcript, and for the day study starts. If a student can apply before the result and that last day is after 30 September, use upload_by with it. If the page names no such day but study starts between October and April, use upload_by with the day study starts. A date counts only when the page gives its day, month and year.`,
   competition: `Competitions, olympiads and hackathons for students in school or just out of it. deadline is the last day to register or submit. classes is who can enter, in the page's words.`,
 };
 
@@ -131,7 +132,7 @@ export function changesTo(kind: Kind, live: Values, found: Values, today: IsoDat
   return changedFields(kind, live, overlay(kind, live, news, today)).length ? news : null;
 }
 
-export type QueueRow = { id: string; kind: Kind; match_key: string; content_hash: string; status: "pending" | "approved" | "rejected" | "skipped" };
+export type QueueRow = { id: string; kind: Kind; match_key: string; content_hash: string; status: "pending" | "approved" | "rejected" | "skipped"; values?: Values };
 export type Decision =
   | { do: "nothing"; why: "same" | "reviewed" }
   | { do: "add" | "update"; id?: string; change_type: "new" | "changed" | "possible_duplicate"; match_key: string; live_record_id: string | null; values: Values };
@@ -146,8 +147,11 @@ export function decide(kind: Kind, found: Values, hash: string, live: readonly L
   // Reviewed already, and the page hasn't changed since.
   if (mine.some((q) => q.status !== "pending" && q.content_hash === hash)) return { do: "nothing", why: "reviewed" };
   const pending = mine.find((q) => q.status === "pending");
+  const next = exact ? { ...values, name: exact.name } : values; // the queue lists items by name
   return {
-    do: pending ? "update" : "add", id: pending?.id, match_key: key, values: exact ? { ...values, name: exact.name } : values, // the queue lists items by name
+    do: pending ? "update" : "add", id: pending?.id, match_key: key,
+    // An admin may have completed the waiting item by hand, so it changes the way a live record does.
+    values: pending?.values ? overlay(kind, pending.values, changesTo(kind, pending.values, next, today) ?? {}, today) : next,
     change_type: exact ? "changed" : twin ? "possible_duplicate" : "new", live_record_id: exact?.id ?? twin?.id ?? null,
   };
 }

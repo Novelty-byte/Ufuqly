@@ -46,7 +46,7 @@ const live: Record<Kind, LiveRow[]> = {
   scholarship: got("scholarships", await db.from("scholarships").select("*")),
   competition: got("competitions", await db.from("competitions").select("*")),
 };
-const queue: QueueRow[] = got("review_queue", await db.from("review_queue").select("id, kind, match_key, content_hash, status"));
+const queue: QueueRow[] = got("review_queue", await db.from("review_queue").select("id, kind, match_key, content_hash, status, values:extracted_json"));
 
 /** Returns whether it added an item. */
 async function offer(kind: Kind, values: Values, hash: string, source: { url: string; text: string }, feedKey?: string): Promise<boolean> {
@@ -64,7 +64,7 @@ async function offer(kind: Kind, values: Values, hash: string, source: { url: st
     return false;
   }
   const id = dry ? "dry" : got<{ id: string }>("review_queue", await db.from("review_queue").insert(row).select("id").single()).id;
-  queue.push({ id, kind, match_key: d.match_key, content_hash: hash, status: "pending" });
+  queue.push({ id, kind, match_key: d.match_key, content_hash: hash, status: "pending", values: d.values });
   count.added++;
   return true;
 }
@@ -74,13 +74,15 @@ async function offer(kind: Kind, values: Values, hash: string, source: { url: st
 let lastCall = 0;
 /** Gemini's free plan allows 15 requests a minute. */
 async function read(kind: Kind, page: { url: string; text: string }): Promise<Values[]> {
+  // New records that still wait for an admin are known too, so their names stay the same.
+  const waiting = queue.filter((q) => q.kind === kind && q.status === "pending" && q.values?.official_url).map((q) => q.values as LiveRow);
   for (let attempt = 1; ; attempt++) {
     await new Promise((r) => setTimeout(r, Math.max(0, lastCall + 4500 * attempt - Date.now())));
     lastCall = Date.now();
     try {
       const response = await ai.models.generateContent({
         model: env.GEMINI_MODEL,
-        contents: extractPrompt(kind, page, live[kind], today),
+        contents: extractPrompt(kind, page, [...live[kind], ...waiting], today),
         config: { systemInstruction: EXTRACT_SYSTEM, responseMimeType: "application/json", responseJsonSchema: geminiSchema(EXTRACT[kind]), temperature: 0, abortSignal: AbortSignal.timeout(60_000) },
       });
       return checked(kind, EXTRACT[kind].parse(JSON.parse(response.text ?? "")).records, page);
