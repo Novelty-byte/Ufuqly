@@ -951,6 +951,13 @@ html {
     background: none;
     transition: clip-path var(--motion-base) var(--ease-out-soft);
   }
+  /* seen at once: the tiny transitions that reduced motion leaves would keep the text box hidden when it is given the focus */
+  @media (prefers-reduced-motion: reduce) {
+    .chat-shell > section,
+    .chat-shell > section * {
+      transition: none;
+    }
+  }
   /* off-white must not show beside the launcher while it widens */
   .chat-shell[data-phase="closed"] > section {
     visibility: hidden;
