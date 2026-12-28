@@ -102,6 +102,24 @@ describe("tests needed", () => {
     ]);
   });
 
+  it("reads a minimum score with words between it and the test's name, or in front of it", () => {
+    const score = (text: string) => parseTests(text)[0].anyOf;
+    expect(score("TOEFL iBT 90")).toEqual([{ test: "toefl", minScore: 90 }]);
+    expect(score("IELTS Academic 6.5")).toEqual([{ test: "ielts", minScore: 6.5 }]);
+    expect(score("IELTS: 6.5")).toEqual([{ test: "ielts", minScore: 6.5 }]);
+    expect(score("IELTS (Academic) minimum overall band of 6.5")).toEqual([{ test: "ielts", minScore: 6.5 }]);
+    expect(score("minimum 6.5 in IELTS")).toEqual([{ test: "ielts", minScore: 6.5 }]);
+    expect(score("IELTS 6.5 or TOEFL iBT 90")).toEqual([{ test: "ielts", minScore: 6.5 }, { test: "toefl", minScore: 90 }]);
+  });
+
+  it("never takes another number for a score", () => {
+    const score = (text: string) => parseTests(text)[0].anyOf;
+    expect(score("IELTS or TOEFL iBT 90")).toEqual([{ test: "ielts", minScore: null }, { test: "toefl", minScore: 90 }]);
+    expect(score("IELTS taken after 2025")).toEqual([{ test: "ielts", minScore: null }]);
+    expect(score("IELTS, valid for 2 years")).toEqual([{ test: "ielts", minScore: null }]);
+    expect(score("IELTS (no band below 6)")).toEqual([{ test: "ielts", minScore: null }]);
+  });
+
   it("compares with the student's own tests", () => {
     const [ielts] = parseTests("IELTS 7.5");
     expect(testStatus(ielts, { ielts: 8 })).toBe("met");

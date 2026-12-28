@@ -16,20 +16,20 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 /** One category of the example plan with all its scholarships. */
-export default async function ExampleLanePage({ params, searchParams }: Props) {
+export default async function ExampleLanePage({ params }: Props) {
   const messages = await getMessages();
   return (
     <>
       <Scene of="plan" />
       <Suspense fallback={<HoldingPage busy title={messages.example.title} text={messages.plan.loading} />}>
-        <Lane params={params} searchParams={searchParams} />
+        <Lane params={params} />
       </Suspense>
     </>
   );
 }
 
-async function Lane({ params, searchParams }: Props) {
-  const [{ lane }, { late, free }] = await Promise.all([params, searchParams]);
+async function Lane({ params }: Pick<Props, "params">) {
+  const { lane } = await params;
   if (!isLaneGroup(lane)) notFound();
-  return <LaneView plan={await examplePlan()} group={lane} base="/example" todo={null} start={{ late: late === "1", free: free === "1" }} />;
+  return <LaneView plan={await examplePlan()} group={lane} base="/example" todo={null} />;
 }

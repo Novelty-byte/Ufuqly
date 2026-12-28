@@ -133,7 +133,9 @@ export type TestRequirement = {
 };
 
 // Acronyms are matched in capitals only, so the English words "act" or "hat" never count.
-const TEST_NAME = /\b(IELTS|TOEFL|PTE|Duolingo|DET|SAT|ACT|GRE|GMAT|TOPIK|HSK|JLPT|USAT|HAT|CSCA)\b(?:\s*(?:score\s*(?:of\s*)?)?(\d{1,4}(?:\.\d)?))?/g;
+// The score follows the name, with only these words between ("TOEFL iBT 90"), or stands in front of it ("6.5 in IELTS").
+const TEST_NAME =
+  /(?:(?<![\d.])(\d{1,4}(?:\.\d)?)\+?\s+(?:in|on)\s+(?:the\s+)?)?\b(IELTS|TOEFL|PTE|Duolingo|DET|SAT|ACT|GRE|GMAT|TOPIK|HSK|JLPT|USAT|HAT|CSCA)\b(?:(?:[\s:()]|\b(?:iBT|[Aa]cademic|[Oo]verall|[Bb]and|[Ss]core|[Mm]inimum|[Mm]in\.?|at least|with|of)(?![a-z]))*(\d{1,4}(?:\.\d)?))?/g;
 
 /** Splits on ";" into requirements. "none" and "test-optional" parts add nothing. */
 export function parseTests(text: string | null): TestRequirement[] {
@@ -144,8 +146,10 @@ export function parseTests(text: string | null): TestRequirement[] {
     if (!part || /^(none|no test|not required)\b/i.test(part) || /\b(test[- ]optional|not required)\b/i.test(part)) continue;
     const anyOf: TestRequirement["anyOf"] = [];
     for (const m of part.matchAll(TEST_NAME)) {
-      const test = (m[1] === "DET" ? "duolingo" : m[1].toLowerCase()) as TestKey;
-      if (!anyOf.some((a) => a.test === test)) anyOf.push({ test, minScore: m[2] ? Number(m[2]) : null });
+      const [, before, name, after] = m;
+      const test = (name === "DET" ? "duolingo" : name.toLowerCase()) as TestKey;
+      const score = after ?? before;
+      if (!anyOf.some((a) => a.test === test)) anyOf.push({ test, minScore: score ? Number(score) : null });
     }
     const namesEnglishTest = anyOf.some((a) => (ENGLISH_TESTS as readonly string[]).includes(a.test));
     if (!namesEnglishTest && /\benglish (test|proficiency|proof)\b/i.test(part)) {

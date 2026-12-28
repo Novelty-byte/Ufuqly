@@ -40,6 +40,26 @@ test("the pairs follow each other by themselves, each with its own ending", asyn
   expect(ends).toEqual(["Karachi end over, Punjab end under", "Federal end half-way, Quetta end over", "Peshawar end under, Hyderabad end over", "Karachi end over, Punjab end under"]);
 });
 
+test("a visitor who leaves in the middle and comes back sees the first pair again, with its own ending", async ({ page }) => {
+  await toBoards(page);
+  for (let i = 0; i < 80 && (await pickers(page))[0] !== "Federal"; i++) await page.clock.runFor(400);
+  expect(await pickers(page)).toEqual(["Federal", "Quetta"]);
+  await page.clock.resume();
+  await page.locator('a[href="/example"]').first().evaluate((link) => (link as HTMLElement).click());
+  await page.waitForURL("**/example");
+  await page.goBack();
+  await expect(page.locator(".boards-race")).toBeVisible();
+  await page.locator(".boards-scene").evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }));
+  const ends: string[] = [];
+  await expect
+    .poll(async () => {
+      const [names, [one, other]] = [await pickers(page), await race(page)];
+      if (one.startsWith("end") && other.startsWith("end")) ends.push(`${names[0]} ${one}, ${names[1]} ${other}`);
+      return ends[0];
+    }, { timeout: 30_000 })
+    .toBe("Karachi end over, Punjab end under");
+});
+
 test("pause stops it, a picked pair plays once and stays, and play goes on to the next pair", async ({ page }) => {
   await toBoards(page);
   const section = page.locator("#boards");

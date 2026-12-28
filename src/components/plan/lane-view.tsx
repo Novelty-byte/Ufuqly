@@ -1,12 +1,14 @@
 "use client";
 
 import { ArrowLeft } from "lucide-react";
+import { useRouter, useSearchParams } from "next/navigation";
+import type { ComponentProps } from "react";
 import { Link } from "@/components/flight/link";
 import { LANE_GROUPS, type LaneGroup } from "@/core/plan";
 import type { TodoDone } from "@/core/todo";
 import { useMessages } from "@/messages/client/context";
 import { SwitchChip } from "./switch-chip";
-import { useLanes, type LaneSwitches, type PlanData } from "./use-lanes";
+import { useLanes, type PlanData } from "./use-lanes";
 
 /** On a phone the bar is wider than the screen: it starts with the open category in sight. */
 const showTab = (tab: HTMLElement | null) => {
@@ -14,10 +16,17 @@ const showTab = (tab: HTMLElement | null) => {
 };
 
 /** One category of a plan on its own page: "Apply now", "After your result" or "Next cycle", with every card. */
-export function LaneView({ plan, group, base, todo, start }: { plan: PlanData; group: LaneGroup; /** The plan's own address. */ base: string; todo: TodoDone | null; start: LaneSwitches }) {
+export function LaneView(props: ComponentProps<typeof Lane>) {
+  // Next keeps the pages a visitor left. A link here starts anew; Back finds the switches as they were.
+  const { bfcacheId } = useRouter();
+  return <Lane key={bfcacheId} {...props} />;
+}
+
+function Lane({ plan, group, base, todo }: { plan: PlanData; group: LaneGroup; /** The plan's own address. */ base: string; todo: TodoDone | null }) {
   const messages = useMessages();
   const t = messages.plan;
-  const { late, free, toggleLate, toggleFree, degree, lane, query } = useLanes(plan, todo, start);
+  const address = useSearchParams(); // not the server's copy of it: that can be an earlier visit's
+  const { late, free, toggleLate, toggleFree, degree, lane, query } = useLanes(plan, todo, { late: address.get("late") === "1", free: address.get("free") === "1" });
   const { title, text, empty, count, cards } = lane(group);
   return (
     <main className="@container mx-auto max-w-6xl px-4 pt-6 pb-16 sm:px-6 sm:pt-10">

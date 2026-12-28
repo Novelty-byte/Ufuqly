@@ -8,12 +8,12 @@ import { createClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import { BOARD_GROUPS, checkedDates, DATES_SYSTEM, datesOut, datesPrompt, searchFor, TRUSTED_SITES, type BoardGroup, type FoundDate, type Page } from "@/core/board-dates";
 import { geminiSchema } from "@/core/chat/prompts";
-import { karachiToday } from "@/core/dates";
-import { sessionYear } from "@/core/result-clock";
+import { karachiToday, yearOf } from "@/core/dates";
 
 const { values: args } = parseArgs({ options: { "dry-run": { type: "boolean", default: false }, year: { type: "string" } } });
 const dry = args["dry-run"] || args.year !== undefined;
-const year = args.year ? Number(args.year) : sessionYear(karachiToday());
+// Some boards publish as late as December, and none announces the next year's dates before January.
+const year = args.year ? Number(args.year) : yearOf(karachiToday());
 
 if (!process.env.TAVILY_API_KEY) {
   console.log("TAVILY_API_KEY isn't set, so board dates weren't searched for.");

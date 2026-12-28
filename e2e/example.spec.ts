@@ -61,6 +61,30 @@ test("Show all on the example plan opens the category's own page, for everyone",
   expect((await context.cookies()).filter((c) => c.name.startsWith("sb-"))).toEqual([]);
 });
 
+// Next keeps the pages a visitor left, with their switches as they were.
+test("a category's page opens with the plan's switches every time, and Back keeps the visitor's own", async ({ page }) => {
+  const more = () => shown(page).locator("[data-lane=next]").getByRole("link", { name: /: Show all \d+$/ });
+  const open = async () => {
+    const all = Number((await more().innerText()).match(/\d+/)?.[0]);
+    await tap(more());
+    await page.waitForURL("**/example/next*");
+    await expect(shown(page).getByRole("article")).toHaveCount(all);
+    return all;
+  };
+  await page.goto("/example");
+  const onTime = await open();
+  await page.goBack();
+  await tap(shown(page).getByRole("switch", { name: /What if my result is late/ }));
+  expect(await open()).toBeGreaterThan(onTime);
+  // switched off here, then on to another page and Back: still off
+  await tap(shown(page).getByRole("button", { name: /What if my result is late/ }));
+  await expect(shown(page).getByRole("article")).toHaveCount(onTime);
+  await tap(shown(page).getByRole("link", { name: en.example.title }));
+  await page.waitForURL("**/example");
+  await page.goBack();
+  await expect(shown(page).getByRole("article")).toHaveCount(onTime);
+});
+
 // What makes it quick: no visitor waits for the database or for scripts. A stopwatch here would time the computer the tests run on.
 test("the example plan is already in the page's first HTML, in both languages", async ({ request }) => {
   for (const [lang, messages] of [["en", en], ["ur", ur]] as const) {

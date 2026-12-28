@@ -258,6 +258,7 @@ test("records are added, edited and marked, and a spot-check mismatch flags the 
   const flagged = await insert("scholarships", { ...live("E2E Admin Flagged"), needs_recheck: true });
   const marked = await spotCard("E2E Admin Flagged");
   await marked.getByRole("button", { name: t.spot.match, exact: true }).tap();
+  await expect(marked.getByRole("button", { name: t.spot.match, exact: true })).toHaveCount(0); // the saved mark has the button's words
   await expect(marked.getByText(t.spot.marked.spot_match)).toBeVisible();
   expect((await one("scholarships", flagged)).needs_recheck).toBe(false);
 

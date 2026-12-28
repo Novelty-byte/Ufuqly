@@ -64,6 +64,13 @@ describe("hard filters", () => {
     expect(excludeReason({ ...student, birthYear: null }, r, TODAY)).toBeNull();
   });
 
+  it("age: a passed deadline comes again a year later, so the next one counts", () => {
+    const r = rec({ age_max: 21, deadline: "2026-01-15" });
+    expect(excludeReason({ ...student, birthYear: 2004 }, r, TODAY)).toBe("age"); // 22 or 23 in January 2027
+    expect(excludeReason({ ...student, birthYear: 2005 }, r, TODAY)).toBeNull(); // 21 or 22
+    expect(excludeReason({ ...student, birthYear: 2004 }, { ...r, deadline: TODAY }, TODAY)).toBeNull(); // still open today
+  });
+
   it("group: a record for named groups excludes the others", () => {
     const r = rec({ groups_allowed: "Pre-Engineering / ICS" });
     expect(excludeReason(student, r, TODAY)).toBeNull();

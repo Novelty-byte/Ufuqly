@@ -177,6 +177,32 @@ test("the to-do list: ticks are kept, also by a rebuilt plan, and a tick that ca
   }
 });
 
+test("papers ticked on one scholarship are ticked on the one that was open before it", async ({ page }) => {
+  const papers = () => main(page).getByRole("checkbox", { name: messages.todo.papers.title });
+  const open = async (card: number) => {
+    await tap(lane(page, "now").getByRole("article").nth(card).getByRole("link", { name: /^To-do list for/ }));
+    await page.waitForURL("**/s/*");
+  };
+  const toPlan = async () => {
+    await tap(main(page).getByRole("link", { name: messages.scholarship.back }));
+    await page.waitForURL(`**${made.path}`);
+  };
+  try {
+    await page.goto(made.path);
+    await open(0);
+    await expect(papers()).not.toBeChecked();
+    await toPlan();
+    await open(1);
+    await papers().check();
+    await expect.poll(async () => (await own().from("plans").select("todo_done").eq("profile_id", studentId()).single()).data?.todo_done).toEqual({ papers: true });
+    await toPlan();
+    await open(0);
+    await expect(papers()).toBeChecked();
+  } finally {
+    await own().from("plans").update({ todo_done: {} }).eq("profile_id", studentId());
+  }
+});
+
 test("the WhatsApp link opens for anyone, and says nothing about the student", async ({ page, browser }) => {
   await own().from("plans").update({ todo_done: { papers: true } }).eq("profile_id", studentId());
   await page.goto(made.path);

@@ -190,12 +190,14 @@ const hackClub = z.object({ id: z.string(), name: z.string(), website: z.url(), 
 export function fromHackClub(items: readonly unknown[], today: IsoDate): FeedItem[] {
   return items
     .flatMap((raw) => hackClub.safeParse(raw).data ?? [])
-    .filter((h) => (h.virtual || h.hybrid || inPakistan(h.country ?? "")) && h.end.slice(0, 10) > today)
+    .filter((h) => h.virtual || h.hybrid || inPakistan(h.country ?? ""))
     .sort((a, b) => a.end.localeCompare(b.end))
-    .map((h) => {
+    .flatMap((h) => {
       const [start, end] = [h.start.slice(0, 10), h.end.slice(0, 10)];
-      const values = hackathon({ name: h.name, run_by: null, mode: h.virtual ? "online" : h.hybrid ? "both" : "in_person", subject: "Hackathon", deadline: h.virtual ? end : start, dates: `${start} to ${end}${h.city ? `, ${h.city}` : ""}`, url: h.website });
-      return { key: hackClubMatchKey(h.id), values: { ...values, country: h.country ?? "International", eligibility: { classes: "High school students", max_age: null } } };
+      const deadline = h.virtual ? end : start;
+      if (deadline <= today) return [];
+      const values = hackathon({ name: h.name, run_by: null, mode: h.virtual ? "online" : h.hybrid ? "both" : "in_person", subject: "Hackathon", deadline, dates: `${start} to ${end}${h.city ? `, ${h.city}` : ""}`, url: h.website });
+      return [{ key: hackClubMatchKey(h.id), values: { ...values, country: h.country ?? "International", eligibility: { classes: "High school students", max_age: null } } }];
     });
 }
 

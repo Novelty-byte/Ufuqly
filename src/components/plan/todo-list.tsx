@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { startTransition, useOptimistic, useState } from "react";
 import { saveTodo } from "@/app/[lang]/(student)/s/[id]/actions";
 import { todoCount, withTick, type TodoDone, type TodoStep } from "@/core/todo";
 import { useMessages } from "@/messages/client/context";
@@ -8,18 +8,18 @@ import { useMessages } from "@/messages/client/context";
 /** A scholarship's to-do list. Each tick is saved at once, with the plan. */
 export function TodoList({ steps, saved }: { steps: TodoStep[]; saved: TodoDone }) {
   const t = useMessages().todo;
-  const [ticks, setTicks] = useState(saved);
+  // The plan's ticks, with a new one ahead of the server. One that can't be saved goes back by itself.
+  const [ticks, setTick] = useOptimistic(saved, (now, { key, on }: { key: string; on: boolean }) => withTick(now, key, on));
   const [failed, setFailed] = useState(false);
   const { done, total } = todoCount(steps, ticks);
 
-  const set = (key: string, on: boolean) => setTicks((now) => withTick(now, key, on));
-
-  async function tick(key: string, on: boolean) {
-    set(key, on);
+  function tick(key: string, on: boolean) {
     setFailed(false);
-    if (await saveTodo(key, on).catch(() => false)) return;
-    set(key, !on);
-    setFailed(true);
+    startTransition(async () => {
+      setTick({ key, on });
+      const done = await saveTodo(key, on).catch(() => false);
+      if (!done) startTransition(() => setFailed(true));
+    });
   }
 
   return (

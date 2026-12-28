@@ -139,6 +139,27 @@ test("a failed request while the plan is made again never swaps the student's ac
   }
 });
 
+test("a visitor who saw the competitions before making a plan finds the ones that fit first afterwards", async ({ page, context }) => {
+  const t = messages.compete;
+  const mine = main(page).getByRole("heading", { name: t.groups.you });
+  await fakeTurns(page, { state: { v: 1, facts, turns: 9, sideRun: 0, focus: null, history: [] }, reply: "", question: null, complete: true });
+  try {
+    await page.goto("/compete");
+    await expect(main(page).getByRole("article").first()).toBeVisible();
+    await expect(mine).toHaveCount(0);
+    await tap(main(page).getByRole("link", { name: t.addDetails }));
+    await textBox(page).fill("hello");
+    await page.keyboard.press("Enter");
+    await page.waitForURL(/\/plan\/[0-9a-f-]{36}$/, { timeout: 30_000 });
+    await page.locator('a[href="/compete"]').filter({ visible: true }).first().click();
+    await page.waitForURL("**/compete");
+    await expect(mine).toBeVisible();
+    await expect(main(page).getByRole("button", { name: t.className(12), exact: true })).toHaveAttribute("aria-pressed", "true");
+  } finally {
+    await ownDb(await context.storageState()).rpc("delete_my_data");
+  }
+});
+
 test("a save that fails changes back and says so; an unknown competition says so too", async ({ page }) => {
   await page.goto("/compete");
   await expect(saveButton(page)).toHaveText(t.save, { timeout: 20_000 });

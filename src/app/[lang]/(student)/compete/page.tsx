@@ -59,7 +59,8 @@ async function Compete() {
       <Link href="/start" className="inline-block min-h-11 content-center font-medium text-link underline decoration-link/40 hover:decoration-link">
         {names ? t.changeDetails : t.addDetails}
       </Link>
-      <CompetitionList first={competitionPage(all, { tier: null, schoolClass, page: 0, student: own }, today)} schoolClass={schoolClass} mine={own !== null} today={today} saved={rows.filter((r) => r.kind === "competition" && !r.removed).map((r) => r.id)} />
+      {/* the key: other details are another list, also for a visitor who comes back to this page after the chat */}
+      <CompetitionList key={JSON.stringify(own)} first={competitionPage(all, { tier: null, schoolClass, page: 0, student: own }, today)} schoolClass={schoolClass} mine={own !== null} today={today} saved={rows.filter((r) => r.kind === "competition" && !r.removed).map((r) => r.id)} />
       <Link href="/check" className="mt-10 inline-block min-h-11 content-center font-medium text-link underline decoration-link/40 hover:decoration-link">
         {t.checkLink}
       </Link>

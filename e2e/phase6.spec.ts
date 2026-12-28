@@ -77,6 +77,20 @@ test("/check: a screenshot is read, then checked like a pasted post", async ({ p
   await fitsPhone(page);
 });
 
+test("/check: leaving during a check ends it, and the post is still there on the way back", async ({ page }) => {
+  await page.route("**/api/check", () => {}); // never answers
+  await page.goto("/check");
+  await tap(page.getByRole("button", { name: t.examples[0].name }));
+  await expect(page.getByRole("button", { name: t.checking })).toBeDisabled();
+  await page.locator('a[href="/compete"]').filter({ visible: true }).first().click();
+  await page.waitForURL("**/compete");
+  await page.goBack();
+  await page.waitForURL("**/check");
+  await expect(shown(page).getByRole("button", { name: t.submit, exact: true })).toBeEnabled();
+  await expect(shown(page).getByRole("status")).toHaveCount(0);
+  await expect(shown(page).getByRole("textbox")).toHaveValue(t.examples[0].text);
+});
+
 test("/check: warnings from the web, an unreadable picture, a check that stops, and a post that is too short", async ({ page }) => {
   const step = (id: "rules" | "records" | "links" | "search", state: "done" | "bad", text: string, url?: string): CheckEvent => ({ type: "step", step: { id, state, lines: [{ text, url }] } });
   const answers: CheckEvent[][] = [

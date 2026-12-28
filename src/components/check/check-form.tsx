@@ -60,7 +60,9 @@ export function CheckForm() {
         signal,
       );
     } catch (e) {
-      if (!signal.aborted) stop(e instanceof DOMException && e.name !== "NetworkError" ? t.badImage : t.failed);
+      // the visitor left during the check: on the way back only a result that was already there is left
+      if (signal.aborted) setProgress((was) => (was?.report ? was : null));
+      else stop(e instanceof DOMException && e.name !== "NetworkError" ? t.badImage : t.failed);
     } finally {
       setBusy(false);
     }

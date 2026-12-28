@@ -21,23 +21,23 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 /** One category of the student's plan with all its scholarships. "Show all" on the plan leads here. */
-export default async function LanePage({ params, searchParams }: Props) {
+export default async function LanePage({ params }: Props) {
   const messages = await getMessages();
   const t = messages.plan;
   return (
     <>
       <Scene of="plan" />
       <Suspense fallback={<HoldingPage busy title={t.title} text={t.loading} />}>
-        <Lane params={params} searchParams={searchParams} />
+        <Lane params={params} />
       </Suspense>
     </>
   );
 }
 
-async function Lane({ params, searchParams }: Props) {
+async function Lane({ params }: Pick<Props, "params">) {
   const messages = await getMessages();
   const t = messages.plan;
-  const [{ id, lane }, { late, free }] = await Promise.all([params, searchParams]);
+  const { id, lane } = await params;
   if (!isLaneGroup(lane)) notFound();
   const db = await supabaseServer();
   // The id is the student's own, as on the plan's page
@@ -47,7 +47,7 @@ async function Lane({ params, searchParams }: Props) {
     if (profile && plan) {
       const today = karachiToday();
       const data = { today, clock: plan.estimate.clock, ctx: laneContextOn(plan.estimate, today), items: planCards(plan.items, plan.records, profile.tests), wait: whileYouWait(competitions, profile, today) };
-      return <LaneView plan={data} group={lane} base={`/plan/${id}`} todo={plan.todo} start={{ late: late === "1", free: free === "1" }} />;
+      return <LaneView plan={data} group={lane} base={`/plan/${id}`} todo={plan.todo} />;
     }
   }
   return (

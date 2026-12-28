@@ -2,7 +2,7 @@
 // Plan doc feature 4, with the build notes' changes: the level filter for the Master's path, the
 // "Minimum marks %" filter (skipped for CGPA and for A-level grades with no IBCC estimate), and score
 // parts kept so "why this was picked" is built from them, never written by the AI.
-import { yearOf } from "./dates";
+import { moveToYear, yearOf } from "./dates";
 import {
   countryMatches,
   fieldFit,
@@ -100,8 +100,10 @@ export function excludeReason(profile: MatchProfile, record: MatchRecord, today:
   if (!allowedLevels(profile.stage).includes(record.level)) return "level";
   if (profile.countries.length > 0 && !countryMatches(record.country, profile.countries)) return "country";
   if (profile.birthYear !== null && record.age_max !== null) {
-    // Only the birth year is known, so use the youngest age she can be at the deadline.
-    const youngest = yearOf(record.deadline ?? today) - profile.birthYear - 1;
+    // Only the birth year is known, so use the youngest age she can be at the deadline. A passed one counts a year later, in the next round.
+    let deadline = record.deadline ?? today;
+    while (deadline < today) deadline = moveToYear(deadline, yearOf(deadline) + 1);
+    const youngest = yearOf(deadline) - profile.birthYear - 1;
     if (youngest > record.age_max) return "age";
   }
   if (!groupAllows(parseGroupRule(record.groups_allowed), profile)) return "group";

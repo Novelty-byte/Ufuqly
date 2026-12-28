@@ -88,6 +88,11 @@ describe("Hack Club's hackathons", () => {
     expect(items[0].values).toMatchObject({ mode: "online", deadline: "2027-01-10", official_url: "https://teen.example/", eligibility: { classes: "High school students" } });
     expect(items[1].values).toMatchObject({ mode: "in_person", deadline: "2027-02-27", country: "Pakistan", contest_dates: "2027-02-27 to 2027-02-28, Lahore" });
   });
+  it("leaves out one in Pakistan that has started: nobody can enter it any more", () => {
+    const running = { ...h, virtual: false, country: "Pakistan", start: "2026-12-20T08:00:00.000Z", end: "2027-02-28T20:00:00.000Z" };
+    expect(fromHackClub([running], today)).toEqual([]);
+    expect(fromHackClub([{ ...running, virtual: true }], today)).toHaveLength(1);
+  });
   it("knows the same hackathon from the other list, but not from its own", () => {
     const [item] = fromHackClub([h], today);
     expect(listedElsewhere(item, [{ match_key: "devpost:9", name: "Teen Hacks 2027" }])).toBe(true);

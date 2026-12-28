@@ -104,6 +104,13 @@ export function BoardRace({ boards, pairs, deadline, words }: { boards: BoardRow
       document.removeEventListener("visibilitychange", look);
       story.current?.kill();
       story.current = null;
+      // Next keeps the page a visitor left, and on the way back the story starts again from the first pair
+      turn.current = 0;
+      setNames(pairs[0]);
+      setChosen(pairs[0]);
+      setTurning(false);
+      setMine(false);
+      setSeen(false);
     };
     // only once: from here on the story goes from pair to pair by itself
     // eslint-disable-next-line react-hooks/exhaustive-deps
