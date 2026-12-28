@@ -1,5 +1,6 @@
 // POST /api/check: the scam check (UFUQLY_BUILD_NOTES.md section 1). Takes the post's text or a screenshot and
 // streams each step as one line of JSON. Nothing is saved.
+import { createClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import { POST_MAX } from "@/core/check/limits";
 import type { CheckEvent } from "@/core/check/report";
@@ -10,6 +11,7 @@ import { loadCheckRecords } from "@/lib/check/records";
 import { runCheck } from "@/lib/check/run";
 import { tavilySearch } from "@/lib/check/tavily";
 import { serverEnv } from "@/lib/env";
+import { overLimit, tooMany } from "@/lib/limit";
 import { messagesFor } from "@/messages/all";
 import { LANGS } from "@/messages/lang";
 import { geminiClients } from "@/lib/gemini";
@@ -28,6 +30,8 @@ export async function POST(request: Request) {
   const body = requestSchema.safeParse(await request.json().catch(() => null));
   if (!body.success) return Response.json({ error: "bad_request" }, { status: 400, headers: { "Cache-Control": "no-store" } });
   const env = serverEnv();
+  const db = createClient(env.NEXT_PUBLIC_SUPABASE_URL, env.NEXT_PUBLIC_SUPABASE_ANON_KEY, { auth: { persistSession: false } });
+  if (await overLimit(request, "check", { db, serverKey: env.SERVER_RECORDS_KEY })) return tooMany();
   const gemini = geminiClients();
   const models: Models = [
     { ai: gemini.main, model: env.GEMINI_MODEL },

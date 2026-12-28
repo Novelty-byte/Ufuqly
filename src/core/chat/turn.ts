@@ -7,7 +7,7 @@ import { allowedLevels } from "../matcher";
 import { resultClock, type ResultClock } from "../result-clock";
 import type { BoardResultRow, IsoDate } from "../types";
 import { applyFacts, checkFacts, describeFact, FACT_IDS, OTHER_BOARD, type FactCheck, type FactId, type Facts, type RawFacts } from "./facts";
-import { applyChip, nextQuestion, questionView, QUESTION_FOR, reAskView, reasonText, type BoardOption, type FlowContext, type QuestionId, type QuestionView, type TestQuestion, type ViewContext } from "./flow";
+import { applyChip, flowClock, nextQuestion, questionView, QUESTION_FOR, reAskView, reasonText, type BoardOption, type FlowContext, type QuestionId, type QuestionView, type TestQuestion, type ViewContext } from "./flow";
 import { MESSAGE_MAX } from "./limits";
 import { keepRecordIds, lookupQuery, type ChatRecord } from "./records";
 import { checkReply, type ReplyFailure } from "./reply-check";
@@ -191,13 +191,13 @@ export async function runTurn(previous: ChatState | null, input: TurnInput, deps
   const boardNames = boards.map((b) => b.name);
 
   const clockFor = (facts: Facts) => clockForFacts(facts, deps.getHistory, today);
-  const viewCtx = (turns: number, clock: ResultClock | null, taken?: TestQuestion): ViewContext => ({ turns, clockKind: clock?.kind ?? null, boards, today, messages, taken });
+  const viewCtx = (turns: number, clock: ResultClock | null, taken?: TestQuestion): ViewContext => ({ turns, ...flowClock(clock), boards, today, messages, taken });
 
   const prevClock = await clockFor(state.facts);
   const prevCtx = viewCtx(state.turns, prevClock, state.taken);
   const ask = (facts: Facts, ctx: FlowContext, focus: FactId | null, planned: boolean | undefined): QuestionId => {
-    const next = nextQuestion(facts, ctx, focus);
-    return next === "summary" && planned ? "plan" : next;
+    // the plan stands on these facts, so also a question that only October brings waits for a change
+    return planned && !focus ? "plan" : nextQuestion(facts, ctx, focus);
   };
   const pending = ask(state.facts, prevCtx, state.focus, state.planned);
   const pendingView = questionView(pending, state.facts, prevCtx);

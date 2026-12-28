@@ -30,6 +30,18 @@ describe("ingest-profile", () => {
     expect(save).toHaveBeenCalledWith(expect.objectContaining({ id: "user-1", board: "Test Board", marks_pct: 81, countries: ["UK"], budget_pkr: 0 }));
   });
 
+  it("keeps the month a student gave: for a board without dates, and for a result that is late this year", async () => {
+    const { save, deps } = setup();
+    await ingestProfile({ facts: { ...facts, resultMonth: "2027-08" } }, { ...deps, getHistory: async () => [] }, opts);
+    expect(save).toHaveBeenLastCalledWith(expect.objectContaining({ expected_result_month: "2027-08-01" }));
+    const october = { ...opts, today: "2027-10-15" };
+    expect((await ingestProfile({ facts }, deps, october)).status).toBe(409); // this year's or next year's?
+    await ingestProfile({ facts: { ...facts, resultMonth: "2027-11" } }, deps, october);
+    expect(save).toHaveBeenLastCalledWith(expect.objectContaining({ expected_result_month: "2027-11-01" }));
+    await ingestProfile({ facts: { ...facts, resultMonth: "2028-08" } }, deps, october);
+    expect(save).toHaveBeenLastCalledWith(expect.objectContaining({ expected_result_month: null }));
+  });
+
   it("ignores an id or an email sent by the browser", async () => {
     const { save, deps } = setup();
     await ingestProfile({ id: "someone-else", facts: { ...facts, id: "someone-else", email: "a@b.c" } }, deps, opts);

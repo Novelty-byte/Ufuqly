@@ -1,6 +1,6 @@
 // The body of POST /api/ingest-profile, kept apart from the route so it can be tested with a fake save.
 import { z } from "zod";
-import type { BoardOption } from "@/core/chat/flow";
+import { flowClock, type BoardOption } from "@/core/chat/flow";
 import { toProfile, type ProfileColumns } from "@/core/chat/profile";
 import { sanitizeFacts } from "@/core/chat/request";
 import { clockForFacts, type TurnDeps } from "@/core/chat/turn";
@@ -30,7 +30,7 @@ export async function ingestProfile(body: unknown, deps: IngestDeps, opts: { boa
     opts.boards.map((b) => b.name),
   );
   const clock = await clockForFacts(facts, deps.getHistory, opts.today);
-  const profile = toProfile(facts, clock?.kind ?? null);
+  const profile = toProfile(facts, flowClock(clock).clockKind);
   // A fact that didn't pass the checks is missing now, so the chat has to ask it again.
   if (!profile) return { status: 409, body: { error: "incomplete" } };
   await deps.save({ id: deps.userId, lang: request.data.lang, ...profile });

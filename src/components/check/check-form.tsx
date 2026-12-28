@@ -5,7 +5,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { cn } from "cn";
 import { POST_MAX } from "@/core/check/limits";
 import type { Report, Step } from "@/core/check/report";
-import { streamCheck, toPicture, type CheckInput } from "@/lib/check/browser";
+import { streamCheck, TooMany, toPicture, type CheckInput } from "@/lib/check/browser";
 import { useMessages } from "@/messages/client/context";
 import { CheckResult } from "./check-result";
 
@@ -62,6 +62,7 @@ export function CheckForm() {
     } catch (e) {
       // the visitor left during the check: on the way back only a result that was already there is left
       if (signal.aborted) setProgress((was) => (was?.report ? was : null));
+      else if (e instanceof TooMany) stop(t.tooMany);
       else stop(e instanceof DOMException && e.name !== "NetworkError" ? t.badImage : t.failed);
     } finally {
       setBusy(false);

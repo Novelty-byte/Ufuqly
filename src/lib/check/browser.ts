@@ -28,9 +28,13 @@ export async function toPicture(file: File): Promise<{ mimeType: string; data: s
   throw new Error("picture too large");
 }
 
+/** This internet connection has used up its checks for the hour. */
+export class TooMany extends Error {}
+
 /** Sends the post and hands over each event as it arrives. Throws when the server can't be reached or stops early. */
 export async function streamCheck(input: CheckInput, onEvent: (event: CheckEvent) => void, signal: AbortSignal): Promise<void> {
   const response = await fetch("/api/check", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...input, lang: browserLanguage().lang }), signal });
+  if (response.status === 429) throw new TooMany();
   if (!response.ok || !response.body) throw new Error(String(response.status));
   const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
   let rest = "";

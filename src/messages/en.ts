@@ -516,7 +516,7 @@ export const messages = {
     },
   },
   legal: {
-    updated: "Updated 26 December 2026",
+    updated: "Updated 29 December 2026",
     contact: { title: "Contact us", text: "Questions about your data? Write to either address." },
     privacy: {
       title: "Privacy",
@@ -544,6 +544,7 @@ export const messages = {
           title: "Who else sees it",
           items: [
             "Supabase stores our data and Vercel runs the site. Like any website, they see your device's IP address.",
+            "To stop anyone from using up the chat and the scam check, we count how often each internet connection uses them. We keep a scrambled form of its IP address for this, for two hours at most.",
             "Google knows that you sign in to Ufuqly, if you choose to. We don't send it your plan or your answers for that, and we can't see your Gmail, Drive or contacts.",
             "Google's Gemini reads what you type in the chat, together with the answers you gave, so that it can reply. Google may use this to improve its products, and people there may read it, so don't type anything private.",
             "In a scam check, Gemini reads the post after we take out phone numbers, CNIC numbers and emails. A screenshot goes as it is. Tavily searches the web for the names in it. We don't keep the post.",
@@ -709,6 +710,7 @@ export const messages = {
     empty: "Paste a post first.",
     tooShort: "That's too short to check. Paste the whole message.",
     failed: "The check didn't finish. Please try again.",
+    tooMany: "Too many checks came from your internet connection this hour. Please try again in an hour.",
     unreadable: "We couldn't read any text in that picture. Try a clearer one, or paste the words.",
     badImage: "That file isn't a picture we can open.",
     again: "Check another post",
@@ -882,6 +884,7 @@ export const messages = {
       send: "Send",
       typing: "Ufuqly is typing",
       error: "Something went wrong. Please try again.",
+      limited: "Too many messages came from your internet connection this hour. You can still tap an option, or type again in an hour.",
       retry: "Send again",
       saving: "Building your plan",
       saveError: "I couldn't build your plan. Tap Looks right to try again.",
@@ -914,6 +917,7 @@ export const messages = {
       groupALevel: "Which group are your A-level subjects closest to?",
       stage: "Which year are you in?",
       resultMonth: "When do you expect your result?",
+      lateResult: "Are you still waiting for this year's final result? If so, which month do you expect it?",
       degreeMonth: "When does your bachelor's degree finish?",
       cgpa: "What is your CGPA, out of 4?",
       marks: {
@@ -944,6 +948,7 @@ export const messages = {
       otherBoard: "Other / my board isn't listed",
       dontKnow: "I don't know",
       degreeFinished: "I've finished it",
+      nextYear: (year: number) => `No, my final exams are in ${year}`,
       anywhere: "Anywhere",
       notSure: "Not sure yet",
       notYet: "Not yet",

@@ -114,6 +114,43 @@ describe("boards that give each group its own day", () => {
   });
 });
 
+describe("October to December: this year's late result, or next year's", () => {
+  const october = "2027-10-15";
+  const history = [row(2026, "2026-05-20", "2026-08-05"), row(2025, "2025-05-20", "2025-10-27")];
+  const clock = (extra: Partial<ResultClockInput> = {}) => resultClock({ ...base, history, today: october, ...extra });
+
+  it("asks a Class 12 student which one, and works with next year's until they say", () => {
+    expect(clock()).toMatchObject({ kind: "estimate", asksWhichYear: true, target: { year: 2028 } });
+  });
+
+  it("a month of this year is the late result; one of next year is the board's estimate for it", () => {
+    expect(clock({ expectedResultMonth: "2027-11-01" })).toMatchObject({ kind: "student_estimate", resultDate: "2027-11-30", papersReadyFrom: "2027-12-21" });
+    const next = clock({ expectedResultMonth: "2028-08-01" });
+    expect(next).toMatchObject({ kind: "estimate", resultDate: "2028-08-05" });
+    expect(next.asksWhichYear).toBeUndefined();
+  });
+
+  it("keeps a student who waits for a late result in that year, also once it is out", () => {
+    const said = { expectedResultMonth: "2027-11-01" };
+    const dated = (status: "date_announced" | "result_out") => [...history, row(2027, "2027-05-20", "2027-11-22", { status })];
+    expect(clock({ ...said, today: "2027-11-10", history: dated("date_announced") })).toMatchObject({ kind: "student_estimate", resultDate: "2027-11-22" });
+    for (const today of ["2027-11-25", "2028-01-05"]) expect(clock({ ...said, today, history: dated("result_out") }), today).toMatchObject({ kind: "student_estimate", resultDate: "2027-11-22" });
+    expect(clock({ ...said, today: "2027-12-05" })).toMatchObject({ kind: "student_estimate", resultDate: "2027-11-30" });
+  });
+
+  it("doesn't ask once this year's result is out, before October, or anyone but Class 12 of a board", () => {
+    const out = [...history, row(2027, "2027-05-20", "2027-10-10")];
+    for (const extra of [{ history: out }, { today: "2027-09-30" }, { stage: "class_11" as const }, { stage: "finished" as const }]) expect(clock(extra).asksWhichYear, JSON.stringify(extra)).toBeUndefined();
+    expect(clock({ history: [...history, row(2027, "2027-05-20", "2027-11-22", { status: "date_announced" })] }).asksWhichYear).toBe(true);
+  });
+
+  it("another group's result isn't this student's: Karachi's Commerce comes months after the first one", () => {
+    const karachi = [2026, 2027].map((year) => ({ ...row(year, null, `${year}-07-31`), board: "BIEK Karachi" }));
+    const of = (group: ResultClockInput["group"]) => clock({ board: "BIEK Karachi", history: karachi, group }).asksWhichYear;
+    expect([of("pre_medical"), of("commerce")]).toEqual([undefined, true]);
+  });
+});
+
 describe("class stages and paperwork", () => {
   const history = [row(2026, "2026-05-20", "2026-07-31"), row(2026, "2026-04-10", "2026-10-05", { exam: "hssc_part1" })];
 

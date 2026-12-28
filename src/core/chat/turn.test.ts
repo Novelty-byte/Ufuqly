@@ -361,3 +361,41 @@ describe("yes to a test", () => {
     }
   });
 });
+
+describe("October to December: a Class 12 student may still wait for this year's result", () => {
+  const october = { ...opts, today: "2027-10-15" };
+  const facts: ChatState["facts"] = {
+    birthYear: 2009, board: "Test Board", group: "ics", stage: "class_12", marks: { basis: "part1", pct: 81, grades: null, unknown: false },
+    countries: ["GB"], fields: ["computer_science"], budget: "none", english: null,
+  };
+  const withDates: TurnDeps = {
+    ...deps({}),
+    getHistory: async () => [{ board: "Test Board", exam: "hssc_part2", year: 2026, student_group: "all", status: "result_out", exam_end: "2026-05-20", result_date: "2026-08-05" }],
+  };
+  const chip = (question: "resultMonth" | "plan" | "summary" | "budget", value: string) => ({ type: "chip" as const, question, value });
+
+  it("asks once, with the months left and one tap for next year", async () => {
+    const state: ChatState = { ...started, facts };
+    const asked = await runTurn(state, { type: "show" }, withDates, october);
+    expect(asked.question).toMatchObject({ id: "resultMonth", text: messages.chat.questions.lateResult });
+    expect(asked.question?.chips).toEqual([
+      { value: "2027-10", label: "Oct 2027" },
+      { value: "2027-11", label: "Nov 2027" },
+      { value: "2027-12", label: "Dec 2027" },
+      { value: "2028-08", label: messages.chat.chips.nextYear(2028) },
+    ]);
+    const late = await runTurn(state, chip("resultMonth", "2027-11"), withDates, october);
+    expect(late.question?.id).toBe("summary");
+    expect(late.question?.chips.map((c) => c.label)).toContain("Result expected: result expected in November 2027");
+    const next = await runTurn(state, chip("resultMonth", "2028-08"), withDates, october);
+    expect(next.question?.id).toBe("summary");
+    expect(next.question?.chips.map((c) => c.value)).not.toContain("fix:resultMonth");
+  });
+
+  it("leaves a finished plan alone until the student changes something", async () => {
+    const state: ChatState = { ...started, facts, planned: true };
+    expect((await runTurn(state, { type: "show" }, withDates, october)).question?.id).toBe("plan");
+    const fixing = await runTurn({ ...state, planned: false, focus: "budget" }, chip("budget", "1_to_5_lakh"), withDates, october);
+    expect(fixing.question?.id).toBe("resultMonth");
+  });
+});

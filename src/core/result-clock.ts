@@ -19,8 +19,8 @@ export const PAPERWORK_DAYS = { from: 21, to: 42 } as const;
 export const GAP_AGREEMENT_DAYS = 10;
 
 /**
- * The year of the next result session. Results come out by the end of September, so from October a
- * "Class 12" student belongs to the next year's session.
+ * The year of the next result session. Most results are out by the end of September, so from October a
+ * "Class 12" student belongs to the next year's session. One who still waits for a late result says so: `asksWhichYear`.
  */
 export function sessionYear(today: IsoDate): number {
   return monthOf(today) >= 10 ? yearOf(today) + 1 : yearOf(today);
@@ -63,6 +63,8 @@ export type ResultClock = {
   ibccReminder: boolean;
   /** Master's stage: "Get your degree attested by HEC before applying abroad". */
   hecReminder: boolean;
+  /** October to December, Class 12, and this year's result isn't out: the student may wait for it, or have just started. These are next year's dates until they say. */
+  asksWhichYear?: true;
 };
 
 export type ResultClockInput = {
@@ -178,6 +180,13 @@ export function estimateResult(
   return null;
 }
 
+/** The date the board gave for the student's own group. */
+function announcedDate(history: readonly BoardResultRow[], board: string, exam: ExamCode, group: StudentGroup | null, year: number): IsoDate | null {
+  const rows = history.filter((r) => r.board === board && r.exam === exam);
+  const { resultDate, announced } = yearData(rows, year, groupDates(rows, group));
+  return announced ? resultDate : null;
+}
+
 function paperwork(resultDate: IsoDate, isPakistani: boolean) {
   return isPakistani
     ? { papersReadyFrom: addDays(resultDate, PAPERWORK_DAYS.from), papersReadyTo: addDays(resultDate, PAPERWORK_DAYS.to) }
@@ -231,6 +240,18 @@ export function resultClock(input: ResultClockInput): ResultClock {
   const target = estimateResult(history, board, finalExam, isFirstYear ? year + 1 : year, aLevel ? null : group);
   if (!target) return fromStudentMonth(expectedResultMonth, true, isPakistani);
 
+  let asksWhichYear = false;
+  if (stage === "class_12" && !aLevel) {
+    if (expectedResultMonth && yearOf(expectedResultMonth) < year) {
+      // the student waits, or waited, for a late result: they stay in that year
+      const date = announcedDate(history, board, finalExam, group, yearOf(expectedResultMonth));
+      const clock = fromStudentMonth(date ?? expectedResultMonth, true, isPakistani);
+      return date ? { ...clock, resultDate: date, ...paperwork(date, isPakistani) } : clock;
+    }
+    const out = announcedDate(history, board, finalExam, group, yearOf(today));
+    asksWhichYear = !expectedResultMonth && year > yearOf(today) && !(out && out <= today);
+  }
+
   const milestone = isFirstYear ? estimateResult(history, board, aLevel ? "al_may_june" : "hssc_part1", year, aLevel ? null : group) : null;
 
   return {
@@ -241,5 +262,6 @@ export function resultClock(input: ResultClockInput): ResultClock {
     target,
     milestone,
     ...paperwork(target.resultDate, isPakistani),
+    ...(asksWhichYear && { asksWhichYear }),
   };
 }

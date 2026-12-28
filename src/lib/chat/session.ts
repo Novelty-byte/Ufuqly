@@ -11,7 +11,7 @@ import type { Lang } from "@/messages/lang";
 
 export type LogItem = { role: "student"; text: string } | { role: "ufuqly"; reply: string; question: string; records: ChatRecord[] };
 
-export type ChatStatus = "idle" | "sending" | "saving" | "turn_failed" | "save_failed";
+export type ChatStatus = "idle" | "sending" | "saving" | "turn_failed" | "turn_limited" | "save_failed";
 
 export type ChatSession = {
   status: ChatStatus;
@@ -82,8 +82,8 @@ export function createChatStore(deps: ChatDeps) {
     let result: TurnResult;
     try {
       result = await deps.sendTurn({ state: get().state, input });
-    } catch {
-      set({ status: "turn_failed" });
+    } catch (e) {
+      set({ status: (e as { status?: number }).status === 429 ? "turn_limited" : "turn_failed" });
       return null;
     }
     const { state, reply, question, records, complete } = result;

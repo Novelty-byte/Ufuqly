@@ -4,7 +4,7 @@
 // break or wander.
 import type { Messages } from "@/messages/en";
 import { yearOf } from "../dates";
-import { isALevelBoard, type ResultClockKind } from "../result-clock";
+import { isALevelBoard, type ResultClock, type ResultClockKind } from "../result-clock";
 import { STUDENT_GROUPS, type IsoDate } from "../types";
 import { POPULAR_COUNTRIES, countryName } from "./countries";
 import {
@@ -55,9 +55,15 @@ export const QUESTION_FOR: Record<FactId, QuestionId> = {
 export type FlowContext = {
   /** Messages the student has sent so far: the open first question is answered by the first one. */
   turns: number;
-  /** The Result Clock's kind for the student's board and stage; "needs_month" means the board has no usable dates. */
+  /** The Result Clock's kind for the student's board and stage; "needs_month" means that only the student can say when. */
   clockKind: ResultClockKind | null;
+  /** From October, a Class 12 student may wait for this year's result or for next year's: when the board's next one comes. */
+  nextResult?: IsoDate;
 };
+
+/** What the questions need from the Result Clock. */
+export const flowClock = (clock: ResultClock | null): Pick<FlowContext, "clockKind" | "nextResult"> =>
+  clock?.asksWhichYear ? { clockKind: "needs_month", nextResult: clock.target?.resultDate } : { clockKind: clock?.kind ?? null };
 
 /** Does this question apply to this student? */
 export function needed(q: QuestionId, facts: Facts, ctx: FlowContext): boolean {
@@ -75,7 +81,8 @@ export function needed(q: QuestionId, facts: Facts, ctx: FlowContext): boolean {
       return !masters && asksCitizenship(facts.board);
     case "resultMonth":
       if (masters) return true;
-      return facts.stage !== undefined && facts.stage !== "finished" && (facts.board === OTHER_BOARD || ctx.clockKind === "needs_month");
+      // "student_estimate": they have said it, so the summary shows it and it is saved
+      return facts.stage !== undefined && facts.stage !== "finished" && (facts.board === OTHER_BOARD || ctx.clockKind === "needs_month" || ctx.clockKind === "student_estimate");
     case "sat":
       // The SAT matters for US colleges only.
       return facts.countries !== undefined && (facts.countries.length === 0 || facts.countries.includes("US"));
@@ -184,6 +191,13 @@ export function questionView(q: QuestionId, facts: Facts, ctx: ViewContext): Que
     case "stage":
       return view(t.questions.stage, CHAT_STAGES.map((s) => ({ value: s, label: (aLevel ? t.stagesALevel : t.stages)[s] })));
     case "resultMonth":
+      if (ctx.nextResult) {
+        const next = yearOf(ctx.nextResult);
+        return view(t.questions.lateResult, [
+          ...months(ctx.today).filter((m) => m < String(next)).map((m) => ({ value: m, label: formatShortMonth(m) })),
+          { value: ctx.nextResult.slice(0, 7), label: t.chips.nextYear(next) },
+        ]);
+      }
       return view(masters ? t.questions.degreeMonth : t.questions.resultMonth, [
         ...(masters ? [{ value: "finished", label: t.chips.degreeFinished }] : []),
         ...months(ctx.today).map((m) => ({ value: m, label: formatShortMonth(m) })),

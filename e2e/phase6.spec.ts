@@ -1,9 +1,11 @@
 // /compete and /check at 390px, with the real routes. Each check asks Gemini at most twice, so few of them are
 // real; the states that depend on what the web says are fed to the page as recorded steps.
+import { createHmac } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
 import { expect, test } from "@playwright/test";
 import type { CheckEvent } from "../src/core/check/report";
 import { PAGE_SIZE, type CompetitionPage } from "../src/core/compete";
+import { HOURLY } from "../src/lib/limit";
 import { messages } from "../src/messages/en";
 import { fitsPhone, main as shown, ready, tap } from "./page";
 
@@ -89,6 +91,31 @@ test("/check: leaving during a check ends it, and the post is still there on the
   await expect(shown(page).getByRole("button", { name: t.submit, exact: true })).toBeEnabled();
   await expect(shown(page).getByRole("status")).toHaveCount(0);
   await expect(shown(page).getByRole("textbox")).toHaveValue(t.examples[0].text);
+});
+
+test("one connection's checks and typed messages end at the hour's limit, and both pages say so", async ({ page, request }) => {
+  const [url, anon, p_key] = [process.env.NEXT_PUBLIC_SUPABASE_URL, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY, process.env.SERVER_RECORDS_KEY] as string[];
+  const db = createClient(url, anon, { auth: { persistSession: false } });
+  const ip = `203.0.113.${Date.now() % 250}`; // an address kept for examples
+  const p_who = createHmac("sha256", p_key).update(ip).digest("base64url");
+  const use = (what: "check" | "chat") => Promise.all(Array.from({ length: HOURLY[what] }, () => db.rpc("count_request", { p_key, p_what: what, p_who })));
+  expect((await db.rpc("count_request", { p_key: "wrong", p_what: "check", p_who })).error).not.toBeNull();
+  await Promise.all([use("check"), use("chat")]);
+  const headers = { "x-forwarded-for": ip };
+  const send = (path: string, data: object) => request.post(path, { headers, data });
+  expect((await send("/api/check", { text: t.examples[0].text })).status()).toBe(429);
+  const [typed, tapped] = [{ type: "text", text: "hello" }, { type: "chip", question: "intro", value: "step_by_step" }];
+  expect((await send("/api/chat/turn", { state: null, input: typed })).status()).toBe(429);
+  expect((await send("/api/chat/turn", { state: null, input: tapped })).status()).toBe(200);
+
+  await page.setExtraHTTPHeaders(headers);
+  await page.goto("/check");
+  await tap(page.getByRole("button", { name: t.examples[0].name }));
+  await expect(page.getByRole("alert").filter({ hasText: t.tooMany })).toBeVisible();
+  await page.goto("/start");
+  await page.getByRole("textbox").fill("hello");
+  await page.getByRole("button", { name: messages.chat.window.send, exact: true }).tap();
+  await expect(page.getByText(messages.chat.window.limited)).toBeVisible();
 });
 
 test("/check: warnings from the web, an unreadable picture, a check that stops, and a post that is too short", async ({ page }) => {

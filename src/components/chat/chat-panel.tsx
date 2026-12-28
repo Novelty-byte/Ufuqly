@@ -184,9 +184,9 @@ export function ChatPanel({ inputRef, onClose }: { inputRef: RefObject<HTMLTextA
             <span className={status === "saving" ? "" : "sr-only"}>{status === "saving" ? t.saving : t.typing}</span>
           </div>
         )}
-        {(status === "turn_failed" || status === "save_failed") && (
+        {(status === "turn_failed" || status === "turn_limited" || status === "save_failed") && (
           <div data-item role="alert" className="chat-item rounded-card border border-destructive/60 bg-card p-4 text-small">
-            <p>{status === "save_failed" ? t.saveError : t.error}</p>
+            <p>{status === "save_failed" ? t.saveError : status === "turn_limited" ? t.limited : t.error}</p>
             {status === "turn_failed" && (
               <button type="button" onClick={() => void open(chatStore.retry())} className="mt-1 inline-flex min-h-11 cursor-pointer items-center gap-2 font-medium text-link underline decoration-link/40 hover:decoration-link">
                 <RotateCcw aria-hidden className="size-4" />

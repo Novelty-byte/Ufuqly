@@ -8,6 +8,7 @@ import { loadBoardData, lookupRecords } from "@/lib/chat/data";
 import { handleTurn } from "@/lib/chat/handler";
 import { serverEnv } from "@/lib/env";
 import { geminiClients } from "@/lib/gemini";
+import { overLimit, tooMany } from "@/lib/limit";
 import { loadPlan, toChatRecord } from "@/lib/plan/data";
 import { currentUserId, supabaseServer } from "@/lib/supabase/server";
 import { messagesFor } from "@/messages/all";
@@ -26,6 +27,8 @@ export async function POST(request: Request) {
   const gemini = geminiClients();
   let boardData;
   const start = performance.now();
+  const typed = (body as { input?: { type?: unknown } } | null)?.input?.type === "text"; // only these are read by Gemini
+  const limited = typed ? overLimit(request, "chat", { db, serverKey: env.SERVER_RECORDS_KEY }) : false;
   try {
     boardData = await loadBoardData(db);
   } catch (e) {
@@ -33,6 +36,7 @@ export async function POST(request: Request) {
     console.error("chat turn: board data unavailable:", (e as Error).message);
     return Response.json({ error: "unavailable", code: (e as { code?: string }).code ?? "network" }, { status: 503 });
   }
+  if (await limited) return tooMany();
   const boards = `boards;dur=${Math.round(performance.now() - start)}`;
   const lang = toLang((body as { lang?: unknown } | null)?.lang);
   const reply = await handleTurn(

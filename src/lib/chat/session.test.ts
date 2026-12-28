@@ -59,6 +59,15 @@ describe("chat session", () => {
     expect(store.get().log.filter((i) => i.role === "student")).toHaveLength(1);
   });
 
+  it("says when the connection has used up its messages; a tapped option still goes through", async () => {
+    const sendTurn = vi.fn().mockRejectedValueOnce(Object.assign(new Error("429"), { status: 429 })).mockResolvedValue(turn);
+    const { store } = setup({ sendTurn });
+    await store.send({ type: "text", text: "hi" }, "hi");
+    expect(store.get().status).toBe("turn_limited");
+    await store.send({ type: "chip", question: "birthYear", value: "2008" }, "2008");
+    expect(store.get().status).toBe("idle");
+  });
+
   it("comes back after a reload, and offers to resend a turn the reload cut off", async () => {
     const first = setup();
     await first.store.send({ type: "text", text: "hi" }, "hi");

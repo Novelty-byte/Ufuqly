@@ -504,7 +504,7 @@ export const messages: Messages = {
     },
   },
   legal: {
-    updated: "26 December 2026 ko update hua",
+    updated: "29 December 2026 ko update hua",
     contact: { title: "Hum se rabta karein", text: "Apne data ke baare mein kuch poochna ho to in mein se kisi bhi address par email karein." },
     privacy: {
       title: "Privacy",
@@ -532,6 +532,7 @@ export const messages: Messages = {
           title: "Aur kaun dekhta hai",
           items: [
             "Supabase hamara data rakhta hai aur Vercel site chalata hai. Har website ki tarah, unhein aap ke device ka IP address nazar aata hai.",
+            "Koi chat aur scam check ko khatam na kar de, is liye hum ginte hain ke har internet connection unhein kitni baar istemal karta hai. Is ke liye us ke IP address ki badli hui shakal zyada se zyada do ghante rakhte hain.",
             "Agar aap Google se sign in karein to Google ko pata hota hai ke aap Ufuqly use karte hain. Is ke liye hum use aap ka plan ya jawab nahi bhejte, aur hum aap ki Gmail, Drive ya contacts nahi dekh sakte.",
             "Aap chat mein jo likhte hain, woh aap ke jawabon ke saath Google ka Gemini parhta hai, taake jawab de sake. Google ise apne products behtar karne ke liye istemal kar sakta hai aur wahan log ise parh sakte hain, is liye koi private baat na likhein.",
             "Scam check mein hum pehle phone numbers, CNIC numbers aur emails hata dete hain, phir Gemini post parhta hai. Screenshot waise hi jata hai. Tavily us mein likhe naam web par dhoondta hai. Hum post save nahi karte.",
@@ -688,6 +689,7 @@ export const messages: Messages = {
     empty: "Pehle koi post paste karein.",
     tooShort: "Check karne ke liye yeh bohat chota hai. Poora message paste karein.",
     failed: "Check poora nahi hua. Dobara koshish karein.",
+    tooMany: "Is ghante mein aap ke internet connection se bohat zyada checks hue. Ek ghante baad dobara koshish karein.",
     unreadable: "Is picture mein hum koi text nahi parh sake. Zyada saaf picture try karein, ya alfaz paste karein.",
     badImage: "Yeh file aisi picture nahi jo hum khol sakein.",
     again: "Doosri post check karein",
@@ -859,6 +861,7 @@ export const messages: Messages = {
       send: "Bhejein",
       typing: "Ufuqly likh raha hai",
       error: "Kuch ghalat ho gaya. Dobara koshish karein.",
+      limited: "Is ghante mein aap ke internet connection se bohat zyada messages aaye. Aap ab bhi option tap kar sakte hain, ya ek ghante baad dobara likhein.",
       retry: "Dobara bhejein",
       saving: "Aap ka plan ban raha hai",
       saveError: "Aap ka plan nahi ban saka. Dobara koshish ke liye Theek hai par tap karein.",
@@ -890,6 +893,7 @@ export const messages: Messages = {
       groupALevel: "Aap ke A-level subjects kis group ke sab se qareeb hain?",
       stage: "Aap kis saal mein hain?",
       resultMonth: "Aap ko result kab aane ki umeed hai?",
+      lateResult: "Kya is saal ka final result abhi aana baqi hai? Agar haan, to kis mahine mein umeed hai?",
       degreeMonth: "Aap ki bachelor's degree kab mukammal hogi?",
       cgpa: "Aap ka CGPA 4 mein se kitna hai?",
       marks: {
@@ -920,6 +924,7 @@ export const messages: Messages = {
       otherBoard: "Koi aur / mera board list mein nahi",
       dontKnow: "Pata nahi",
       degreeFinished: "Mukammal ho chuki hai",
+      nextYear: (year: number) => `Nahi, mere final exams ${year} mein hain`,
       anywhere: "Kahin bhi",
       notSure: "Abhi pata nahi",
       notYet: "Abhi nahi",
