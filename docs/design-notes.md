@@ -406,9 +406,16 @@ stairs and flies off (`src/components/landing/story/`).
 - **How it runs:** the film isn't a video. It's drawn live (plain WebGL 2), and every picture follows from how far the page
   is scrolled, so it runs backwards too and never has to load a frame. The light of the rooms was worked out in Blender,
   one grey picture for each lamp, so lamps can go out and the morning can come. Only he and what he carries are lit live.
-- **Loading:** about 1.5 MB, fetched five screens before the section comes and got ready in quiet moments. Until then the
-  scenes' still pictures stand in the same places, so nothing on the page moves.
-- **A slow computer** gets fewer points, never fewer pictures.
+  His shadow is sharp where he touches something and softer further away.
+- **His hands** (rebuilt 29 Dec 2026): each finger has its own three joints. He types one finger after the other, each on
+  its own key, and the key goes down with it (`typing.ts`). How his hands close round the suitcase's handles and the
+  passport, and lie in his hair, was worked out on his real skin so that nothing goes into anything; the numbers are in
+  `holds.ts`, which a script writes.
+- **Loading:** fetched and got ready in quiet moments once the page itself is there, at the latest five screens before the
+  section comes. A place that isn't there yet has its own still picture, never the picture of another scene. If the
+  browser takes the graphics card away, the stills stand in until the film has been made again.
+- **A slow computer** gets fewer points, never fewer pictures. How many is found out once, while the film gets ready. While
+  the page moves they can only become fewer; more are tried only after a long smooth time, when the page stands still.
 - **A phone held upright** has its own cameras: he is in the middle, what he sees is above him, the caption below him.
   It also has its own still pictures (`stills/tall`), because a wide one would lose its sides there. A test keeps every
   card inside the screen.

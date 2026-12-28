@@ -1,8 +1,9 @@
-import { mix, type Arm, type Pose, type V } from "./rig";
+import { ease, span } from "./ease";
+import { FIST, FLAT, HAIR, HAIR_R, KEYS, POINT, SCRATCH } from "./holds";
+import { add, mix, turn, turned, type Arm, type Fingers, type Pose, type V } from "./rig";
+import { AT_REST, typed } from "./typing";
+export { ease, span };
 
-/** Slow at both ends. */
-export const ease = (k: number) => k * k * k * (k * (k * 6 - 15) + 10);
-export const span = (t: number, from: number, to: number) => Math.min(1, Math.max(0, (t - from) / (to - from)));
 /** From one key to the next, resting at each. */
 export function keyed<T>(keys: readonly (readonly [number, T])[], t: number, way = ease): T {
   if (t <= keys[0][0]) return keys[0][1];
@@ -37,33 +38,45 @@ export function flowing(keys: readonly (readonly [number, readonly number[]])[],
 const SEAT: V = [0, 0.03, -0.375];
 const ZERO: V = [0, 0, 0];
 const foot = (x: number, y = -0.4): Pose["legL"] => ({ ankle: [x * 0.13, y, 0.088], knee: [0, -1, 0], foot: ZERO });
-const mirror = ({ wrist, elbow, hand, ...a }: Arm): Arm => ({ ...a, wrist: [-wrist[0], wrist[1], wrist[2]], elbow: [-elbow[0], elbow[1], elbow[2]], hand: [-hand[0], hand[1], hand[2]], twist: -a.twist });
-export const arm = (wrist: V, elbow: V, hand: V, curl = -14, twist = 0, shrug = 0, grip = 0): Arm => ({ wrist, elbow, hand, twist, curl, shrug, grip });
+const other = ([x, y, z]: V): V => [-x, y, z];
+const mirror = ({ wrist, elbow, hand, palm, ...a }: Arm): Arm => ({ ...a, wrist: other(wrist), elbow: other(elbow), hand: other(hand), palm: other(palm), twist: -a.twist });
+/** A loose hand: each finger bends a little more than the one before it, and most at its middle joint. */
+const loose = (bend: number): Fingers => [...[0, 1, 2, 3].flatMap((n) => [0.75, 1.15, 0.65].map((k) => k * bend * (0.82 + 0.14 * n)).concat(4 - 3 * n)), 0.35 * bend, 0, 0, 0.6 * bend];
+export const arm = (wrist: V, elbow: V, hand: V, fingers: number | Fingers = 14, twist = 0, shrug = 0, grip = 0): Arm => ({ wrist, elbow, hand, palm: ZERO, exact: 0, twist, fingers: typeof fingers === "number" ? loose(fingers) : fingers, shrug, grip });
+/** A hand that has to stand just so, on a thing or round it. `aside`: turned about the upright axis. */
+export function firm(wrist: V, elbow: V, how: { hand: V; palm: V; fingers: Fingers }, shrug = 0, grip = 0, aside = 0): Arm {
+  const r = turn([0, 0, aside]);
+  return { wrist, elbow, hand: turned(r, how.hand), palm: turned(r, how.palm), exact: 1, twist: 0, fingers: how.fingers, shrug, grip };
+}
 export const face = (f: Partial<Pose["face"]> = {}): Pose["face"] => ({ smile: 0, annoyed: 0, blink: 0, down: 0, turn: 0, look: ZERO, ...f });
 
-const keys = arm([0.095, -0.455, 0.815], [0.8, 0.5, -0.7], [-0.1, -1, -0.16]);
+const keys = firm(KEYS.wrist, [0.8, 0.5, -0.7], { ...KEYS, fingers: AT_REST });
+/** The desk's top. */
+const TABLE = 0.752;
 const typing: Pose = { hips: SEAT, lean: [4, 0, 0], spine: [6, 0, 0], chest: [8, 0, 0], neck: [6, 0, 0], head: [6, 0, 0], L: keys, R: mirror(keys), legL: foot(1), legR: foot(-1), face: face({ look: [0, 6, 0] }) };
 const nearer: Pose = { ...typing, lean: [9, 0, 0], spine: [10, 0, 0], chest: [11, 0, 0], neck: [4, 0, 0], head: [-6, 0, -3], face: face({ down: 3, turn: 7, look: [0, 5, 0] }) };
-/** One hand scratches his head, the other stays on the pad. */
-const lost: Pose = { ...nearer, lean: [3, 3, 0], spine: [5, 3, 0], chest: [6, 3, 0], neck: [3, 4, 0], head: [4, 8, 6], L: arm([0.13, -0.045, 1.70], [1, -0.4, -0.5], [-0.35, 0.3, 0.9], -24, 20, 9, 1), face: face({ annoyed: 0.35, down: 1, turn: -9, look: [0, 7, 0] }) };
-const inHair = arm([0.1498, -0.0839, 1.6921], [1, -0.35, -0.75], [-0.42, 0.62, 0.66], -24, 20, 10, 1);
-const annoyed: Pose = { ...typing, lean: [9, 0, 0], spine: [12, 0, 0], chest: [12, 0, 0], neck: [4, 0, 0], head: [2, 0, 0], L: inHair, R: mirror(inHair), face: face({ annoyed: 1, down: 7, turn: 17, look: [0, 4, 0] }) };
+/** One hand scratches his head, the other stays on the keys. */
+const lost: Pose = { ...nearer, lean: [3, 3, 0], spine: [5, 3, 0], chest: [6, 3, 0], neck: [3, 4, 0], head: [4, 8, 6], L: firm(SCRATCH.wrist, [1, -0.4, -0.5], SCRATCH, 9, 1), face: face({ annoyed: 0.35, down: 1, turn: -9, look: [0, 7, 0] }) };
+const inHair = (how: typeof HAIR) => firm(how.wrist, [1, -0.35, -0.75], how, 10, 1);
+const annoyed: Pose = { ...typing, lean: [9, 0, 0], spine: [12, 0, 0], chest: [12, 0, 0], neck: [4, 0, 0], head: [2, 0, 0], L: inHair(HAIR), R: mirror(inHair(HAIR_R)), face: face({ annoyed: 1, down: 7, turn: 17, look: [0, 4, 0] }) };
 /** His forehead on the keys. */
-const limp = arm([0.33, -0.47, 0.785], [0.9, 0.2, -0.1], [0.15, -1, -0.04], -6);
+const limp = firm([0.3, -0.46, TABLE + FLAT.high], [0.9, 0.2, 0.25], FLAT, 0, 0, 16);
 const done: Pose = { ...typing, lean: [19, 0, 0], spine: [15, 0, 0], chest: [13, 0, 0], neck: [14, 0, 0], head: [20, 3, 8], L: limp, R: mirror(limp), face: face({ annoyed: 0.7, down: 3, turn: -8, blink: 1 }) };
 /** He looks up from there. */
 const seen: Pose = { ...done, lean: [15, 0, 2], spine: [12, 0, 4], chest: [6, 0, 5], neck: [-12, 0, 8], head: [-16, 0, 16], face: face({ down: -6, turn: -4, look: [10, -5, 0] }) };
-const rest = arm([0.2, -0.44, 0.79], [0.8, 0.5, -0.5], [-0.35, -1, -0.05], -8);
+const rest = firm([0.262, -0.43, TABLE + FLAT.high], [0.8, 0.5, 0.1], FLAT);
 const glad: Pose = { ...typing, lean: [3, 0, 0], spine: [4, 0, 0], chest: [3, 0, 0], neck: [2, 0, 0], head: [-5, -3, 20], L: rest, R: mirror(rest), face: face({ smile: 1.35, down: -4, turn: -5, look: [10, -3, 0] }) };
 /** A finger on one of the cards beside him. */
-const points = (k: number): Pose => ({ ...glad, spine: [4 - k, 0, 5], chest: [3 - k, 0, 7 + 3 * k], neck: [0, 0, 5], head: [-5 - 3 * k, 0, 16 + 4 * k], L: arm([0.35 + 0.03 * k, -0.5 + 0.03 * k, 1.13 + 0.085 * k], [0.7, 0.3, -0.8], [0.55, -0.62, 0.2 + 0.28 * k], -4, 20, 6) });
-const up = arm([0.27, -0.02, 1.86], [1, 0.1, 0.2], [0.1, -0.05, 1], -46, 0, 16);
+const points = (k: number): Pose => ({ ...glad, spine: [4 - k, 0, 5], chest: [3 - k, 0, 7 + 3 * k], neck: [0, 0, 5], head: [-5 - 3 * k, 0, 16 + 4 * k], L: arm([0.35 + 0.03 * k, -0.5 + 0.03 * k, 1.13 + 0.085 * k], [0.7, 0.3, -0.8], [0.55, -0.62, 0.2 + 0.28 * k], POINT, 20, 6) });
+const up = arm([0.27, -0.02, 1.86], [1, 0.1, 0.2], [0.1, -0.05, 1], FIST, 0, 16);
 const yes: Pose = { ...glad, lean: [-5, 0, 0], spine: [-5, 0, 0], chest: [-6, 0, 0], neck: [-3, 0, 0], head: [-10, 0, 0], L: up, R: mirror(up), face: face({ smile: 2.1, down: -6, turn: -4, blink: 0.2 }) };
 const desk: [number, Pose][] = [
   [0, typing], [0.75, typing], [1.05, nearer], [1.2, nearer], [1.38, lost], [1.52, lost], [1.7, annoyed], [1.98, annoyed], [2.14, done], [2.3, done],
   [2.5, seen], [2.62, seen], [2.82, glad], [3.02, glad], [3.16, points(0)], [3.3, points(1)], [3.42, points(2)], [3.54, points(3)], [3.66, glad], [3.84, yes], [3.97, yes], [4.16, glad], [4.6, glad],
 ];
 
+/** Whether he types, 0 to 1. */
+export const busyAt = (t: number) => 1 - ease(span(t, 0.78, 1.0));
 /** His pose at a time of the film; `s` is the clock, for what never rests: his fingers, his breath, his eyelids. */
 export function poseAt(t: number, s: number): Pose {
   // the head goes first, the hands come last: nobody moves all at once
@@ -75,14 +88,18 @@ export function poseAt(t: number, s: number): Pose {
   p.face = first.face;
   p.L = last.L;
   p.R = last.R;
-  // typing
-  const busy = 1 - ease(span(t, 0.78, 1.0));
-  if (busy > 0) {
-    const beat = s * 7.3;
-    for (const [hand, o] of [[p.L, 0], [p.R, 2.1]] as const) {
-      hand.wrist = [hand.wrist[0] + busy * 0.006 * Math.sin(beat * 0.31 + o), hand.wrist[1] + busy * 0.005 * Math.sin(beat * 0.53 + o), hand.wrist[2] + busy * 0.006 * Math.max(0, Math.sin(beat + o))];
-      hand.curl += busy * (6 * Math.sin(beat + o) + 5 * Math.sin(beat * 1.7 + o));
+  // on its way to his hair and back a hand goes round his face, and comes to his head from beside it
+  for (const [side, x] of [["L", 1], ["R", -1]] as const) {
+    const { grip, wrist } = p[side];
+    if (grip > 0 && grip < 1) {
+      const out = 0.14 * Math.sin(Math.PI * grip) + 0.07 * Math.sqrt(Math.sin(Math.PI * grip));
+      p[side] = { ...p[side], wrist: add(wrist, [x * out, -0.4 * out, 0]) };
     }
+  }
+  // typing
+  const busy = busyAt(t);
+  if (busy > 0) {
+    for (const side of ["L", "R"] as const) p[side] = { ...p[side], fingers: typed(side, s, busy) };
     p.head = [p.head[0] + busy * 1.2 * Math.sin(s * 0.9), p.head[1], p.head[2] + busy * 2.5 * Math.sin(s * 0.47)];
   }
   // "no, no": the head shakes with the hands on it
@@ -99,8 +116,9 @@ export function poseAt(t: number, s: number): Pose {
 // ---------- the camera: where it stands, what it looks at, how wide it sees (up and down, in degrees) ----------
 export type Shot = readonly [number, number, number, number, number, number, number];
 const WIDE: Shots = [
-  [0, [3.1, -4.25, 2.2, -0.14, 0.05, 0.9, 23]],
-  [0.9, [2.2, -3.35, 1.85, -0.1, -0.08, 0.97, 22.5]],
+  // from above his left hand, so that one sees him type
+  [0, [3.35, -3.45, 2.5, -0.12, -0.04, 0.92, 23]],
+  [0.9, [2.5, -2.9, 2.08, -0.1, -0.1, 0.96, 22.5]],
   [1.55, [1.38, -2.6, 1.56, -0.08, -0.24, 1.09, 23.5]],
   [2.0, [1.05, -2.35, 1.46, -0.09, -0.28, 1.13, 25]],
   [2.35, [0.95, -2.45, 1.4, -0.06, -0.3, 1.1, 25]],
@@ -113,14 +131,14 @@ const WIDE: Shots = [
 export const UPRIGHT = 0.56;
 /** For a phone held upright: he is in the middle, what he sees above him, the caption below. */
 const TALL: Shots = [
-  [0, [2.5, -4.6, 2.2, 0.06, 0, 0.88, 42]],
-  [0.9, [1.9, -3.9, 1.9, 0.02, -0.08, 1.04, 42]],
+  [0, [2.95, -3.75, 2.5, 0.05, -0.04, 0.86, 42]],
+  [0.9, [1.85, -3.5, 2.05, 0.02, -0.12, 1.04, 42]],
   [1.55, [1.2, -3.2, 1.66, 0, -0.24, 1.25, 43]],
   [2.0, [0.95, -2.95, 1.56, 0, -0.28, 1.26, 44]],
   [2.35, [0.85, -3.05, 1.5, 0.02, -0.3, 1.28, 44]],
-  [2.8, [0.75, -3.4, 1.5, 0.08, -0.22, 1.4, 44]],
-  [3.3, [0.7, -3.6, 1.55, 0.1, -0.2, 1.46, 44]],
-  [4.5, [0.5, -3.8, 1.6, 0.08, -0.2, 1.46, 44]],
+  [2.8, [0.75, -3.4, 1.5, 0.08, -0.22, 1.45, 44]],
+  [3.3, [0.7, -3.6, 1.55, 0.1, -0.2, 1.62, 44]],
+  [4.5, [0.5, -3.8, 1.6, 0.08, -0.2, 1.62, 44]],
 ];
 export type Shots = readonly (readonly [number, Shot])[];
 export type Camera = { eye: V; to: V; wide: number };

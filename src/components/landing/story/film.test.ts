@@ -1,12 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { messages as en } from "@/messages/en";
 import { messages as ur } from "@/messages/ur-roman";
-import { AT, cut } from "./cards";
+import { AT, CELL, cut } from "./cards";
 import { deskCards } from "./desk-cards";
 import { cameraAt, CUTS, END, poseAt, SCENES, UPRIGHT } from "./film";
 import { both4, lens, look } from "./gl";
 import { apronAt, apronCamera, hallAt, hallCamera, skyCamera, type Actor } from "./journey";
-import { add, long, sub, times, type V } from "./rig";
+import { add, long, sub, times, type Pose, type V } from "./rig";
+import { AT_REST, keysAt, TRAVEL, typed } from "./typing";
 
 const STEP = 0.002;
 const desk = (t: number): Actor => ({ pose: poseAt(t, 1), at: [0, 0, 0], turn: 0 });
@@ -52,6 +53,47 @@ describe("the story's film", () => {
     expect(stands, "where he stands").toBeLessThan(0.02);
   });
 
+  it.each(PLACES.filter(({ him }) => him))("bends his fingers and turns his hands without a snap in $name", ({ from, to, him }) => {
+    const hands = (t: number) => {
+      const { L, R } = (him as (t: number) => Actor)(t).pose satisfies Pose;
+      return { fingers: [...L.fingers, ...R.fingers], turns: [...L.hand, ...L.palm, ...R.hand, ...R.palm] };
+    };
+    const most = { fingers: 0, turns: 0 };
+    let before = hands(from);
+    for (let t = from + STEP; t < to; t += STEP) {
+      const now = hands(t);
+      for (const k of ["fingers", "turns"] as const) most[k] = Math.max(most[k], ...now[k].map((x, i) => Math.abs(x - before[k][i])));
+      before = now;
+    }
+    expect(most.fingers, "degrees").toBeLessThan(3);
+    expect(most.turns, "of a direction's length").toBeLessThan(0.05);
+  });
+
+  it("types one finger after the other, each on its own key, and the loop has no seam", () => {
+    const PICTURE = 1 / 60;
+    for (const side of ["L", "R"] as const) {
+      const at = (s: number) => typed(side, s, 1);
+      expect(at(3.6)).toEqual(at(0));
+      const busy = new Set<number>();
+      for (let s = 0; s < 3.6; s += PICTURE) {
+        const now = at(s);
+        now.forEach((x, i) => expect(Math.abs(at(s + PICTURE)[i] - x), `joint ${i} at ${s.toFixed(2)}`).toBeLessThan(7));
+        // a finger that isn't on one of its keys: at most two at once
+        const moving = [0, 1, 2, 3, 4].filter((f) => {
+          const next = at(s + PICTURE);
+          return now.slice(f * 4, f * 4 + 4).some((x, i) => Math.abs(next[f * 4 + i] - x) > 0.3);
+        });
+        moving.forEach((f) => busy.add(f));
+        expect(moving.length, `fingers moving at ${s.toFixed(2)}`).toBeLessThanOrEqual(2);
+      }
+      expect(busy.size).toBeGreaterThanOrEqual(4);
+      expect(typed(side, 1.234, 0)).toEqual(AT_REST);
+    }
+    const down = Array.from({ length: 216 }, (_, i) => keysAt(i * PICTURE, 1));
+    // every key that moves goes all the way down, and never further
+    down[0].forEach((_, key) => expect(Math.max(...down.map((keys) => keys[key])), `key ${key}`).toBeCloseTo(TRAVEL, 4));
+  });
+
   it("cuts no card off at the sides of an upright phone", () => {
     const cards = deskCards(UPRIGHT, [100, 460]);
     const search = String(cut(AT.search).slice(0, 2));
@@ -68,5 +110,40 @@ describe("the story's film", () => {
         }
     }
     expect(wide.far, `the furthest corner, at ${wide.t.toFixed(2)}`).toBeLessThan(1);
+  });
+
+  it.each([[1440, 900], [1351, 607], [390, 844]])("lets no card cover another's words at %i by %i", (w, h) => {
+    // as in story-film.tsx: on an upright screen the scenes take only a part of the height
+    const shape = Math.max(w / h, UPRIGHT);
+    for (const [t, kind, count, words] of [
+      [1.98, AT.found, 8, [[34, 420, 85, 195], [34, 360, 268, 300]]],
+      [3.9, AT.plan, 4, [[36, 380, 50, 200], [36, 200, 262, 300]]],
+    ] as const) {
+      const { eye, to, wide } = cameraAt(t, shape);
+      const view = both4(lens(wide, shape, 0.05, 60), look(eye, to));
+      const papers = deskCards(shape, [100, 460])(t, 1).flatMap((card) => {
+        const n = Array.from({ length: count }, (_, i) => String(cut(kind + i))).indexOf(String(card.cut));
+        /** From a place on the drawn card to one on the screen. */
+        const on = (x: number, y: number) => {
+          const p = add(card.at, add(times(card.right, (x / CELL.w - 0.5) * card.size[0]), times(card.up, (0.5 - y / CELL.h) * card.size[1])));
+          const [a, b, q] = [0, 1, 3].map((r) => view[r] * p[0] + view[4 + r] * p[1] + view[8 + r] * p[2] + view[12 + r]);
+          return [(a / q) * shape, -b / q];
+        };
+        return n < 0 ? [] : [{ n, on, edge: [on(6, 6), on(494, 6), on(494, 322), on(6, 322)] }];
+      });
+      expect(papers.length).toBeGreaterThanOrEqual(4);
+      papers.forEach(({ n, on }, i) => {
+        for (const [left, right, top, bottom] of words)
+          for (const x of [left, (left + right) / 2, right])
+            for (const y of [top, bottom]) {
+              const [px, py] = on(x, y);
+              const above = papers.slice(i + 1).filter(({ edge }) => edge.every(([ax, ay], k) => {
+                const [bx, by] = edge[(k + 1) % 4];
+                return (bx - ax) * (py - ay) - (by - ay) * (px - ax) > 0;
+              }));
+              expect(above.map((card) => card.n), `on card ${n} of the scene at ${t}`).toEqual([]);
+            }
+      });
+    }
   });
 });

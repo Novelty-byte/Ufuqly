@@ -7,8 +7,16 @@ export type V = [number, number, number];
 /** A turn (three columns) and a place. */
 type Frame = { r: number[]; t: V };
 export type Bone = { name: string; up: number; rest: number[]; long: number };
-/** `hand` is where the fingers point; all zeros: straight on from the forearm. `grip` 1: the wrist is given from the head, and goes with it. */
-export type Arm = { wrist: V; elbow: V; hand: V; twist: number; curl: number; shrug: number; grip: number };
+/**
+ * How far each finger bends, in degrees: first to little finger, at each of their three joints from the palm on, and how far each stands to
+ * the side of the thumb. Then the thumb: over the palm, up from it, turned about itself, and its last joint.
+ */
+export type Fingers = readonly number[];
+/**
+ * `hand` is where the fingers point; all zeros: straight on from the forearm. `palm` is where the palm looks and `exact` how much that counts:
+ * at 1 the hand stands just so, wherever the forearm comes from. `grip` 1: all of this is given from the head, and goes with it.
+ */
+export type Arm = { wrist: V; elbow: V; hand: V; palm: V; exact: number; twist: number; fingers: Fingers; shrug: number; grip: number };
 export type Leg = { ankle: V; knee: V; foot: V };
 export type Pose = {
   hips: V;
@@ -61,6 +69,19 @@ export function mix<T>(a: T, b: T, k: number): T {
   const out = {} as Record<string, unknown>;
   for (const key in a) out[key] = mix(a[key], b[key], k);
   return out as T;
+}
+
+const SIDES = [["L", 1], ["R", -1]] as const;
+/** The turn that takes one pair of directions (the second is squared up to the first) to another. */
+const squared = (a: V, b: V) => {
+  const y = unit(a);
+  const z = unit(sub(b, times(y, dot(b, y))));
+  return [...y, ...z, ...cross(y, z)];
+};
+/** Part of a turn. */
+function some(m: number[], k: number) {
+  const axis: V = [m[5] - m[7], m[6] - m[2], m[1] - m[3]];
+  return long(axis) < 1e-6 ? about([1, 0, 0], 0) : about(axis, (Math.atan2(long(axis), m[0] + m[4] + m[8] - 1) / RAD) * k);
 }
 
 export class Rig {
@@ -132,22 +153,44 @@ export class Rig {
   pose(p: Pose) {
     this.put("hips", turn(p.lean), undefined, 0, p.hips);
     for (const name of ["spine", "chest", "neck", "head"] as const) this.put(name, turn(p[name]));
-    for (const s of ["L", "R"] as const) {
-      const { wrist, elbow, hand, twist, curl, shrug, grip } = p[s];
+    for (const [s, side] of SIDES) {
+      const { wrist, elbow, hand, palm, exact, twist, fingers, shrug, grip } = p[s];
       const leg = p[`leg${s}`];
-      const side = s === "L" ? 1 : -1;
       this.put(`collar.${s}`, turn([0, -shrug * side, 0]));
       // a hand in his hair goes with the head
       const to = grip ? mix(wrist, this.carry("head", wrist), grip) : wrist;
-      const way = grip ? mix(hand, turned(this.hold("head").r, hand), grip) : hand;
+      const with_ = (d: V) => (grip ? mix(d, turned(this.hold("head").r, d), grip) : d);
+      const way = with_(hand);
       this.reach(`arm.${s}`, `fore.${s}`, to, elbow);
       this.put(`hand.${s}`, null, long(way) > 0.01 ? way : undefined, twist);
-      for (const [name, k] of [["fingers", 1], ["tips", 1.25]] as const) {
+      if (exact > 0) {
+        const h = this.id[`hand.${s}`];
+        const { r, t } = this.at[h];
+        const rest = this.rest[h].r;
+        const to = both(both(squared(way, with_(palm)), back(squared(column(rest, 1), [-side, 0, 0]))), rest);
+        this.at[h] = { r: both(some(both(to, back(r)), exact), r), t };
+      }
+      // the sleeve's end turns with the wrist, and leans a third of the way with the hand
+      const cuff = this.id[`roll.${s}`];
+      const straight = this.base(cuff);
+      const bent = both(this.at[this.id[`hand.${s}`]].r, back(this.base(this.id[`hand.${s}`]).r));
+      const along = column(straight.r, 1);
+      const rolled = about(along, (2 * Math.atan2(dot([bent[5] - bent[7], bent[6] - bent[2], bent[1] - bent[3]], along), 1 + bent[0] + bent[4] + bent[8])) / RAD);
+      this.at[cuff] = { r: both(some(both(bent, back(rolled)), 0.35), both(rolled, straight.r)), t: straight.t };
+      const bend = (name: string, how: number[]) => {
         const i = this.id[`${name}.${s}`];
         const m = this.base(i);
-        this.at[i] = { r: both(m.r, about([1, 0, 0], curl * k)), t: m.t };
-      }
-      this.put(`thumb.${s}`);
+        this.at[i] = { r: both(m.r, how), t: m.t };
+      };
+      ["i", "m", "r", "p"].forEach((f, n) => {
+        const [a, b, c, aside] = fingers.slice(n * 4, n * 4 + 4);
+        bend(`${f}1`, both(about([0, 0, 1], side * aside), about([1, 0, 0], a)));
+        bend(`${f}2`, about([1, 0, 0], b));
+        bend(`${f}3`, about([1, 0, 0], c));
+      });
+      const [over, off, roll, tip] = fingers.slice(16);
+      bend("t1", both(about([0, 0, 1], side * off), both(about([1, 0, 0], over), about([0, 1, 0], side * roll))));
+      bend("t2", about([1, 0, 0], tip));
       this.reach(`thigh.${s}`, `shin.${s}`, leg.ankle, leg.knee);
       this.put(`foot.${s}`, null, long(leg.foot) > 0.01 ? leg.foot : undefined);
       // the brows slide on the forehead, the eyes turn in the head

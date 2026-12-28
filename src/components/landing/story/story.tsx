@@ -40,7 +40,7 @@ export async function Story() {
             <li key={caption} data-on={i === 0 || undefined}>
               <picture>
                 <source media="(orientation: portrait) and (prefers-reduced-motion: no-preference)" srcSet={STILLS[i][1].src} />
-                <Image src={STILLS[i][0]} alt="" sizes="100vw" />
+                <Image src={STILLS[i][0]} alt="" sizes="100vw" placeholder="blur" />
               </picture>
               <p className="story-caption">{caption}</p>
             </li>

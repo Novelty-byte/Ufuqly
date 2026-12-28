@@ -1666,8 +1666,9 @@ html[data-intro] .wordmark-bottom {
   .story li[data-on] img {
     display: block;
   }
-  /* the next one waits under this one, so it's there at once */
-  .story li[data-on] + li img {
+  /* the next one and the one before wait under this one, so they're there at once */
+  .story li[data-on] + li img,
+  .story li:has(+ li[data-on]) img {
     display: block;
     z-index: -1;
   }

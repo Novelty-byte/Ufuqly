@@ -1,4 +1,5 @@
-import { arm, ease, face, keyed, span, through, type Camera, type Shots } from "./film";
+import { arm, ease, face, firm, keyed, span, through, type Camera, type Shots } from "./film";
+import { LIFT, PAPERS, PULL } from "./holds";
 import { mix, type Pose, type V } from "./rig";
 import { walk, type Way } from "./walk";
 
@@ -8,20 +9,20 @@ const look = (x: number, z: number, down: number, smile: number, neck = 0) => ({
 
 // ---------- the airport: he walks to his gate ----------
 const FLAT: Way = { pace: 1.2, ground: () => 0, body: () => 0 };
-const pulls = arm([-0.25, 0.2, 0.84], [-0.7, 0.7, 0.1], [0.04, 0.34, -0.93], -78, 0, -3);
-const reads = arm([0.115, -0.33, 1.2], [0.9, 0.3, -0.75], [-0.3, -0.42, 0.85], -58, 30, 2);
+const pulls = firm([-0.25, 0.2, 0.84], [-0.7, 0.7, 0.1], PULL, -3);
+const reads = arm([0.115, -0.33, 1.2], [0.9, 0.3, -0.75], [-0.3, -0.42, 0.85], PAPERS.fingers, 30, 2);
 const inHall: [number, ReturnType<typeof look>][] = [[4.4, look(9, -22, 9, 0.5, 6)], [5.04, look(9, -22, 9, 0.6, 6)], [5.34, look(-9, -30, -5, 1, -5)], [6.26, look(-10, -30, -5, 1, -5)]];
 export function hallAt(t: number, s: number): Actor {
   const far = 4.2 * span(t, 4.4, 6.26);
   const sees = keyed(inHall, t);
   const lower = ease(span(t, 5.09, 5.41));
-  const holds = mix(reads, arm([0.17, -0.3, 1.1], [0.9, 0.3, -0.75], [-0.2, -0.55, 0.7], -58, 30), lower);
+  const holds = mix(reads, arm([0.17, -0.3, 1.1], [0.9, 0.3, -0.75], [-0.2, -0.55, 0.7], PAPERS.fingers, 30), lower);
   const step = Math.sin((4 * Math.PI * far) / FLAT.pace);
   return { pose: walk(far, FLAT, 0, s, { ...holds, wrist: [holds.wrist[0], holds.wrist[1], holds.wrist[2] + 0.006 * step] }, pulls, sees), at: [-3.1 + far, -0.6, 0], turn: 90 };
 }
 const HALL: Shots = [
   [4.4, [-2.7, -8.2, 1.7, -2, 0, 2.1, 33]],
-  [5.14, [-1.1, -7.6, 1.5, -0.5, 0, 1.8, 32]],
+  [5.14, [-1.5, -7.6, 1.5, -0.9, 0, 1.8, 32]],
   [5.78, [1.25, -7, 1.3, 1.35, 0, 1.75, 32]],
   [6.26, [1.9, -6.8, 1.25, 1.8, 0, 1.75, 32]],
 ];
@@ -48,8 +49,8 @@ const STAIRS: Way = {
     return SILL - 0.06 * Math.log(1 + Math.exp((SILL - z) / 0.06));
   },
 };
-const carries = arm([-0.265, 0.0, 0.862], [-0.5, 0.8, 0], [0.02, 0.02, -1], -80, 0, -4);
-const loose = arm([0.235, -0.17, 0.99], [0.7, 0.8, -0.2], [-0.05, -0.8, -0.3], -58, 10);
+const carries = firm([-0.265, 0.0, 0.862], [-0.5, 0.8, 0], LIFT, -4);
+const loose = arm([0.235, -0.17, 0.99], [0.7, 0.8, -0.2], [-0.05, -0.8, -0.3], PAPERS.fingers, 10);
 export function apronAt(t: number, s: number): Actor {
   const y = keyed([[5.84, -3.2], [6.98, -0.78], [7.5, -0.78], [8.02, 0.45]] as const, t, (k) => k * k * (3 - 2 * k) * 0.35 + k * 0.65);
   const far = y - y0;
@@ -58,7 +59,7 @@ export function apronAt(t: number, s: number): Actor {
   const waves = ease(span(t, 7.04, 7.16)) * (1 - ease(span(t, 7.42, 7.54)));
   const stands = ease(span(t, 6.92, 7.0)) * (1 - ease(span(t, 7.5, 7.58)));
   const wag = Math.sin(s * 7.5);
-  const wave = arm([0.36 + 0.05 * wag, -0.12, 1.69], [1, 0.1, -0.5], [0.16 + 0.3 * wag, -0.12, 1], -30, 0, 9);
+  const wave = arm([0.36 + 0.05 * wag, -0.12, 1.69], [1, 0.1, -0.5], [0.16 + 0.3 * wag, -0.12, 1], PAPERS.fingers, 0, 9);
   const sees = mix(look(-6, 0, -3, 0.9), look(-1, 14, 0, 1.9), waves);
   const pose = walk(far, STAIRS, stands, s, mix(loose, wave, waves), carries, sees);
   // he turns with small steps

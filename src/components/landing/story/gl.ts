@@ -13,28 +13,42 @@ vec3 tone(vec3 light) {
 /** Too fine to see; it keeps dark walls from showing steps. */
 float grain(vec2 p) { return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715)))) - 0.5; }
 `;
-/** How much of the first lamp reaches a point past him: up to 12 looks into the shadow picture, turned a little at each pixel. */
+/**
+ * How much of the first lamp reaches a point past him. As with a real lamp the shadow is sharp where something touches and gets softer with
+ * its distance: first a few looks for how far off that something is, then as wide a blur as that needs, turned a little at each pixel.
+ */
 const SHADOW = /* glsl */ `
 uniform highp sampler2DShadow uShadow;
+uniform highp sampler2D uDeep;
 uniform mat4 uShadowView;
-uniform vec2 uSoft;
+/** The lamp's size, how far a point steps off its own surface, and the nearest and furthest that the shadow picture sees (0: a sun). */
+uniform vec4 uSoft;
+/** The shadow picture made small: the nearest thing round each place. Where that is further off than the point, no shadow can be. */
+uniform highp sampler2D uNearest;
+float metres(float z) { return uSoft.w > 0.0 ? uSoft.z * uSoft.w / (uSoft.w - z * (uSoft.w - uSoft.z)) : z; }
 float past(vec3 p, vec3 n) {
   vec4 q = uShadowView * vec4(p + n * uSoft.y, 1.0);
   vec3 s = q.xyz / q.w * 0.5 + 0.5;
-  if (q.w <= 0.0 || abs(s.x - 0.5) > 0.49 || abs(s.y - 0.5) > 0.49 || s.z > 1.0) return 1.0;
-  float a = 6.2832 * (grain(gl_FragCoord.xy) + 0.5), sum = 0.0;
-  for (int i = 0; i < 4; i++) {
-    float t = a + float(i) * 1.5708;
-    sum += texture(uShadow, vec3(s.xy + uSoft.x * vec2(cos(t), sin(t)), s.z));
+  if (q.w <= 0.0 || abs(s.x - 0.5) > 0.48 || abs(s.y - 0.5) > 0.48 || s.z > 1.0 || texture(uNearest, s.xy).r >= s.z) return 1.0;
+  float a = 6.2832 * (grain(gl_FragCoord.xy) + 0.5), here = metres(s.z), off = 0.0, met = 0.0;
+  for (int i = 0; i < 6; i++) {
+    float t = a + float(i) * 2.39996, z = texture(uDeep, s.xy + 0.016 * sqrt((float(i) + 0.3) / 6.0) * vec2(cos(t), sin(t))).r;
+    if (z < s.z) { off += metres(z); met += 1.0; }
   }
-  if (sum < 0.01 || sum > 3.99) return sum / 4.0;
-  for (int i = 0; i < 8; i++) {
-    float r = sqrt((float(i) + 0.5) / 9.0), t = a + float(i) * 2.39996;
-    sum += texture(uShadow, vec3(s.xy + uSoft.x * r * vec2(cos(t), sin(t)), s.z));
+  // all lit or all in the shadow: only its edge needs the many looks
+  if (met < 0.5) return 1.0;
+  if (met > 5.5) return 0.0;
+  off /= met;
+  float wide = clamp(uSoft.x * (here - off) / (uSoft.w > 0.0 ? off * here : 1.0), 0.0011, 0.016), sum = 0.0;
+  for (int i = 0; i < 14; i++) {
+    float r = sqrt((float(i) + 0.5) / 14.0), t = a + float(i) * 2.39996;
+    sum += texture(uShadow, vec3(s.xy + wide * r * vec2(cos(t), sin(t)), s.z));
   }
-  return sum / 12.0;
+  return smoothstep(0.0, 1.0, sum / 14.0);
 }
 `;
+/** How many points across the small one of the two shadow pictures is. */
+export const NEAREST = 96;
 const HEAD = `#version 300 es
 precision highp float;
 precision highp int;
@@ -74,9 +88,16 @@ uniform int uKey;
 uniform float uFade;
 out vec4 color;
 void main() {
-  float k, hidden = past(vPlace, normalize(vNormal));
-  vec3 light = vec3(0.0);
-  ${Array.from({ length: lamps }, (_, i) => `k = ${small ? `vLit[${i}]` : `texture(uLamp${i}, vLight).r`}; light += uGlow[${i}] * (k * k * (uKey == ${i} ? hidden : 1.0));`).join("\n  ")}
+  float lit[${lamps}];
+  ${Array.from({ length: lamps }, (_, i) => `lit[${i}] = ${small ? `vLit[${i}]` : `texture(uLamp${i}, vLight).r`};`).join(" ")}
+  vec3 light = vec3(0.0), key = vec3(0.0);
+  for (int i = 0; i < ${lamps}; i++) {
+    vec3 its = uGlow[i] * (lit[i] * lit[i]);
+    if (i == uKey) key = its; else light += its;
+  }
+  // his shadow is looked for only where the lamp's light would show
+  if (key.r > 0.02 * light.b + 0.003) key *= past(vPlace, normalize(vNormal));
+  light += key;
   color = vec4(tone(vColor * light) * uFade + grain(gl_FragCoord.xy) / 255.0, 1.0);
 }`;
 
@@ -150,7 +171,10 @@ void main() {
     float far = uAt[i].w > 0.0 ? dot(way, way) + uAt[i].w : 1.0;
     way = normalize(way);
     float soft = i == 0 ? 0.08 : 0.25, k = clamp((dot(n, way) + soft) / (1.0 + soft), 0.0, 1.0) / far;
-    if (i == 0 && k > 0.0) k *= gate(vPlace, way) * past(vPlace, n);
+    if (i == 0 && k > 0.0 && uGlow[0].r + uGlow[0].b > 0.0) {
+      k *= gate(vPlace, way);
+      if (k > 0.0) k *= past(vPlace, n);
+    }
     light += uGlow[i] * k;
   }
   vec3 base = vColor;
@@ -159,6 +183,19 @@ void main() {
   color = vec4(c + grain(gl_FragCoord.xy) / 255.0, 1.0) * uFade;
 }`;
 const NOTHING = HEAD + "void main() {}";
+/** The nearest distance in the shadow picture, as far round each place as SHADOW looks for it. */
+const NEAREST_VERTEX = HEAD + /* glsl */ `
+void main() { gl_Position = vec4(gl_VertexID == 1 ? 3.0 : -1.0, gl_VertexID == 2 ? 3.0 : -1.0, 0.0, 1.0); }`;
+const NEAREST_FRAGMENT = HEAD + /* glsl */ `
+uniform highp sampler2D uDeep;
+void main() {
+  int size = textureSize(uDeep, 0).x;
+  ivec2 middle = ivec2(gl_FragCoord.xy * float(size) / ${NEAREST}.0);
+  float near = 1.0;
+  // each fourth point, 0.021 to each side: half a point of this picture and the widest look
+  for (int y = -8; y <= 8; y++) for (int x = -8; x <= 8; x++) near = min(near, texelFetch(uDeep, clamp(middle + 4 * ivec2(x, y), ivec2(0), ivec2(size - 1)), 0).r);
+  gl_FragDepth = near;
+}`;
 
 /** The sky behind everything, by how high one looks: a night with a few stars, or a clear morning. */
 const SKY_VERTEX = HEAD + /* glsl */ `
@@ -212,9 +249,10 @@ void main() { color = texture(uPicture, vAt) * vec4(uTint.rgb, 1.0) * uTint.a; }
 const PANE_VERTEX = HEAD + "uniform vec2 uCorner[4];\nuniform float uDeep;\nvoid main() { gl_Position = vec4(uCorner[gl_VertexID], uDeep, 1.0); }";
 const PANE_FRAGMENT = HEAD + "uniform vec4 uColor;\nout vec4 color;\nvoid main() { color = uColor; }";
 
-export type Mesh = { name: string; vao: WebGLVertexArrayObject; count: number; low: V; size: V };
+/** `keys`: how many of its last pieces can move, and how many triangles each of them has. */
+export type Mesh = { name: string; vao: WebGLVertexArrayObject; count: number; low: V; size: V; keys?: [number, number] };
 export type Program = { it: WebGLProgram; at: (name: string) => WebGLUniformLocation | null };
-type Meta = { name: string; points: number; tris: number; lo: V; size: V; light?: 1; lit?: string[]; picture?: 1; shade?: 1; bones?: 1; face?: number; faces?: number };
+type Meta = { name: string; points: number; tris: number; lo: V; size: V; light?: 1; lit?: string[]; picture?: 1; shade?: 1; bones?: 1; face?: number; faces?: number; keys?: [number, number] };
 
 /** Makes a program and waits until it's ready, without holding up the page. */
 async function program(gl: WebGL2RenderingContext, vertex: string, fragment: string): Promise<Program> {
@@ -247,24 +285,42 @@ async function program(gl: WebGL2RenderingContext, vertex: string, fragment: str
   };
 }
 
-const set = (gl: WebGL2RenderingContext, lamps: number, small: boolean) => program(gl, SET_VERTEX(lamps, small), SET_FRAGMENT(lamps, small));
-/** The programs for his room, one after the other: all at once they fill the browser's queue, and the page's own drawing waits behind them. */
-export async function programs(gl: WebGL2RenderingContext, bones: Promise<number>) {
-  const [room, roomSmall] = [await set(gl, 5, false), await set(gl, 5, true)];
-  const [sky, card] = [await program(gl, SKY_VERTEX, SKY_FRAGMENT), await program(gl, CARD_VERTEX, CARD_FRAGMENT)];
-  const pane = await program(gl, PANE_VERTEX, PANE_FRAGMENT);
-  const skin = BODY_VERTEX(true).replace("BONES", String(await bones));
-  return { room, roomSmall, sky, card, pane, him: await program(gl, skin, BODY_FRAGMENT(false)), himShadow: await program(gl, skin, NOTHING) };
-}
-/** Those for the rest of the way. */
-export async function laterPrograms(gl: WebGL2RenderingContext) {
-  return {
-    hall: await set(gl, 2, false),
-    hallSmall: await set(gl, 2, true),
-    body: await program(gl, BODY_VERTEX(false), BODY_FRAGMENT(false)),
-    plane: await program(gl, BODY_VERTEX(false), BODY_FRAGMENT(true)),
-    bodyShadow: await program(gl, BODY_VERTEX(false), NOTHING),
+const SOURCES = {
+  room: () => [SET_VERTEX(5, false), SET_FRAGMENT(5, false)],
+  roomSmall: () => [SET_VERTEX(5, true), SET_FRAGMENT(5, true)],
+  hall: () => [SET_VERTEX(2, false), SET_FRAGMENT(2, false)],
+  hallSmall: () => [SET_VERTEX(2, true), SET_FRAGMENT(2, true)],
+  sky: () => [SKY_VERTEX, SKY_FRAGMENT],
+  card: () => [CARD_VERTEX, CARD_FRAGMENT],
+  pane: () => [PANE_VERTEX, PANE_FRAGMENT],
+  him: () => [BODY_VERTEX(true), BODY_FRAGMENT(false)],
+  himShadow: () => [BODY_VERTEX(true), NOTHING],
+  nearest: () => [NEAREST_VERTEX, NEAREST_FRAGMENT],
+  body: () => [BODY_VERTEX(false), BODY_FRAGMENT(false)],
+  bodyShadow: () => [BODY_VERTEX(false), NOTHING],
+  plane: () => [BODY_VERTEX(false), BODY_FRAGMENT(true)],
+} satisfies Record<string, () => [string, string]>;
+type Name = keyof typeof SOURCES;
+/**
+ * The programs, each made when it's first asked for (`need`) and then found in `use`. One after the other: all at once they fill the
+ * browser's queue, and the page's own drawing waits behind them.
+ */
+export function programs(gl: WebGL2RenderingContext, bones: Promise<number>) {
+  const use = {} as Record<Name, Program>;
+  const asked = new Map<Name, Promise<void>>();
+  let turn = Promise.resolve();
+  const need = (...names: Name[]) => {
+    for (const name of names) {
+      if (asked.has(name)) continue;
+      turn = turn.then(async () => {
+        const [vertex, fragment] = SOURCES[name]();
+        use[name] = await program(gl, vertex.replace("BONES", name.startsWith("him") ? String(await bones) : ""), fragment);
+      });
+      asked.set(name, turn);
+    }
+    return Promise.all(names.map((name) => asked.get(name)));
   };
+  return { use, need };
 }
 
 /** A file of pack.py: a header, then each piece's numbers, column by column, as steps from one to the next. */
@@ -345,7 +401,7 @@ export async function meshes(gl: WebGL2RenderingContext, url: string): Promise<{
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer());
     gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, triangles, gl.STATIC_DRAW);
     gl.bindVertexArray(null);
-    return { name: m.name, vao, count: m.tris * 3, low: m.lo, size: m.size };
+    return { name: m.name, vao, count: m.tris * 3, low: m.lo, size: m.size, keys: m.keys };
   });
   return { meshes: made, bones: head.bones };
 }
