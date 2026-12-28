@@ -3,7 +3,7 @@
 import { karachiToday } from "@/core/dates";
 import { loadBoardData } from "@/lib/chat/data";
 import { ingestProfile } from "@/lib/profile/ingest";
-import { currentUserId, supabaseServer } from "@/lib/supabase/server";
+import { currentUserId, keepSession, supabaseServer } from "@/lib/supabase/server";
 
 export async function POST(request: Request) {
   let body: unknown;
@@ -23,6 +23,7 @@ export async function POST(request: Request) {
         save: async (profile) => {
           const { error } = await db.from("profiles").upsert(profile);
           if (error) throw new Error(`profiles: ${error.code} ${error.message}`);
+          await keepSession();
         },
       },
       { boards: boardData.boards, today: karachiToday() },

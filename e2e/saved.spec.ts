@@ -2,7 +2,7 @@
 import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 import { messages } from "../src/messages/en";
-import { facts, makePlan } from "./chat";
+import { facts, fakeTurns, makePlan, textBox } from "./chat";
 import { fitsPhone, main, ownDb, tap } from "./page";
 
 process.loadEnvFile(".env.local");
@@ -95,9 +95,12 @@ test("a visitor without a plan saves a competition, finds it on the saved page, 
   const accounts = async () => (await page.context().cookies()).filter((c) => c.name.startsWith("sb-")).length;
   await expect(saveButton(page)).toHaveText(t.save, { timeout: 20_000 });
   expect(await accounts()).toBe(0); // looking makes no account
+  // Safari deletes a cookie written by a script after 7 days, so the server writes the session's cookie too
+  const kept = page.waitForResponse(async (r) => /^sb-[^=]+=[^;]+;.*Max-Age=34560000/m.test((await r.headerValues("set-cookie")).join("\n")));
   await tap(saveButton(page));
   await expect(saveButton(page)).toHaveText(t.saved);
   await expect.poll(accounts).toBeGreaterThan(0); // the button says Saved before the answer is back
+  await kept;
 
   const heading = main(page).getByRole("article").first().getByRole("heading");
   const name = await heading.innerText();
@@ -112,6 +115,28 @@ test("a visitor without a plan saves a competition, finds it on the saved page, 
   await tap(main(page).getByRole("button", { name: messages.settings.data.button }));
   await tap(main(page).getByRole("button", { name: messages.settings.data.confirm }));
   await expect(page.getByRole("heading", { name: messages.settings.data.done })).toBeVisible();
+});
+
+test("a failed request while the plan is made again never swaps the student's account for an empty one", async ({ browser }) => {
+  const made = await makePlan(browser, facts);
+  const context = await browser.newContext({ storageState: made.state });
+  try {
+    const page = await context.newPage();
+    const account = async () => (await context.cookies()).filter((c) => c.name.startsWith("sb-")).map((c) => c.value);
+    const before = await account();
+    await fakeTurns(page, { state: { v: 1, facts, turns: 9, sideRun: 0, focus: null, history: [] }, reply: "", question: null, complete: true });
+    await page.route("**/auth/v1/user", (route) => route.abort());
+    await page.goto("/start");
+    await textBox(page).fill("hello");
+    await page.keyboard.press("Enter");
+    await expect(page.getByText(messages.chat.window.saveError)).toBeVisible();
+    expect(await account()).toEqual(before);
+    await page.goto("/plan");
+    await expect(page).toHaveURL(made.path);
+  } finally {
+    await ownDb(made.state).rpc("delete_my_data");
+    await context.close();
+  }
 });
 
 test("a save that fails changes back and says so; an unknown competition says so too", async ({ page }) => {

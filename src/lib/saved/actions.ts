@@ -3,7 +3,7 @@
 import { refresh } from "next/cache";
 import { z } from "zod";
 import type { SavedKind } from "@/core/saved";
-import { currentUserId, supabaseServer } from "@/lib/supabase/server";
+import { currentUserId, keepSession, supabaseServer } from "@/lib/supabase/server";
 
 const item = z.object({ kind: z.enum(["scholarship", "competition"]), id: z.uuid(), on: z.boolean() });
 
@@ -17,6 +17,7 @@ export async function setSaved(kind: SavedKind, id: string, on: boolean): Promis
     const { data, error } = await db.rpc("set_saved", { p_type: kind, p_id: id, p_on: on });
     if (error) throw new Error(`set_saved: ${error.code}`);
     if (data !== true) return "failed";
+    await keepSession();
   } catch (e) {
     console.error("save item:", (e as Error).message);
     return "failed";

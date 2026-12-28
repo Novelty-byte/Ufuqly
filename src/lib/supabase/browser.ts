@@ -9,9 +9,12 @@ import { createBrowserClient } from "@supabase/ssr";
 export async function ensureSession(): Promise<void> {
   const db = createBrowserClient(process.env.NEXT_PUBLIC_SUPABASE_URL as string, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY as string, {
     cookieOptions: { secure: window.location.protocol === "https:" },
+    auth: { autoRefreshToken: false }, // the server refreshes it (src/proxy.ts), so its cookie lasts: see keepSession
   });
-  const { data } = await db.auth.getUser();
+  const { data, error: unknown } = await db.auth.getUser();
   if (data.user) return;
+  // A new account takes the place of the one that holds the student's plan. So when the request itself failed, stop here.
+  if (unknown && (!unknown.status || unknown.status === 429 || unknown.status >= 500)) throw unknown;
   const { error } = await db.auth.signInAnonymously();
   if (error) throw error;
 }

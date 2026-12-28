@@ -1,5 +1,5 @@
 import "server-only";
-import { createServerClient } from "@supabase/ssr";
+import { createServerClient, DEFAULT_COOKIE_OPTIONS } from "@supabase/ssr";
 import { io } from "next/cache";
 import { cookies } from "next/headers";
 import { accountOf, type Account } from "@/core/google";
@@ -38,6 +38,15 @@ export async function currentUserId(db: Awaited<ReturnType<typeof supabaseServer
 export async function currentAccount(db: Awaited<ReturnType<typeof supabaseServer>>): Promise<Account | null> {
   const { data } = await db.auth.getClaims();
   return accountOf(data?.claims);
+}
+
+/**
+ * The browser makes the student's session itself (browser.ts), and Safari deletes a cookie written by a script after 7
+ * days. Written again by the server, it lasts. Only where cookies can be set: a route or an action.
+ */
+export async function keepSession(): Promise<void> {
+  const store = await cookies();
+  for (const { name, value } of store.getAll()) if (value && name.startsWith("sb-")) store.set(name, value, DEFAULT_COOKIE_OPTIONS);
 }
 
 /** Forgets a Google sign-in that isn't finished. */
