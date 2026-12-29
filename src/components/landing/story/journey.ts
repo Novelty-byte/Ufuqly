@@ -49,7 +49,7 @@ const STAIRS: Way = {
     return SILL - 0.06 * Math.log(1 + Math.exp((SILL - z) / 0.06));
   },
 };
-const carries = firm([-0.265, 0.0, 0.862], [-0.5, 0.8, 0], LIFT, -4);
+const carries = firm([-0.335, 0.0, 0.872], [-0.5, 0.8, 0], LIFT, -4);
 const loose = arm([0.235, -0.17, 0.99], [0.7, 0.8, -0.2], [-0.05, -0.8, -0.3], PAPERS.fingers, 10);
 export function apronAt(t: number, s: number): Actor {
   const y = keyed([[5.84, -3.2], [6.98, -0.78], [7.5, -0.78], [8.02, 0.45]] as const, t, (k) => k * k * (3 - 2 * k) * 0.35 + k * 0.65);

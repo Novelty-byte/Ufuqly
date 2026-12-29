@@ -1714,6 +1714,18 @@ html[data-intro] .wordmark-bottom {
   @media (orientation: landscape) {
     .story li:nth-child(5) > .story-caption {
       inset: auto max(1.5rem, (100vw - 84rem) / 2) calc(100lvh - 100svh + 1.5rem) auto;
+      /* the chat button is in the middle */
+      max-width: min(23rem, 50vw - 9rem);
+      transform-origin: 100% 100%;
+    }
+  }
+  /* on a phone held sideways all of them do: at the top they'd cover his face */
+  @media (orientation: landscape) and (height < 30rem) {
+    .story li > .story-caption {
+      inset: auto 1.5rem calc(100lvh - 100svh + 1rem) auto;
+      max-width: calc(50vw - 9rem);
+      padding: 0.4rem 0.6rem;
+      font-size: 0.9375rem;
       transform-origin: 100% 100%;
     }
   }
