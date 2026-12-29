@@ -13,6 +13,15 @@ vec3 tone(vec3 light) {
 /** Too fine to see; it keeps dark walls from showing steps. */
 float grain(vec2 p) { return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715)))) - 0.5; }
 `;
+/** Where a point lies in the shadow picture, a little off its own surface. The points work it out, not the pixels. */
+const FROM = /* glsl */ `
+uniform mat4 uShadowView;
+/** The lamp's size, how far a point steps off its own surface, and the nearest and furthest that the shadow picture sees (0: a sun). */
+uniform vec4 uSoft;
+out vec4 vFrom;
+`;
+/** How far round a place a shadow's edge can reach, as a part of the shadow picture. */
+const WIDEST = 0.02;
 /**
  * How much of the first lamp reaches a point past him. As with a real lamp the shadow is sharp where something touches and gets softer with
  * its distance: first a few looks for how far off that something is, then as wide a blur as that needs, turned a little at each pixel.
@@ -20,35 +29,29 @@ float grain(vec2 p) { return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.
 const SHADOW = /* glsl */ `
 uniform highp sampler2DShadow uShadow;
 uniform highp sampler2D uDeep;
-uniform mat4 uShadowView;
-/** The lamp's size, how far a point steps off its own surface, and the nearest and furthest that the shadow picture sees (0: a sun). */
 uniform vec4 uSoft;
-/** The shadow picture made small: the nearest thing round each place. Where that is further off than the point, no shadow can be. */
-uniform highp sampler2D uNearest;
+in vec4 vFrom;
 float metres(float z) { return uSoft.w > 0.0 ? uSoft.z * uSoft.w / (uSoft.w - z * (uSoft.w - uSoft.z)) : z; }
-float past(vec3 p, vec3 n) {
-  vec4 q = uShadowView * vec4(p + n * uSoft.y, 1.0);
-  vec3 s = q.xyz / q.w * 0.5 + 0.5;
-  if (q.w <= 0.0 || abs(s.x - 0.5) > 0.48 || abs(s.y - 0.5) > 0.48 || s.z > 1.0 || texture(uNearest, s.xy).r >= s.z) return 1.0;
+float past() {
+  vec3 s = vFrom.xyz / vFrom.w * 0.5 + 0.5;
+  if (vFrom.w <= 0.0 || abs(s.x - 0.5) > 0.49 || abs(s.y - 0.5) > 0.49 || s.z > 1.0) return 1.0;
   float a = 6.2832 * (grain(gl_FragCoord.xy) + 0.5), here = metres(s.z), off = 0.0, met = 0.0;
-  for (int i = 0; i < 6; i++) {
-    float t = a + float(i) * 2.39996, z = texture(uDeep, s.xy + 0.016 * sqrt((float(i) + 0.3) / 6.0) * vec2(cos(t), sin(t))).r;
+  for (int i = 0; i < 4; i++) {
+    float t = a + float(i) * 2.39996, z = texture(uDeep, s.xy + ${WIDEST} * sqrt((float(i) + 0.3) / 4.0) * vec2(cos(t), sin(t))).r;
     if (z < s.z) { off += metres(z); met += 1.0; }
   }
   // all lit or all in the shadow: only its edge needs the many looks
   if (met < 0.5) return 1.0;
-  if (met > 5.5) return 0.0;
+  if (met > 3.5) return 0.0;
   off /= met;
-  float wide = clamp(uSoft.x * (here - off) / (uSoft.w > 0.0 ? off * here : 1.0), 0.0011, 0.016), sum = 0.0;
-  for (int i = 0; i < 14; i++) {
-    float r = sqrt((float(i) + 0.5) / 14.0), t = a + float(i) * 2.39996;
+  float wide = clamp(uSoft.x * (here - off) / (uSoft.w > 0.0 ? off * here : 1.0), 0.0014, ${WIDEST}), sum = 0.0;
+  for (int i = 0; i < 10; i++) {
+    float r = sqrt((float(i) + 0.5) / 10.0), t = a + float(i) * 2.39996;
     sum += texture(uShadow, vec3(s.xy + wide * r * vec2(cos(t), sin(t)), s.z));
   }
-  return smoothstep(0.0, 1.0, sum / 14.0);
+  return smoothstep(0.0, 1.0, sum / 10.0);
 }
 `;
-/** How many points across the small one of the two shadow pictures is. */
-export const NEAREST = 96;
 const HEAD = `#version 300 es
 precision highp float;
 precision highp int;
@@ -57,52 +60,57 @@ const COLOR = /* glsl */ `vec3 paint(vec3 c) { return mix(c / 12.92, pow((c + 0.
 
 /**
  * The places. Their light was baked in Blender, lamp by lamp, so every lamp can be turned up and down: in grey pictures for the
- * large pieces, in the points themselves for the small ones. `lamps`: how many of them the place has.
+ * large pieces, in the points themselves for the small ones. One of the lamps he can stand in the way of (`uKey`), up to four more stay as they are.
  */
-const SET_VERTEX = (lamps: number, small: boolean) => HEAD + COLOR + /* glsl */ `
+const SET_VERTEX = (small: boolean) => HEAD + COLOR + FROM + /* glsl */ `
 layout(location = 0) in vec3 aPlace;
 layout(location = 1) in vec3 aNormal;
 layout(location = 2) in vec3 aColor;
 uniform vec3 uLow, uSize;
 uniform mat4 uView;
-out vec3 vPlace, vNormal, vColor;
+out vec3 vColor;
 ${small ? /* glsl */ `
 layout(location = 3) in vec4 aLit;
-${lamps > 4 ? "layout(location = 4) in float aLast;" : ""}
-out float vLit[${lamps}];` : /* glsl */ `
+layout(location = 4) in float aLast;
+uniform float uIsKey[5];
+out vec4 vRest;
+out float vKey;` : /* glsl */ `
 layout(location = 3) in vec2 aLight;
-out vec2 vLight;`}
+out vec2 vLight;
+out vec3 vPlace;`}
 void main() {
-  vPlace = uLow + aPlace * uSize;
-  vNormal = aNormal;
+  vec4 p = vec4(uLow + aPlace * uSize, 1.0);
   vColor = paint(aColor);
-  ${small ? Array.from({ length: lamps }, (_, i) => `vLit[${i}] = ${i < 4 ? `aLit[${i}]` : "aLast"};`).join(" ") : "vLight = aLight;"}
-  gl_Position = uView * vec4(vPlace, 1.0);
+  vFrom = uShadowView * vec4(p.xyz + normalize(aNormal) * uSoft.y, 1.0);
+  ${small ? /* glsl */ `
+  vRest = aLit;
+  vKey = dot(aLit, vec4(uIsKey[0], uIsKey[1], uIsKey[2], uIsKey[3])) + aLast * uIsKey[4];` : "vLight = aLight;\n  vPlace = p.xyz;"}
+  gl_Position = uView * p;
 }`;
-const SET_FRAGMENT = (lamps: number, small: boolean) => HEAD + TONE + SHADOW + /* glsl */ `
-in vec3 vPlace, vNormal, vColor;
-${small ? `in float vLit[${lamps}];` : `in vec2 vLight;\nuniform sampler2D ${Array.from({ length: lamps }, (_, i) => `uLamp${i}`).join(", ")};`}
-uniform vec3 uGlow[${lamps}];
-/** The lamp that he can stand in the way of. */
-uniform int uKey;
-uniform float uFade;
+const SET_FRAGMENT = (small: boolean) => HEAD + TONE + SHADOW + /* glsl */ `
+in vec3 vColor;
+${small ? "in vec4 vRest;\nin float vKey;" : "in vec2 vLight;\nin vec3 vPlace;\nuniform sampler2D uKeyLight, uRest;\nuniform bool uTiles;"}
+uniform vec3 uGlow[4], uKey;
 out vec4 color;
 void main() {
-  float lit[${lamps}];
-  ${Array.from({ length: lamps }, (_, i) => `lit[${i}] = ${small ? `vLit[${i}]` : `texture(uLamp${i}, vLight).r`};`).join(" ")}
-  vec3 light = vec3(0.0), key = vec3(0.0);
-  for (int i = 0; i < ${lamps}; i++) {
-    vec3 its = uGlow[i] * (lit[i] * lit[i]);
-    if (i == uKey) key = its; else light += its;
-  }
+  vec4 rest = ${small ? "vRest" : "texture(uRest, vLight)"};
+  float lit = ${small ? "vKey" : "texture(uKeyLight, vLight).r"};
+  rest *= rest;
+  vec3 light = uGlow[0] * rest.x + uGlow[1] * rest.y + uGlow[2] * rest.z + uGlow[3] * rest.w, key = uKey * (lit * lit);
   // his shadow is looked for only where the lamp's light would show
-  if (key.r > 0.02 * light.b + 0.003) key *= past(vPlace, normalize(vNormal));
-  light += key;
-  color = vec4(tone(vColor * light) * uFade + grain(gl_FragCoord.xy) / 255.0, 1.0);
+  if (key.r > 0.02 * light.b + 0.003) key *= past();
+  light += key;${small ? "" : /* glsl */ `
+  // the joints between the airport's tiles, 12 mm wide each 1.2 m: how much of this point they take, also where they're thinner than it
+  if (uTiles && abs(vPlace.z) < 0.001) {
+    vec2 q = vPlace.xy + vec2(0.0, 0.6), wide = fwidth(q), joint = clamp((0.006 + 0.5 * wide - abs(q - round(q / 1.2) * 1.2)) / wide, 0.0, 1.0);
+    joint = min(joint, 0.012 / wide);
+    light *= 1.0 - 0.96 * max(joint.x, joint.y);
+  }`}
+  color = vec4(tone(vColor * light) + grain(gl_FragCoord.xy) / 255.0, 1.0);
 }`;
 
-/** Him, what he carries, and the plane: lit by up to four plain lamps, set to match the baked ones. */
-const BODY_VERTEX = (skin: boolean) => HEAD + COLOR + /* glsl */ `
+/** Him, what he carries, and the plane: lit by up to four plain lamps, set to match the baked ones. The first one is worked out for each pixel, the soft others for each point. */
+const BODY_VERTEX = (skin: boolean, shown = true) => HEAD + COLOR + FROM + /* glsl */ `
 layout(location = 0) in vec3 aPlace;
 layout(location = 1) in vec3 aNormal;
 layout(location = 2) in vec3 aColor;
@@ -110,9 +118,11 @@ layout(location = 3) in vec2 aLight;
 layout(location = 4) in float aShade;
 uniform vec3 uLow, uSize;
 uniform mat4 uView, uModel;
-out vec3 vPlace, vNormal, vColor;
+uniform vec4 uAt[4];
+uniform vec3 uGlow[4];
+uniform vec3 uUp, uDown;
+out vec3 vPlace, vNormal, vColor, vSoft;
 out vec2 vLight;
-out float vShade;
 ${skin ? /* glsl */ `
 layout(location = 5) in uvec4 aBones;
 layout(location = 6) in vec4 aHold;
@@ -124,29 +134,31 @@ uniform vec3 uFace;
 ` : ""}
 void main() {
   vec4 p = vec4(uLow + aPlace * uSize, 1.0);
-  vec3 n = aNormal;
   ${skin ? /* glsl */ `
   p.xyz += aSmile * uFace.x + aAnnoyed * uFace.y + aBlink * uFace.z;
   mat3x4 m = mat3x4(0.0);
   for (int i = 0; i < 4; i++) { int b = int(aBones[i]) * 3; m += aHold[i] * mat3x4(uBones[b], uBones[b + 1], uBones[b + 2]); }
-  p = vec4(p * m, 1.0);
-  n = vec4(n, 0.0) * m;` : ""}
-  vPlace = (uModel * p).xyz;
-  vNormal = mat3(uModel) * n;
-  vColor = paint(aColor);
+  p = vec4(p * m, 1.0);` : ""}
+  p = uModel * p;
+  gl_Position = uView * p;
+  ${shown ? /* glsl */ `
+  vPlace = p.xyz;
+  vNormal = normalize(mat3(uModel) * ${skin ? "(vec4(aNormal, 0.0) * m)" : "aNormal"});
+  vColor = paint(aColor) * aShade;
   vLight = aLight;
-  vShade = aShade;
-  gl_Position = uView * vec4(vPlace, 1.0);
+  vFrom = uShadowView * vec4(vPlace + vNormal * uSoft.y, 1.0);
+  vSoft = mix(uDown, uUp, 0.5 + 0.5 * vNormal.z);
+  for (int i = 1; i < 4; i++) {
+    vec3 way = uAt[i].w > 0.0 ? uAt[i].xyz - vPlace : uAt[i].xyz;
+    vSoft += uGlow[i] * clamp((dot(vNormal, normalize(way)) + 0.25) / 1.25, 0.0, 1.0) / (uAt[i].w > 0.0 ? dot(way, way) + uAt[i].w : 1.0);
+  }` : ""}
 }`;
 const BODY_FRAGMENT = (picture: boolean) => HEAD + TONE + SHADOW + COLOR + /* glsl */ `
-in vec3 vPlace, vNormal, vColor;
+in vec3 vPlace, vNormal, vColor, vSoft;
 in vec2 vLight;
-in float vShade;
 uniform vec4 uAt[4];
 uniform vec3 uGlow[4];
-uniform vec3 uUp, uDown;
 uniform int uGate;
-uniform float uFade;
 ${picture ? "uniform sampler2D uPicture;" : ""}
 out vec4 color;
 /** What the first lamp's light has to pass: the room's window, or the fins of the glass wall. */
@@ -164,37 +176,68 @@ float gate(vec3 p, vec3 way) {
   return 1.0;
 }
 void main() {
-  vec3 n = normalize(vNormal), light = mix(uDown, uUp, 0.5 + 0.5 * n.z);
+  vec3 n = normalize(vNormal), light = vSoft, way = uAt[0].w > 0.0 ? uAt[0].xyz - vPlace : uAt[0].xyz;
   if (!gl_FrontFacing) n = -n;
-  for (int i = 0; i < 4; i++) {
-    vec3 way = uAt[i].w > 0.0 ? uAt[i].xyz - vPlace : uAt[i].xyz;
-    float far = uAt[i].w > 0.0 ? dot(way, way) + uAt[i].w : 1.0;
-    way = normalize(way);
-    float soft = i == 0 ? 0.08 : 0.25, k = clamp((dot(n, way) + soft) / (1.0 + soft), 0.0, 1.0) / far;
-    if (i == 0 && k > 0.0 && uGlow[0].r + uGlow[0].b > 0.0) {
-      k *= gate(vPlace, way);
-      if (k > 0.0) k *= past(vPlace, n);
-    }
-    light += uGlow[i] * k;
-  }
+  float far = uAt[0].w > 0.0 ? dot(way, way) + uAt[0].w : 1.0;
+  way = normalize(way);
+  float k = clamp((dot(n, way) + 0.08) / 1.08, 0.0, 1.0) / far;
+  if (k > 0.0) k *= gate(vPlace, way);
+  if (k > 0.0) k *= past();
+  light += uGlow[0] * k;
   vec3 base = vColor;
   ${picture ? "base *= paint(texture(uPicture, vLight).rgb);" : ""}
-  vec3 c = tone(base * light * vShade);
-  color = vec4(c + grain(gl_FragCoord.xy) / 255.0, 1.0) * uFade;
+  color = vec4(tone(base * light) + grain(gl_FragCoord.xy) / 255.0, 1.0);
 }`;
 const NOTHING = HEAD + "void main() {}";
-/** The nearest distance in the shadow picture, as far round each place as SHADOW looks for it. */
-const NEAREST_VERTEX = HEAD + /* glsl */ `
-void main() { gl_Position = vec4(gl_VertexID == 1 ? 3.0 : -1.0, gl_VertexID == 2 ? 3.0 : -1.0, 0.0, 1.0); }`;
-const NEAREST_FRAGMENT = HEAD + /* glsl */ `
-uniform highp sampler2D uDeep;
+/** One triangle over the whole picture. */
+const ALL_VERTEX = HEAD + /* glsl */ `
+out vec2 vAt;
 void main() {
-  int size = textureSize(uDeep, 0).x;
-  ivec2 middle = ivec2(gl_FragCoord.xy * float(size) / ${NEAREST}.0);
-  float near = 1.0;
-  // each fourth point, 0.021 to each side: half a point of this picture and the widest look
-  for (int y = -8; y <= 8; y++) for (int x = -8; x <= 8; x++) near = min(near, texelFetch(uDeep, clamp(middle + 4 * ivec2(x, y), ivec2(0), ivec2(size - 1)), 0).r);
-  gl_FragDepth = near;
+  vAt = vec2(gl_VertexID == 1 ? 2.0 : 0.0, gl_VertexID == 2 ? 2.0 : 0.0);
+  gl_Position = vec4(vAt * 2.0 - 1.0, 0.0, 1.0);
+}`;
+/** Up to four lamps' grey pictures in one, so a point of the room looks once and not four times. */
+const TOGETHER_FRAGMENT = HEAD + /* glsl */ `
+in vec2 vAt;
+uniform sampler2D uOne, uTwo, uThree, uFour;
+out vec4 color;
+void main() { color = vec4(texture(uOne, vAt).r, texture(uTwo, vAt).r, texture(uThree, vAt).r, texture(uFour, vAt).r); }`;
+/**
+ * The finished picture on its way to the screen, with its steps smoothed (Lottes' FXAA 3): where an edge runs along a point, how far it is
+ * to both ends of that step tells how much of what lies beyond the edge the point takes. The cards' letters stay as they are: where one
+ * is, the picture's fourth number is 0.
+ */
+const SMOOTH_FRAGMENT = HEAD + /* glsl */ `
+in vec2 vAt;
+uniform sampler2D uPicture;
+uniform vec2 uStep;
+out vec4 color;
+float bright(vec2 at) { return dot(texture(uPicture, at).rgb, vec3(0.299, 0.587, 0.114)); }
+void main() {
+  vec4 here = texture(uPicture, vAt);
+  color = vec4(here.rgb, 1.0);
+  if (here.a < 0.5) return;
+  vec2 x = vec2(uStep.x, 0.0), y = vec2(0.0, uStep.y);
+  float m = dot(here.rgb, vec3(0.299, 0.587, 0.114)), n = bright(vAt + y), s = bright(vAt - y), e = bright(vAt + x), w = bright(vAt - x);
+  float low = min(m, min(min(n, s), min(e, w))), high = max(m, max(max(n, s), max(e, w))), range = high - low;
+  if (range < max(0.03, 0.125 * high)) return;
+  float ne = bright(vAt + x + y), nw = bright(vAt - x + y), se = bright(vAt + x - y), sw = bright(vAt - x - y);
+  bool level = 2.0 * abs(n + s - 2.0 * m) + abs(ne + se - 2.0 * e) + abs(nw + sw - 2.0 * w) >= 2.0 * abs(e + w - 2.0 * m) + abs(ne + nw - 2.0 * n) + abs(se + sw - 2.0 * s);
+  float one = level ? s : w, two = level ? n : e;
+  bool first = abs(one - m) >= abs(two - m);
+  vec2 over = (level ? y : x) * (first ? -1.0 : 1.0), along = level ? x : y, at = vAt + 0.5 * over, a = at, b = at;
+  float middle = 0.5 * (m + (first ? one : two)), enough = 0.25 * max(abs(one - m), abs(two - m)), da = 0.0, db = 0.0;
+  bool endA = false, endB = false;
+  for (int i = 0; i < 9 && !(endA && endB); i++) {
+    vec2 far = along * (i < 5 ? 1.0 : i < 7 ? 2.0 : 4.0);
+    if (!endA) { a -= far; da = bright(a) - middle; endA = abs(da) >= enough; }
+    if (!endB) { b += far; db = bright(b) - middle; endB = abs(db) >= enough; }
+  }
+  float toA = level ? vAt.x - a.x : vAt.y - a.y, toB = level ? b.x - vAt.x : b.y - vAt.y;
+  float off = ((toA < toB ? da : db) < 0.0) != (m < middle) ? 0.5 - min(toA, toB) / (toA + toB) : 0.0;
+  // a single point that stands out is a detail or a spark: softened a little
+  float alone = smoothstep(0.0, 1.0, abs((2.0 * (n + s + e + w) + ne + nw + se + sw) / 12.0 - m) / range);
+  color.rgb = texture(uPicture, vAt + over * max(off, 0.3 * alone * alone)).rgb;
 }`;
 
 /** The sky behind everything, by how high one looks: a night with a few stars, or a clear morning. */
@@ -286,18 +329,17 @@ async function program(gl: WebGL2RenderingContext, vertex: string, fragment: str
 }
 
 const SOURCES = {
-  room: () => [SET_VERTEX(5, false), SET_FRAGMENT(5, false)],
-  roomSmall: () => [SET_VERTEX(5, true), SET_FRAGMENT(5, true)],
-  hall: () => [SET_VERTEX(2, false), SET_FRAGMENT(2, false)],
-  hallSmall: () => [SET_VERTEX(2, true), SET_FRAGMENT(2, true)],
+  large: () => [SET_VERTEX(false), SET_FRAGMENT(false)],
+  small: () => [SET_VERTEX(true), SET_FRAGMENT(true)],
   sky: () => [SKY_VERTEX, SKY_FRAGMENT],
   card: () => [CARD_VERTEX, CARD_FRAGMENT],
   pane: () => [PANE_VERTEX, PANE_FRAGMENT],
   him: () => [BODY_VERTEX(true), BODY_FRAGMENT(false)],
-  himShadow: () => [BODY_VERTEX(true), NOTHING],
-  nearest: () => [NEAREST_VERTEX, NEAREST_FRAGMENT],
+  himShadow: () => [BODY_VERTEX(true, false), NOTHING],
+  smooth: () => [ALL_VERTEX, SMOOTH_FRAGMENT],
+  together: () => [ALL_VERTEX, TOGETHER_FRAGMENT],
   body: () => [BODY_VERTEX(false), BODY_FRAGMENT(false)],
-  bodyShadow: () => [BODY_VERTEX(false), NOTHING],
+  bodyShadow: () => [BODY_VERTEX(false, false), NOTHING],
   plane: () => [BODY_VERTEX(false), BODY_FRAGMENT(true)],
 } satisfies Record<string, () => [string, string]>;
 type Name = keyof typeof SOURCES;
@@ -446,6 +488,8 @@ export function lens(degrees: number, shape: number, near: number, far: number, 
   return new Float32Array([f / shape, 0, 0, 0, 0, f * part, 0, 0, 0, part - 1, (far + near) / (near - far), -1, 0, 0, (2 * far * near) / (near - far), 0]);
 }
 export const flatLens = (half: number, near: number, far: number) => new Float32Array([1 / half, 0, 0, 0, 0, 1 / half, 0, 0, 0, 0, 2 / (near - far), 0, 0, 0, (far + near) / (near - far), 1]);
+/** Only a part of what a lens sees, filling the picture: its middle (-1 to 1, across and up) and how much of the half it reaches to each side. */
+export const cropped = ([x, y, half]: V, m: Float32Array) => both4([1 / half, 0, 0, 0, 0, 1 / half, 0, 0, 0, 0, 1, 0, -x / half, -y / half, 0, 1], m);
 /** The way back of any 4 by 4 table. */
 export function undo(m: ArrayLike<number>) {
   const a = Array.from({ length: 4 }, (_, r) => Array.from({ length: 8 }, (_, c) => (c < 4 ? m[c * 4 + r] : c - 4 === r ? 1 : 0)));

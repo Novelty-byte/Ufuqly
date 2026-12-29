@@ -11,8 +11,8 @@ const quiet = () => new Promise<void>((done) => (window.requestIdleCallback ? wi
 const MOMENTS = [0.6, 1.95, 3.6, 4.6, 5.3, 6.2, 6.8, 7.9, 8.5];
 /** The film never draws more points than this: about what a small laptop's own graphics can do. */
 const MOST = 2_300_000;
-/** A picture may take this long, in milliseconds: of the 16.7 between two, the page and the browser need some too. */
-const ENOUGH = 10;
+/** Fewer points than this part of what the screen would have, across, look worn out. */
+const LEAST = 0.75;
 
 /**
  * Plays the story: the page's scroll is its time. Everything is fetched and made ready once the page itself is there and
@@ -48,6 +48,7 @@ export function StoryFilm() {
     let rest = 20_000; // how long all has to go well before it tries more points again
     let tried = false;
     let part = 1; // how much of the screen's height the scenes take
+    let whole = false; // whether every place is there: getting them ready may hold up a picture too
 
     const fit = () => {
       const { clientWidth: w, clientHeight: h } = stage;
@@ -84,18 +85,17 @@ export function StoryFilm() {
         scenes[at].setAttribute("data-on", "true");
         scene = at;
       }
-      if (film && now - moved < 200) waits.push(wait);
-      if (waits.length === 30) {
+      if (whole && now - moved < 200) waits.push(wait);
+      if (waits.length === 60) {
         const late = waits.filter((ms) => ms > 1.5 * least).length;
-        const usual = waits.reduce((sum, ms) => sum + ms) / waits.length;
         waits = [];
         if (late > 3) {
           changed = now;
           // more points were too many after all: the next try waits longer
           if (tried) rest *= 4;
           tried = false;
-          if (fine > 0.5) {
-            fine = Math.max(0.5, fine * Math.min(0.9, Math.max(0.7, least / usual)));
+          if (fine > LEAST) {
+            fine = Math.max(LEAST, fine * 0.92);
             fit();
           }
         }
@@ -134,7 +134,6 @@ export function StoryFilm() {
       if (gone) return made.stop();
       if (mine !== turn) return;
       const seen = new Set<number>();
-      let slowest = 0;
       const rehearse = async () => {
         for (const time of MOMENTS) {
           if (seen.has(time) || !made.has(time)) continue;
@@ -145,17 +144,6 @@ export function StoryFilm() {
           made.draw(time, 0, part);
           draw(performance.now());
           await frame();
-          await quiet();
-          if (gone || mine !== turn) return;
-          slowest = Math.max(slowest, made.took(time, part));
-          draw(performance.now());
-        }
-        if (slowest > ENOUGH) {
-          fine = Math.max(0.5, fine * Math.sqrt(ENOUGH / slowest));
-          changed = performance.now();
-          slowest = 0;
-          fit();
-          draw(performance.now());
         }
       };
       await rehearse();
@@ -170,6 +158,7 @@ export function StoryFilm() {
       film = made;
       await made.all;
       await rehearse();
+      whole = mine === turn;
     };
     // A visitor who saves data, no WebGL, or a file that didn't arrive: the still pictures stay.
     const { connection } = navigator as { connection?: { saveData?: boolean; effectiveType?: string } };
@@ -193,6 +182,7 @@ export function StoryFilm() {
       event.preventDefault();
       turn++;
       film = undefined;
+      whole = false;
       delete stage.dataset.live;
     };
     const back = () => void make().catch(() => {});

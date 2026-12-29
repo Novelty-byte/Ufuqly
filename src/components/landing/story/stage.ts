@@ -1,7 +1,7 @@
 import { AT, CELL, cut, drawCards, SIGN, type StoryText } from "./cards";
 import { deskCards, pop, type Flat } from "./desk-cards";
 import { busyAt, cameraAt, CUTS, ease, lampsAt, poseAt, span, type Camera } from "./film";
-import { both4, flatLens, lens, look, meshes, NEAREST, picture, programs, undo, type Mesh, type Program } from "./gl";
+import { both4, flatLens, lens, look, cropped, meshes, picture, programs, undo, type Mesh, type Program } from "./gl";
 import { LIFT, PAPERS, PULL } from "./holds";
 import { apronAt, apronCamera, flightAt, hallAt, hallCamera, SILL, skyCamera, type Actor } from "./journey";
 import { about, add, both, Rig, times, unit, type Pose, type V } from "./rig";
@@ -15,8 +15,8 @@ type Lamp = { at: readonly [number, number, number, number]; glow: V };
 /** All that lights him in one place. `from`: how the first lamp sees him, `soft`: see SHADOW in gl.ts; `gate`: what its light has to pass. */
 type Light = { on: readonly Lamp[]; up: V; down: V; gate: number; from: Float32Array; soft: readonly [number, number, number, number] };
 type Thing = readonly [Mesh, Float32Array];
-/** A place of the film: its large pieces, its small ones, its lamps in alphabetical order. */
-type Set = { meshes: Mesh[]; light: WebGLTexture[]; lamps: string[] };
+/** A place of the film: its small pieces, its large ones, its lamps in alphabetical order, the light pictures of those he can stand in the way of, and of the rest. */
+type Set = { meshes: Mesh[]; lamps: string[]; keys: Record<string, WebGLTexture>; rest: WebGLTexture };
 
 const LAMP: V = [-0.318, -0.862, 1.27];
 const ROOM_SUN = unit([-0.9, 0.1, 0.37]);
@@ -26,7 +26,7 @@ const SKY_SUN = unit([-0.55, -0.5, 0.62]);
 const NOWHERE: Lamp = { at: [0, 0, 1, 0], glow: [0, 0, 0] };
 /** Something dark under his floor, or the sky would shine through between the boards. */
 const UNDER: Flat = { cut: cut(AT.tick, 216, 16, 24, 24), size: [3.8, 6], at: [0, -1, -0.05], right: [1, 0, 0], up: [0, 1, 0], tint: [0.03, 0.02, 0.02, 1] };
-const DARK = 1536;
+const DARK = 768;
 const STILL = placed([0, 0, 0]);
 const NIGHT = [[0.16, 0.27, 0.42], [0.1, 0.18, 0.33], [0.06, 0.11, 0.24], [0.04, 0.07, 0.17]];
 const DAY = [[1, 0.86, 0.72], [0.95, 0.89, 0.84], [0.72, 0.84, 0.92], [0.44, 0.63, 0.8]];
@@ -45,40 +45,69 @@ function whereAt(t: number) {
  * the scenes take: under that stand the captions. It's ready as soon as the place at the moment `from` is; `has(t)` tells which others are.
  */
 export async function mountStory(canvas: HTMLCanvasElement, files: StoryFiles, lamps: Lamps, text: StoryText, fonts: { head: string; body: string; comic: string }, from = 0) {
-  const gl = canvas.getContext("webgl2", { antialias: true, alpha: false, stencil: true, powerPreference: "high-performance" });
+  const gl = canvas.getContext("webgl2", { antialias: false, alpha: false, depth: false, powerPreference: "high-performance" });
   if (!gl) throw new Error("story: no WebGL");
+  const nothing = gl.createVertexArray();
+  const bind = (slot: number, it: WebGLTexture) => {
+    gl.activeTexture(gl.TEXTURE0 + slot);
+    gl.bindTexture(gl.TEXTURE_2D, it);
+  };
+  const texture = (format: number, wide: number, high: number, look: number) => {
+    const it = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, it);
+    gl.texStorage2D(gl.TEXTURE_2D, 1, format, wide, high);
+    for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, look], [gl.TEXTURE_MAG_FILTER, look], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+    return it;
+  };
+  /** Something to draw into. */
+  const frame = (at: number, it: WebGLTexture) => {
+    const into = gl.createFramebuffer();
+    gl.bindFramebuffer(gl.FRAMEBUFFER, into);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, at, gl.TEXTURE_2D, it, 0);
+    return into;
+  };
+  const together = (grey: WebGLTexture[]) => {
+    const size = 1024;
+    const it = texture(gl.RGBA8, size, size, gl.LINEAR);
+    frame(gl.COLOR_ATTACHMENT0, it);
+    gl.disable(gl.DEPTH_TEST);
+    gl.disable(gl.SCISSOR_TEST);
+    gl.viewport(0, 0, size, size);
+    gl.useProgram(use.together.it);
+    ["uOne", "uTwo", "uThree", "uFour"].forEach((name, i) => {
+      bind(i, grey[i] ?? grey[0]);
+      gl.uniform1i(use.together.at(name), i);
+    });
+    gl.bindVertexArray(nothing);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    gl.enable(gl.DEPTH_TEST);
+    grey.forEach((picture) => gl.deleteTexture(picture));
+    return it;
+  };
   const place = async (name: string): Promise<Set> => {
     const its = Object.keys(lamps).filter((n) => n.startsWith(`${name}-`)).sort();
-    const [{ meshes: m }, ...light] = await Promise.all([meshes(gl, files[name]), ...its.map((n) => picture(gl, files[n], true))]);
-    return { meshes: m, light, lamps: its };
+    const [{ meshes: m }, , ...light] = await Promise.all([meshes(gl, files[name]), need("together"), ...its.map((n) => picture(gl, files[n], true))]);
+    const isKey = (n: string) => /lamp|sun/.test(n);
+    const others = light.filter((_, i) => !isKey(its[i]));
+    // what hides others comes first
+    return { meshes: m.reverse(), lamps: its, keys: Object.fromEntries(its.map((n, i) => [n, light[i]]).filter(([n]) => isKey(n as string))), rest: others.length > 1 ? together(others) : others[0] };
   };
   // the first place, the cards and the programs get ready side by side: each of them waits for something else
   const student = meshes(gl, files.him);
   const { use, need } = programs(gl, student.then(({ bones }) => bones!.length));
   const start = whereAt(from).i;
-  const first = Promise.all([need(...(start ? ["hall", "hallSmall"] as const : ["room", "roomSmall"] as const), "sky", "card", "pane", "him", "himShadow", "nearest"), start ? undefined : place("room")]);
+  const first = Promise.all([need("large", "small", "sky", "card", "pane", "him", "himShadow", "smooth"), start ? undefined : place("room")]);
   first.catch(() => {});
   const [him, cards] = await Promise.all([student, drawCards(text, fonts)]);
   const sheet = await picture(gl, cards.canvas);
   const rig = new Rig(him.bones!);
 
-  /** A picture of distances, as his shadow is drawn from. */
-  const distances = (size: number, look: number, compare: number) => {
-    const it = gl.createTexture();
-    gl.bindTexture(gl.TEXTURE_2D, it);
-    gl.texStorage2D(gl.TEXTURE_2D, 1, gl.DEPTH_COMPONENT24, size, size);
-    for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, look], [gl.TEXTURE_MAG_FILTER, look], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_COMPARE_MODE, compare], [gl.TEXTURE_COMPARE_FUNC, gl.LEQUAL]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
-    const into = gl.createFramebuffer();
-    gl.bindFramebuffer(gl.FRAMEBUFFER, into);
-    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, it, 0);
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-    return { it, into };
-  };
-  const shade = distances(DARK, gl.LINEAR, gl.COMPARE_REF_TO_TEXTURE);
-  const nearest = distances(NEAREST, gl.NEAREST, gl.NONE);
+  const shade = texture(gl.DEPTH_COMPONENT16, DARK, DARK, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_COMPARE_MODE, gl.COMPARE_REF_TO_TEXTURE);
+  const intoShade = frame(gl.DEPTH_ATTACHMENT, shade);
   gl.enable(gl.DEPTH_TEST);
-  gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-  const nothing = gl.createVertexArray();
+  // the fourth number says how much of the place shows at a point: none under a card (see SMOOTH in gl.ts)
+  gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE_MINUS_SRC_ALPHA);
   // the same shadow picture, read as plain distances
   const plain = gl.createSampler();
   for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.NEAREST], [gl.TEXTURE_MAG_FILTER, gl.NEAREST], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_COMPARE_MODE, gl.NONE]]) gl.samplerParameteri(plain, k, v);
@@ -86,10 +115,6 @@ export async function mountStory(canvas: HTMLCanvasElement, files: StoryFiles, l
 
   /** How far down each key of his laptop is. */
   let pressed: readonly number[] = [];
-  const bind = (slot: number, it: WebGLTexture) => {
-    gl.activeTexture(gl.TEXTURE0 + slot);
-    gl.bindTexture(gl.TEXTURE_2D, it);
-  };
   const mesh = (p: Program, m: Mesh) => {
     gl.uniform3fv(p.at("uLow"), m.low);
     gl.uniform3fv(p.at("uSize"), m.size);
@@ -117,12 +142,10 @@ export async function mountStory(canvas: HTMLCanvasElement, files: StoryFiles, l
     }
   };
   const shadowed = (p: Program, { from, soft }: Light) => {
-    bind(7, shade.it);
-    bind(6, shade.it);
-    bind(8, nearest.it);
+    bind(7, shade);
+    bind(6, shade);
     gl.uniform1i(p.at("uShadow"), 7);
     gl.uniform1i(p.at("uDeep"), 6);
-    gl.uniform1i(p.at("uNearest"), 8);
     gl.uniformMatrix4fv(p.at("uShadowView"), false, from);
     gl.uniform4fv(p.at("uSoft"), soft);
   };
@@ -133,11 +156,10 @@ export async function mountStory(canvas: HTMLCanvasElement, files: StoryFiles, l
     gl.uniform3fv(p.at("uUp"), light.up);
     gl.uniform3fv(p.at("uDown"), light.down);
     gl.uniform1i(p.at("uGate"), light.gate);
-    gl.uniform1f(p.at("uFade"), 1);
   };
   /** Him and what he carries: first the picture that the first lamp has of him, from a lighter model (what isn't in it lies in his shadow), then himself. */
   const person = (pose: Pose, model: Float32Array, view: Float32Array, light: Light, carried: readonly Thing[]) => {
-    gl.bindFramebuffer(gl.FRAMEBUFFER, shade.into);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, intoShade);
     gl.disable(gl.SCISSOR_TEST);
     gl.viewport(0, 0, DARK, DARK);
     gl.clear(gl.DEPTH_BUFFER_BIT);
@@ -150,21 +172,14 @@ export async function mountStory(canvas: HTMLCanvasElement, files: StoryFiles, l
       things(use.bodyShadow, carried);
     }
     gl.disable(gl.POLYGON_OFFSET_FILL);
-    gl.bindFramebuffer(gl.FRAMEBUFFER, nearest.into);
-    gl.viewport(0, 0, NEAREST, NEAREST);
-    gl.depthFunc(gl.ALWAYS);
-    gl.useProgram(use.nearest.it);
-    bind(6, shade.it);
-    gl.uniform1i(use.nearest.at("uDeep"), 6);
-    gl.bindVertexArray(nothing);
-    gl.drawArrays(gl.TRIANGLES, 0, 3);
-    gl.depthFunc(gl.LESS);
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, screen);
     gl.enable(gl.SCISSOR_TEST);
     gl.viewport(0, 0, wide, high);
     his(use.him, pose, model, view);
     lit(use.him, light);
+    gl.enable(gl.CULL_FACE);
     mesh(use.him, him.meshes[0]);
+    gl.disable(gl.CULL_FACE);
     if (carried.length) {
       gl.useProgram(use.body.it);
       gl.uniformMatrix4fv(use.body.at("uView"), false, view);
@@ -173,18 +188,27 @@ export async function mountStory(canvas: HTMLCanvasElement, files: StoryFiles, l
     }
   };
   /** A place: its large pieces with their light pictures, its small ones with light in their points. `key`: the lamp he can stand in the way of. */
-  const around = (it: Set, [large, small]: readonly [Program, Program], how: readonly number[], view: Float32Array, light: Light, key: number) => {
-    it.light.forEach((picture, i) => bind(i, picture));
-    const glow = flat(it.lamps.map((n, i) => times(lamps[n].tint, lamps[n].most * how[i])));
+  const around = (it: Set, how: readonly number[], view: Float32Array, light: Light, key: string) => {
+    const glow = it.lamps.map((n, i) => times(lamps[n].tint, lamps[n].most * how[i]));
+    const none: V = [0, 0, 0];
+    bind(0, it.keys[key]);
+    bind(1, it.rest);
     for (const m of it.meshes) {
-      const p = m.name.endsWith("-small") ? small : large;
+      const p = m.name.endsWith("-small") ? use.small : use.large;
       gl.useProgram(p.it);
       gl.uniformMatrix4fv(p.at("uView"), false, view);
       shadowed(p, light);
-      if (p === large) it.light.forEach((_, i) => gl.uniform1i(p.at(`uLamp${i}`), i));
-      gl.uniform3fv(p.at("uGlow"), glow);
-      gl.uniform1i(p.at("uKey"), key);
-      gl.uniform1f(p.at("uFade"), 1);
+      gl.uniform3fv(p.at("uKey"), glow[it.lamps.indexOf(key)]);
+      if (p === use.small) {
+        gl.uniform3fv(p.at("uGlow"), flat([0, 1, 2, 3].map((i) => (it.keys[it.lamps[i]] ? none : (glow[i] ?? none)))));
+        gl.uniform1fv(p.at("uIsKey"), [0, 1, 2, 3, 4].map((i) => +(it.lamps[i] === key)));
+      } else {
+        const others = glow.filter((_, i) => !it.keys[it.lamps[i]]);
+        gl.uniform1i(p.at("uKeyLight"), 0);
+        gl.uniform1i(p.at("uRest"), 1);
+        gl.uniform1i(p.at("uTiles"), +(m.name === "hall"));
+        gl.uniform3fv(p.at("uGlow"), flat([0, 1, 2, 3].map((i) => others[i] ?? none)));
+      }
       mesh(p, m);
     }
   };
@@ -244,6 +268,10 @@ export async function mountStory(canvas: HTMLCanvasElement, files: StoryFiles, l
   const tint = (n: string, k: number) => times(lamps[n].tint, k);
   const seen = ({ eye, to, wide: angle }: Camera, near: number, far: number) => both4(lens(angle, shape, near, far, taken), look(eye, to));
 
+  /** What the film is drawn into, before its steps are smoothed. */
+  const screen = gl.createFramebuffer();
+  let drawn: WebGLTexture | undefined;
+  let depth: WebGLRenderbuffer | undefined;
   let wide = 0;
   let high = 0;
   let taken = 1;
@@ -253,7 +281,7 @@ export async function mountStory(canvas: HTMLCanvasElement, files: StoryFiles, l
   type Drawn = (t: number, s: number) => void;
   const makeRoom = async (): Promise<Drawn> => {
     const [, given] = await first;
-    const room = given ?? (await Promise.all([place("room"), need("room", "roomSmall")]))[0];
+    const room = given ?? (await place("room"));
     return (t, s) => {
       const pose = poseAt(t, s);
       pressed = keysAt(s, busyAt(t));
@@ -272,13 +300,13 @@ export async function mountStory(canvas: HTMLCanvasElement, files: StoryFiles, l
         up: plus(tint("room-night", 0.003 * on.night), tint("room-morning", 0.025 * on.morning)),
         down: plus(tint("room-lamp", 0.093 * on.lamp), tint("room-night", 0.031 * on.night), tint("room-morning", 0.078 * on.morning)),
         gate: sunny ? 1 : 0,
-        from: sunny ? both4(flatLens(1.3, 0.1, 8), look(add([0, 0, 1], times(ROOM_SUN, 4)), [0, 0, 1])) : both4(lens(112, 1, 0.1, 5), look(LAMP, [-0.02, -0.12, 0.98])),
-        soft: sunny ? [0.02, 0.012, 0, 0] : [0.012, 0.007, 0.1, 5],
+        from: sunny ? both4(cropped([0.08, -0.1, 0.7], flatLens(1.3, 0.1, 8)), look(add([0, 0, 1], times(ROOM_SUN, 4)), [0, 0, 1])) : both4(cropped([0.12, -0.27, 0.8], lens(112, 1, 0.1, 5)), look(LAMP, [-0.02, -0.12, 0.98])),
+        soft: sunny ? [0.029, 0.012, 0, 0] : [0.015, 0.007, 0.1, 5],
       };
       const list = desk(t, s);
       covered(view, list);
       person(pose, STILL, view, light, []);
-      around(room, [use.room, use.roomSmall], [on.lamp, on.morning, on.night, on.screen, on.sun], view, light, sunny ? 4 : 0);
+      around(room, [on.lamp, on.morning, on.night, on.screen, on.sun], view, light, sunny ? "room-sun" : "room-lamp");
       const day = Math.min(1, on.morning);
       sky(view, NIGHT.map((c, i) => c.map((x, j) => x + (DAY[i][j] - x) * day)), on.night * 0.8);
       flats(view, [UNDER, ...list]);
@@ -287,9 +315,9 @@ export async function mountStory(canvas: HTMLCanvasElement, files: StoryFiles, l
 
   /** What the other places have in common: the plane, and what he takes along. */
   const travel = async () => {
-    const [{ meshes: parts }, paint] = await Promise.all([meshes(gl, files.plane), picture(gl, files.paint), need("hall", "hallSmall", "body", "bodyShadow", "plane"), first]);
+    const [{ meshes: parts }, paint] = await Promise.all([meshes(gl, files.plane), picture(gl, files.paint), need("body", "bodyShadow", "plane"), first]);
     const part = (n: string) => parts.find((m) => m.name === n)!;
-    const sunlight = (sun: V, at: V, glow: V, rest: Pick<Light, "up" | "down" | "gate"> & { on: Lamp[] }): Light => ({ ...rest, on: ([{ at: [...sun, 0], glow }, ...rest.on, NOWHERE, NOWHERE] satisfies Lamp[]).slice(0, 4), from: both4(flatLens(1.4, 0.1, 8), look(add(at, times(sun, 4)), at)), soft: [0.02, 0.014, 0, 0] });
+    const sunlight = (sun: V, at: V, glow: V, rest: Pick<Light, "up" | "down" | "gate"> & { on: Lamp[] }): Light => ({ ...rest, on: ([{ at: [...sun, 0], glow }, ...rest.on, NOWHERE, NOWHERE] satisfies Lamp[]).slice(0, 4), from: both4(cropped([0.07, -0.03, 0.72], flatLens(1.4, 0.1, 8)), look(add(at, times(sun, 4)), at)), soft: [0.028, 0.014, 0, 0] });
     const plane = (model: Float32Array, view: Float32Array, light: Light) => {
       gl.useProgram(use.plane.it);
       gl.uniformMatrix4fv(use.plane.at("uView"), false, view);
@@ -330,7 +358,7 @@ export async function mountStory(canvas: HTMLCanvasElement, files: StoryFiles, l
         gate: 2,
       });
       person(actor.pose, model, view, light, list);
-      around(hall, [use.hall, use.hallSmall], [1, 1], view, light, 1);
+      around(hall, [1, 1], view, light, "hall-sun");
       // the plane waits outside, in the full morning light
       plane(placed([1, 31, -4.4 + SILL + 0.72]), view, { ...light, gate: 0, on: [{ at: [-0.45, -0.75, 0.49, 0], glow: tint("hall-sun", 0.75) }, { at: [0, -0.5, 0.87, 0], glow: tint("hall-sky", 0.45) }, NOWHERE, NOWHERE], up: tint("hall-sky", 0.4), down: tint("hall-sky", 0.3) });
       sky(view, DAY, 0);
@@ -355,7 +383,7 @@ export async function mountStory(canvas: HTMLCanvasElement, files: StoryFiles, l
       });
       person(actor.pose, model, view, light, list);
       plane(stands, view, light);
-      around(apron, [use.hall, use.hallSmall], [1, 1], view, light, 1);
+      around(apron, [1, 1], view, light, "apron-sun");
       sky(view, DAY, 0);
     };
   };
@@ -367,7 +395,7 @@ export async function mountStory(canvas: HTMLCanvasElement, files: StoryFiles, l
       const r = both(about([0, 0, 1], yaw), both(about([0, 1, 0], -pitch), about([1, 0, 0], roll)));
       const light = sunlight(SKY_SUN, [0, 0, -900], tint("clouds-sun", 1.05), { on: [{ at: [0, -0.7, 0.3, 0], glow: tint("clouds-sky", 0.22) }], up: tint("clouds-sky", 0.42), down: plus(tint("clouds-sky", 0.36), tint("clouds-sun", 0.24)), gate: 0 });
       plane(framed(r, at), view, light);
-      around(clouds, [use.hall, use.hallSmall], [1, 1], view, light, 1);
+      around(clouds, [1, 1], view, light, "clouds-sun");
       sky(view, HIGH, 0);
       // its trail
       const ahead: V = [r[0], r[1], r[2]];
@@ -399,14 +427,8 @@ export async function mountStory(canvas: HTMLCanvasElement, files: StoryFiles, l
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   };
 
-  const draw = (t: number, s: number, part = 1) => {
-    if (wide !== canvas.width || high !== canvas.height || taken !== part) {
-      wide = canvas.width;
-      high = canvas.height;
-      taken = part;
-      shape = wide / (high * part);
-      desk = deskCards(shape, cards.typed);
-    }
+  /** One place, or two with the gap between them. */
+  const panels = (t: number, s: number) => {
     gl.viewport(0, 0, wide, high);
     gl.scissor(0, 0, wide, high);
     gl.clear(gl.DEPTH_BUFFER_BIT | gl.COLOR_BUFFER_BIT | gl.STENCIL_BUFFER_BIT);
@@ -442,17 +464,42 @@ export async function mountStory(canvas: HTMLCanvasElement, files: StoryFiles, l
     gl.enable(gl.DEPTH_TEST);
   };
 
+  const draw = (t: number, s: number, share = 1) => {
+    if (wide !== canvas.width || high !== canvas.height || taken !== share) {
+      wide = canvas.width;
+      high = canvas.height;
+      taken = share;
+      shape = wide / (high * share);
+      desk = deskCards(shape, cards.typed);
+      gl.deleteTexture(drawn ?? null);
+      gl.deleteRenderbuffer(depth ?? null);
+      drawn = texture(gl.RGBA8, wide, high, gl.LINEAR);
+      depth = gl.createRenderbuffer();
+      gl.bindRenderbuffer(gl.RENDERBUFFER, depth);
+      gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH24_STENCIL8, wide, high);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, screen);
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, drawn, 0);
+      gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_STENCIL_ATTACHMENT, gl.RENDERBUFFER, depth);
+    }
+    gl.bindFramebuffer(gl.FRAMEBUFFER, screen);
+    panels(t, s);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.disable(gl.SCISSOR_TEST);
+    gl.disable(gl.DEPTH_TEST);
+    gl.useProgram(use.smooth.it);
+    bind(0, drawn!);
+    gl.uniform1i(use.smooth.at("uPicture"), 0);
+    gl.uniform2f(use.smooth.at("uStep"), 1 / wide, 1 / high);
+    gl.bindVertexArray(nothing);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    gl.enable(gl.DEPTH_TEST);
+    gl.enable(gl.SCISSOR_TEST);
+  };
+
   return {
     all,
     has,
     draw,
-    /** How long this computer needs for one picture, in milliseconds. */
-    took(t: number, part: number) {
-      const from = performance.now();
-      draw(t, 0, part);
-      gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
-      return performance.now() - from;
-    },
     stop() {
       gl.getExtension("WEBGL_lose_context")?.loseContext();
     },
