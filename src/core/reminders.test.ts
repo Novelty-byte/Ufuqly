@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { CalendarChoices } from "./ics";
 import type { LaneContext } from "./lanes";
 import type { PlanCompetition, PlanRecord, SavedEstimate } from "./plan";
-import { dueDeadlines, planDeadlines, reminderChanges, reminderEmail, type Deadline, type SavedReminder } from "./reminders";
+import { confirmEmail, dueDeadlines, planDeadlines, reminderChanges, reminderEmail, type Deadline, type SavedReminder } from "./reminders";
 
 const TODAY = "2026-12-22";
 const lanes: Omit<LaneContext, "today"> = { resultDate: "2027-08-05", inHand: false, firstYear: false, part1ResultDate: null, isPakistani: true, papersReadyTo: null };
@@ -138,5 +138,14 @@ describe("the email", () => {
   it("escapes names, so a record can't add markup", () => {
     const { html } = reminderEmail(due([rec("a", { name: '<img src=x onerror="1">' })], "2027-02-22", ["2027-02-22"]), "2027-02-22", links, messages);
     expect(html).not.toContain("<img");
+  });
+});
+
+describe("the email that checks an address", () => {
+  it("has the link, and tells a stranger to do nothing", () => {
+    const { subject, html } = confirmEmail("https://ufuqly.example/settings?confirm=a&b", messages);
+    expect(subject).toBe(messages.email.confirm.subject);
+    expect(html).toContain('href="https://ufuqly.example/settings?confirm=a&#38;b"');
+    expect(html).toContain(messages.email.confirm.notYou.replaceAll("'", "&#39;"));
   });
 });

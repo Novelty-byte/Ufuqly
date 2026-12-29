@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { estimateResult, resultClock, sessionYear, type ResultClockInput } from "./result-clock";
+import { estimateResult, resultClock, sessionYear, stillAhead, type ResultClockInput } from "./result-clock";
 import type { BoardResultRow, IsoDate } from "./types";
 
 // Test fixtures only: a made-up board, not real data.
@@ -197,5 +197,15 @@ describe("class stages and paperwork", () => {
       hecReminder: true,
     });
     expect(resultClock({ ...base, stage: "bachelors" })).toMatchObject({ kind: "in_hand", hecReminder: true });
+  });
+});
+
+describe("what is left of the paperwork weeks", () => {
+  const papers = { from: "2027-08-26", to: "2027-09-16" };
+  it("all of them before they start, the rest once they have, nothing afterwards", () => {
+    expect(stillAhead(papers, "2027-08-01")).toEqual(papers);
+    expect(stillAhead(papers, "2027-09-01")).toEqual({ from: "2027-09-01", to: "2027-09-16" });
+    for (const today of ["2027-09-16", "2027-11-02"]) expect(stillAhead(papers, today), today).toBeNull();
+    expect(stillAhead(null, "2027-08-01")).toBeNull();
   });
 });

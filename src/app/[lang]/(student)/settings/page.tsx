@@ -1,20 +1,22 @@
 import { ArrowLeft } from "lucide-react";
 import type { Metadata } from "next";
+import { io } from "next/cache";
 import { Link } from "@/components/flight/link";
 import { Suspense, type ReactNode } from "react";
 import { GoogleButton, SignOutForm } from "@/components/google/google";
 import { HoldingPage } from "@/components/holding-page";
-import { DeleteForm, ForgetChat, StopForm, TurnOffForm } from "@/components/settings/forms";
+import { ConfirmForm, DeleteForm, ForgetChat, StopForm, TurnOffForm } from "@/components/settings/forms";
+import { karachiToday } from "@/core/dates";
 import { serverEnv } from "@/lib/env";
 import { loadReminderEmail } from "@/lib/plan/data";
-import { readStopToken } from "@/lib/reminders/run";
+import { readConfirmToken, readStopToken } from "@/lib/reminders/run";
 import { loadSaved } from "@/lib/saved/data";
 import { currentAccount, supabaseServer } from "@/lib/supabase/server";
 import { Scene } from "@/components/site/scene";
 import { getMessages } from "@/messages/server";
 
 
-// The stop link's token is in this page's address, so it is never sent on to another site.
+// An emailed link's token is in this page's address, so it is never sent on to another site.
 export async function generateMetadata(): Promise<Metadata> {
   const messages = await getMessages();
   const t = messages.settings;
@@ -39,8 +41,26 @@ export default async function SettingsPage({ searchParams }: PageProps<"/[lang]/
 async function Settings({ searchParams }: Pick<PageProps<"/[lang]/settings">, "searchParams">) {
   const messages = await getMessages();
   const t = messages.settings;
-  const { stop, done } = await searchParams;
+  const { stop, confirm, done } = await searchParams;
   if (done === "stopped") return <HoldingPage title={t.stop.done} text={t.stop.doneText} />;
+  if (done === "on") {
+    return (
+      <HoldingPage title={t.confirm.done} text={t.confirm.doneText}>
+        <Link href="/plan" className={linkClass}>
+          {messages.email.plan}
+        </Link>
+      </HoldingPage>
+    );
+  }
+  if (typeof confirm === "string") {
+    await io(); // whether the link is too old depends on today's date, so it is only read for a real request, never for a prefetch
+    const asked = readConfirmToken(confirm, serverEnv().SERVER_RECORDS_KEY, karachiToday());
+    return (
+      <HoldingPage title={asked ? t.confirm.title : t.stop.invalid} text={asked ? t.confirm.text(asked.email) : t.confirm.invalidText}>
+        {asked && <ConfirmForm token={confirm} />}
+      </HoldingPage>
+    );
+  }
   if (typeof stop === "string") {
     const valid = readStopToken(stop, serverEnv().SERVER_RECORDS_KEY) !== null;
     return (

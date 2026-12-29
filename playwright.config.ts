@@ -5,6 +5,8 @@ import { defineConfig } from "@playwright/test";
 const site = process.env.E2E_URL;
 /** The only admin on the test server. The address can't receive mail. */
 export const TEST_ADMIN = "e2e-admin@ufuqly.example.com";
+/** Where the test server sends its emails: e2e/us.spec.ts listens there, so none reaches Brevo. */
+export const MAIL_PORT = 3199;
 
 export default defineConfig({
   testDir: "e2e",
@@ -18,5 +20,5 @@ export default defineConfig({
     { name: "phone", testIgnore: ["desktop.spec.ts", "flight.spec.ts"], use: { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true } },
     { name: "desktop", testMatch: ["desktop.spec.ts", "landing.spec.ts", "story.spec.ts", "flight.spec.ts"], use: { viewport: { width: 1440, height: 900 } } },
   ],
-  webServer: site ? undefined : { command: "npm run build && npx next start -p 3100", url: "http://localhost:3100", env: { ADMIN_EMAILS: TEST_ADMIN }, reuseExistingServer: true, timeout: 300_000 },
+  webServer: site ? undefined : { command: "npm run build && npx next start -p 3100", url: "http://localhost:3100", env: { ADMIN_EMAILS: TEST_ADMIN, BREVO_API_URL: `http://127.0.0.1:${MAIL_PORT}` }, reuseExistingServer: true, timeout: 300_000 },
 });

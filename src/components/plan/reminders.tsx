@@ -4,7 +4,7 @@ import { BellRing, LoaderCircle, Mail } from "lucide-react";
 import { Link } from "@/components/flight/link";
 import { useActionState, useState } from "react";
 import { cn } from "cn";
-import { turnOnReminders } from "@/app/[lang]/(student)/settings/actions";
+import { askForReminders } from "@/app/[lang]/(student)/settings/actions";
 import { useMessages } from "@/messages/client/context";
 
 
@@ -13,7 +13,9 @@ export function RemindersPanel({ email, className }: { /** Partly hidden; null w
   const messages = useMessages();
   const t = messages.reminders;
   const [open, setOpen] = useState(false);
-  const [error, action, pending] = useActionState(turnOnReminders, null);
+  const [answer, action, pending] = useActionState(askForReminders, null);
+  const error = typeof answer === "string" ? answer : null;
+  const sentTo = typeof answer === "object" ? answer?.sentTo : undefined;
 
   if (email) {
     return (
@@ -44,6 +46,7 @@ export function RemindersPanel({ email, className }: { /** Partly hidden; null w
             type="email"
             autoComplete="email"
             required
+            defaultValue={sentTo}
             maxLength={254}
             aria-invalid={error === "invalid"}
             aria-describedby="reminders-error"
@@ -56,6 +59,9 @@ export function RemindersPanel({ email, className }: { /** Partly hidden; null w
         </div>
         <p id="reminders-error" role="alert" className="mt-2 text-small text-destructive empty:hidden">
           {error ? t.errors[error] : ""}
+        </p>
+        <p role="status" className="mt-2 text-small empty:hidden">
+          {sentTo ? t.sent(sentTo) : ""}
         </p>
       </form>
     </>

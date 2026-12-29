@@ -217,6 +217,12 @@ function fromStudentMonth(month: IsoDate | null, withPaperwork: boolean, isPakis
   };
 }
 
+/** What is left of some weeks from today on; null once they are over. */
+export function stillAhead(weeks: { from: IsoDate; to: IsoDate } | null, today: IsoDate): { from: IsoDate; to: IsoDate } | null {
+  if (!weeks || weeks.to <= today) return null;
+  return weeks.from < today ? { ...weeks, from: today } : weeks;
+}
+
 export function resultClock(input: ResultClockInput): ResultClock {
   const { board, stage, group, isPakistani, expectedResultMonth, history, today } = input;
 

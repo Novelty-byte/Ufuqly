@@ -9,7 +9,7 @@ import { formatDate, formatShortMonth } from "@/core/chat/format";
 import { addDays, daysBetween, monthOf, yearOf } from "@/core/dates";
 import { WHAT_IF_DAYS } from "@/core/lanes";
 import type { HowSure } from "@/core/past-dates";
-import type { ResultClock } from "@/core/result-clock";
+import { stillAhead, type ResultClock } from "@/core/result-clock";
 import type { Confidence, IsoDate } from "@/core/types";
 import { useMessages } from "@/messages/client/context";
 import type { Messages } from "@/messages/en";
@@ -199,7 +199,7 @@ export function ResultClockCard({ clock: saved, sure, today, deadlines, whatIf }
         </div>
       </div>
 
-      <HorizonLine today={today} result={date} label={degree ? degreeWords.line : t.line.result} papers={papers} deadlines={deadlines} />
+      <HorizonLine today={today} result={date} label={degree ? degreeWords.line : t.line.result} papers={stillAhead(papers, today)} deadlines={deadlines} />
       <p className="mt-3 text-small text-muted-foreground">
         {date ? [(degree ? degreeWords : t.line).before(before), ...(deadlines.length > before ? [t.line.after(deadlines.length - before)] : [])].join(", ") : t.line.open(deadlines.length)}.
       </p>

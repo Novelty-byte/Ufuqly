@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Values } from "./admin/record";
-import { changesTo, checked, decide, extractPrompt, fromDevpost, fromHackClub, listedElsewhere, lastDay, similar, stableText, type Extracted, type LiveRow, type QueueRow } from "./pipeline";
+import { changesTo, checked, decide, everyRow, extractPrompt, fromDevpost, fromHackClub, listedElsewhere, lastDay, similar, stableText, type Extracted, type LiveRow, type QueueRow } from "./pipeline";
 
 const today = "2026-12-23";
 const url = "https://www.example.edu/award/";
@@ -115,5 +115,16 @@ describe("Devpost hackathons", () => {
     expect(items[0].values).toMatchObject({ deadline: "2026-12-31", mode: "online", official_url: "https://a.devpost.com/" });
     const [mine] = [{ ...items[0].values, id: "c1", match_key: "devpost:2" } as LiveRow];
     expect(decide("competition", items[0].values, "h", [mine], [], today, "devpost:2")).toEqual({ do: "nothing", why: "same" });
+  });
+});
+
+describe("reading a whole table", () => {
+  it("asks again after the last row until nothing is left, however many the database gives at a time", async () => {
+    const table = Array.from({ length: 2500 }, (_, i) => ({ id: `a${String(i).padStart(5, "0")}` }));
+    for (const most of [1000, 400]) {
+      const rows = await everyRow(async (after) => table.filter((r) => r.id > after).slice(0, most));
+      expect(rows.map((r) => r.id)).toEqual(table.map((r) => r.id));
+    }
+    expect(await everyRow(async () => [])).toEqual([]);
   });
 });

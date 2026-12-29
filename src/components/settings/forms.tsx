@@ -3,7 +3,7 @@
 import { LoaderCircle } from "lucide-react";
 import { useActionState, useEffect, useState } from "react";
 import { cn } from "cn";
-import { deleteMyData, stopReminders, turnOffReminders } from "@/app/[lang]/(student)/settings/actions";
+import { confirmReminders, deleteMyData, stopReminders, turnOffReminders } from "@/app/[lang]/(student)/settings/actions";
 import { chatStore } from "@/lib/chat/browser";
 import { useMessages } from "@/messages/client/context";
 
@@ -50,6 +50,24 @@ export function StopForm({ token }: { token: string }) {
         {t.stop.button}
       </button>
       <Failed show={error !== null} />
+    </form>
+  );
+}
+
+export function ConfirmForm({ token }: { token: string }) {
+  const messages = useMessages();
+  const t = messages.settings;
+  const [error, action, pending] = useActionState(confirmReminders, null);
+  return (
+    <form action={action}>
+      <input type="hidden" name="token" value={token} />
+      <button disabled={pending} className={cn(buttonClass, "bg-primary text-primary-foreground hover:bg-primary/85")}>
+        {pending && <Spinner />}
+        {messages.reminders.submit}
+      </button>
+      <p role="alert" className="mt-2 text-small text-destructive empty:hidden">
+        {error === "invalid" ? t.confirm.invalidText : error ? t.failed : ""}
+      </p>
     </form>
   );
 }

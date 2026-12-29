@@ -1,7 +1,7 @@
 // Brevo is never called: a fake fetch stands in for it. The run itself, against real rows, is in e2e/us.spec.ts.
 import { describe, expect, it } from "vitest";
 import { sendEmail } from "@/lib/email";
-import { cronAllowed, readStopToken, stopToken } from "./run";
+import { confirmToken, cronAllowed, readConfirmToken, readStopToken, stopToken } from "./run";
 
 describe("the cron route's secret", () => {
   it("lets in only the exact bearer token", () => {
@@ -21,6 +21,20 @@ describe("the stop link", () => {
     expect(readStopToken(token, "other key")).toBeNull();
     expect(readStopToken(token.replace("7b0c", "7b0d"), "key")).toBeNull();
     for (const bad of ["", student, `${student}.`, `${student}.${"0".repeat(64)}`]) expect(readStopToken(bad, "key")).toBeNull();
+  });
+});
+
+describe("the link that proves an address", () => {
+  const student = "7b0c2f5e-1111-4222-8333-444455556666";
+  const token = confirmToken(student, "hina.k+a@example.org", "2027-01-05", "key");
+  it("opens until its last day, for that student and that address only", () => {
+    for (const today of ["2027-01-02", "2027-01-05"]) expect(readConfirmToken(token, "key", today), today).toEqual({ student, email: "hina.k+a@example.org" });
+    expect(readConfirmToken(token, "key", "2027-01-06")).toBeNull();
+    expect(readConfirmToken(token, "other key", "2027-01-02")).toBeNull();
+    const [, until, address, signature] = token.split(".");
+    const other = Buffer.from("someone@example.org").toString("base64url");
+    for (const bad of [`${student.replace("7b0c", "7b0d")}.${until}.${address}.${signature}`, `${student}.2028-01-05.${address}.${signature}`, `${student}.${until}.${other}.${signature}`, stopToken(student, "key"), "", student])
+      expect(readConfirmToken(bad, "key", "2027-01-02"), bad).toBeNull();
   });
 });
 

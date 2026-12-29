@@ -12,7 +12,7 @@ import { z } from "zod";
 import type { Kind, Values } from "@/core/admin/record";
 import { geminiSchema } from "@/core/chat/prompts";
 import { karachiToday } from "@/core/dates";
-import { checked, decide, EXTRACT, extractPrompt, EXTRACT_SYSTEM, FEED_MAX, fromDevpost, fromHackClub, listedElsewhere, stableText, type LiveRow, type QueueRow } from "@/core/pipeline";
+import { checked, decide, everyRow, EXTRACT, extractPrompt, EXTRACT_SYSTEM, FEED_MAX, fromDevpost, fromHackClub, listedElsewhere, stableText, type LiveRow, type QueueRow } from "@/core/pipeline";
 
 const { values: args } = parseArgs({ options: { "dry-run": { type: "boolean", default: false }, pages: { type: "string" }, "no-feeds": { type: "boolean", default: false } } });
 const dry = args["dry-run"];
@@ -42,11 +42,9 @@ class PageError extends Error {}
 /** Names and addresses are for a person at their own computer, never for the public log. */
 const detail = (text: string) => process.env.CI || console.log(`  ${text}`);
 
-const live: Record<Kind, LiveRow[]> = {
-  scholarship: got("scholarships", await db.from("scholarships").select("*")),
-  competition: got("competitions", await db.from("competitions").select("*")),
-};
-const queue: QueueRow[] = got("review_queue", await db.from("review_queue").select("id, kind, match_key, content_hash, status, values:extracted_json"));
+const whole = <T extends { id: string }>(table: string, columns = "*") => everyRow<T>(async (after) => got(table, await db.from(table).select(columns).gt("id", after).order("id").limit(1000)));
+const live: Record<Kind, LiveRow[]> = { scholarship: await whole("scholarships"), competition: await whole("competitions") };
+const queue = await whole<QueueRow>("review_queue", "id, kind, match_key, content_hash, status, values:extracted_json");
 
 /** Returns whether it added an item. */
 async function offer(kind: Kind, values: Values, hash: string, source: { url: string; text: string }, feedKey?: string): Promise<boolean> {

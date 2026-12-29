@@ -218,3 +218,11 @@ export function fromDevpost(items: readonly unknown[], today: IsoDate): FeedItem
         : [];
     });
 }
+
+const FIRST_ID = "00000000-0000-0000-0000-000000000000";
+/** A whole table, by id. The database gives at most 1,000 rows at a time, so this asks for those after the last one until none is left. */
+export async function everyRow<T extends { id: string }>(after: (id: string) => Promise<T[]>): Promise<T[]> {
+  const rows: T[] = [];
+  for (let next = await after(FIRST_ID); next.length; next = await after(next[next.length - 1].id)) rows.push(...next);
+  return rows;
+}

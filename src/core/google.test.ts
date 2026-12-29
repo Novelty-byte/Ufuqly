@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { accountOf, onArrival, type Account } from "./google";
+import { accountOf, keepsGoogles, onArrival, type Account } from "./google";
 
 const google = { sub: "g", email: "hina@example.com", is_anonymous: false, app_metadata: { provider: "google", providers: ["google"] } };
 
@@ -33,5 +33,18 @@ describe("after Google", () => {
   });
   it("the same account again changes nothing", () => {
     expect(onArrival(there, there, { here: true, google: true })).toBe("same");
+  });
+});
+
+describe("whose answers and plan stay", () => {
+  it("this browser's only when it has more than Google's account", () => {
+    expect(keepsGoogles("plan", "answers")).toBe(false);
+    expect(keepsGoogles("plan", "nothing")).toBe(false);
+    expect(keepsGoogles("answers", "nothing")).toBe(false);
+    expect(keepsGoogles("answers", "plan")).toBe(true);
+  });
+  it("answers without a plan aren't lost to a browser that has nothing", () => {
+    expect(keepsGoogles("nothing", "answers")).toBe(true);
+    expect(keepsGoogles("answers", "answers")).toBe(true);
   });
 });

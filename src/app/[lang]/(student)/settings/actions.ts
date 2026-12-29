@@ -1,18 +1,26 @@
 "use server";
-// Reminders on and off, the calendar choices they follow, and "Delete my data". Each action works with the student's own session (RLS); only
-// the emailed stop link works without one, and it needs the server's signature.
+// Reminders on (after a link sent to the address) and off, the calendar choices they follow, and "Delete my data". Each action works with the student's own session (RLS); only
+// the emailed links work without one, and they need the server's signature.
 import { refresh } from "next/cache";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { after } from "next/server";
 import { z } from "zod";
-import { karachiToday } from "@/core/dates";
+import { addDays, karachiToday } from "@/core/dates";
 import type { CalendarChoices } from "@/core/ics";
+import { confirmEmail } from "@/core/reminders";
+import { mailSettings, sendEmail } from "@/lib/email";
 import { serverEnv } from "@/lib/env";
-import { readStopToken, updateReminders } from "@/lib/reminders/run";
+import { overLimit } from "@/lib/limit";
+import { confirmToken, readConfirmToken, readStopToken, updateReminders } from "@/lib/reminders/run";
 import { currentUserId, supabaseServer } from "@/lib/supabase/server";
+import { messagesFor } from "@/messages/all";
+import { toLang } from "@/messages/lang";
 
 /** What a form shows after a try that didn't work; null before one. */
 export type ActionError = "invalid" | "failed" | null;
+/** The same for the reminders form, or the address that the link went to. */
+export type ReminderAnswer = ActionError | "tooMany" | { sentTo: string };
 
 const emailSchema = z.string().trim().max(254).pipe(z.email());
 
@@ -21,23 +29,48 @@ function failed(what: string, e: unknown): "failed" {
   return "failed";
 }
 
-export async function turnOnReminders(_: ActionError, form: FormData): Promise<ActionError> {
+/** How long the link in the email works. */
+const CONFIRM_DAYS = 3;
+
+/** Sends a link to the address. Nothing is saved yet: a typing mistake must not send a stranger this student's deadlines. */
+export async function askForReminders(_: ReminderAnswer, form: FormData): Promise<ReminderAnswer> {
   const email = emailSchema.safeParse(form.get("email"));
   if (!email.success) return "invalid";
   try {
     const db = await supabaseServer();
     const student = await currentUserId(db);
     if (!student) return "failed";
-    const { data, error } = await db.from("profiles").update({ email: email.data, email_opt_in: true }).eq("id", student).select("id");
+    const { data, error } = await db.from("profiles").select("lang").eq("id", student).maybeSingle();
     if (error) throw new Error(`profiles: ${error.code}`);
-    if (!data.length) return "failed";
-    // They are on from here. The rows follow after the reply; if that fails, the daily run adds them.
-    after(() => updateReminders({ db, serverKey: serverEnv().SERVER_RECORDS_KEY }, student, karachiToday()).catch((e: Error) => console.error("update reminders:", e.message)));
+    if (!data) return "failed";
+    const key = serverEnv().SERVER_RECORDS_KEY;
+    if (await overLimit({ headers: await headers() }, "mail", { db, serverKey: key })) return "tooMany";
+    const { env, site } = mailSettings();
+    const lang = toLang(data.lang);
+    const token = confirmToken(student, email.data, addDays(karachiToday(), CONFIRM_DAYS), key);
+    await sendEmail(env, { to: email.data, ...confirmEmail(`${site}/settings?confirm=${token}`, messagesFor(lang), lang) });
   } catch (e) {
-    return failed("turn on reminders", e);
+    return failed("ask for reminders", e);
   }
-  refresh();
-  return null;
+  return { sentTo: email.data };
+}
+
+/** From that link, on any device. Opening it changes nothing: mail apps open links too. */
+export async function confirmReminders(_: ActionError, form: FormData): Promise<ActionError> {
+  try {
+    const key = serverEnv().SERVER_RECORDS_KEY;
+    const asked = readConfirmToken(String(form.get("token")), key, karachiToday());
+    if (!asked) return "invalid";
+    const db = await supabaseServer();
+    const { data: student, error } = await db.rpc("confirm_reminders", { p_key: key, p_profile: asked.student, p_email: asked.email });
+    if (error) throw new Error(`confirm_reminders: ${error.code}`);
+    if (!student) return "invalid";
+    // They are on from here. The rows follow after the reply; on another device, or if that fails, the daily run adds them.
+    after(() => updateReminders({ db, serverKey: key }, student, karachiToday()).catch((e: Error) => console.error("update reminders:", e.message)));
+  } catch (e) {
+    return failed("confirm reminders", e);
+  }
+  redirect("/settings?done=on");
 }
 
 const choicesSchema = z.record(z.union([z.literal("result"), z.uuid()]), z.boolean()).refine((c) => Object.keys(c).length <= 200);

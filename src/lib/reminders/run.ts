@@ -33,6 +33,23 @@ export function readStopToken(token: string, key: string): string | null {
   return student && timingSafeEqual(digest(signature), digest(sign(student, key))) ? student : null;
 }
 
+// ---------- The link that proves an address ----------
+
+const signAddress = (what: string, key: string) => createHmac("sha256", key).update(`confirm-reminders:${what}`).digest("hex");
+
+/** Nothing is saved before the tap, so the address travels in the link. `until`: the last day it works. */
+export function confirmToken(student: string, email: string, until: IsoDate, key: string): string {
+  const what = `${student}.${until}.${Buffer.from(email).toString("base64url")}`;
+  return `${what}.${signAddress(what, key)}`;
+}
+
+/** Whose reminders go where, or null when the server didn't make the link or it is too old. */
+export function readConfirmToken(token: string, key: string, today: IsoDate): { student: string; email: string } | null {
+  const [, what, student, until, email, signature] = /^(([0-9a-f-]{36})\.(\d{4}-\d{2}-\d{2})\.([\w-]+))\.([0-9a-f]{64})$/.exec(token) ?? [];
+  if (!what || until < today || !timingSafeEqual(digest(signature), digest(signAddress(what, key)))) return null;
+  return { student, email: Buffer.from(email, "base64url").toString() };
+}
+
 // ---------- The reminder rows ----------
 
 /** The student's deadlines as they are today, with their `reminders` rows brought in step. */

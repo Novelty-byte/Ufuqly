@@ -429,18 +429,26 @@ export const messages: Messages = {
     planNote: "Yeh usi browser mein khulta hai jis mein aap ne banaya tha. Google mein save kiya ho to sign in kar ke bhi khul jata hai.",
     why: "Aap ko yeh email is liye mili hai ke aap ne Ufuqly mein reminders on kiye the. Ufuqly free hai aur kabhi paise nahi mangta.",
     stop: "Yeh emails band karein",
+    confirm: {
+      subject: "Reminders ke liye apni email confirm karein",
+      text: "Kisi ne Ufuqly se kaha hai ke deadline reminders is address par bheje jayein. Agar aap ne kaha tha, to link kholein aur button par tap karein. Link 3 din tak kaam karta hai.",
+      link: "Haan, mujhe reminders bhejein",
+      notYou: "Agar aap ne nahi kaha tha, to kuch na karein. Hum ne aap ki address save nahi ki, aur koi reminder nahi aayega.",
+    },
   },
   reminders: {
     button: "Mujhe reminders email karein",
     title: "Email reminders",
-    text: "Aap ke plan ki har deadline se 30, 7 aur 1 din pehle ek email. Jo deadline aap calendar ki list se hata dein, us ki email nahi aayegi. Aap ki email sirf isi kaam ke liye use hoti hai.",
+    text: "Aap ke plan ki har deadline se 30, 7 aur 1 din pehle ek email. Jo deadline aap calendar ki list se hata dein, us ki email nahi aayegi. Aap ki email sirf isi kaam ke liye use hoti hai. Pehle hum aap ko ek link bhejte hain, taake pata chale ke address aap ki hai.",
     label: "Aap ki email address",
     submit: "Reminders on karein",
-    saving: "On ho rahe hain",
+    saving: "Link bheja ja raha hai",
+    sent: (email: string) => `Hum ne ${email} par ek link bheja hai. Reminders on karne ke liye use kholein. Agar na aaye to spam folder dekhein, ya upar address check kar ke dobara bhejein.`,
     on: (email: string) => `${email} par reminders on hain`,
     errors: {
       invalid: "Yeh email address theek nahi lagti. Check kar ke dobara koshish karein.",
-      failed: "Reminders on nahi ho sake. Ek minute baad dobara koshish karein.",
+      failed: "Link nahi bheja ja saka. Ek minute baad dobara koshish karein.",
+      tooMany: "Is ghante mein aap ke internet connection se bohat zyada links bheje gaye. Ek ghante baad dobara koshish karein.",
     },
   },
   settings: {
@@ -465,6 +473,13 @@ export const messages: Messages = {
       deleting: "Delete ho raha hai",
       done: "Aap ka data delete ho gaya",
       doneText: "Aap ke jawab, plan, saved cheezein aur reminders Ufuqly se hata diye gaye hain.",
+    },
+    confirm: {
+      title: "Email reminders on karein?",
+      text: (email: string) => `Yeh ${email} par aayenge: plan ki har deadline se 30, 7 aur 1 din pehle ek email.`,
+      invalidText: "Shayad link purana ho gaya hai, ya reminders pehle se kisi aur address par jate hain. Apna plan khol kar naya link mangwayein.",
+      done: "Aap ke reminders on hain",
+      doneText: "Aap inhein Settings se, ya har reminder email mein diye gaye link se band kar sakte hain.",
     },
     stop: {
       title: "Reminder emails band karein?",
@@ -515,7 +530,7 @@ export const messages: Messages = {
           items: [
             "Aap ke jawab: paidaish ka saal, board, group, class, marks ya CGPA, countries, subjects, family budget aur test scores.",
             "Aap ka plan, us ke to-do ticks, calendar ke liye aap ki choices aur jo kuch aap save karte hain.",
-            "Aap ki email address, sirf agar aap reminders on karein.",
+            "Aap ki email address, sirf jab aap reminders ke liye use confirm karein.",
             "Agar aap plan Google mein save karein: aap ka naam, email address aur picture jo Google humein bhejta hai. Yeh sirf sign in ke liye aur aap ko account dikhane ke liye use hote hain.",
             "Hum kabhi aap ka CNIC, phone number ya ghar ka pata nahi poochte.",
           ],
@@ -532,7 +547,7 @@ export const messages: Messages = {
           title: "Aur kaun dekhta hai",
           items: [
             "Supabase hamara data rakhta hai aur Vercel site chalata hai. Har website ki tarah, unhein aap ke device ka IP address nazar aata hai.",
-            "Koi chat aur scam check ko khatam na kar de, is liye hum ginte hain ke har internet connection unhein kitni baar istemal karta hai. Is ke liye us ke IP address ki badli hui shakal zyada se zyada do ghante rakhte hain.",
+            "Koi chat, scam check aur hamari confirmation emails ko khatam na kar de, is liye hum ginte hain ke har internet connection unhein kitni baar istemal karta hai. Is ke liye us ke IP address ki badli hui shakal zyada se zyada do ghante rakhte hain.",
             "Agar aap Google se sign in karein to Google ko pata hota hai ke aap Ufuqly use karte hain. Is ke liye hum use aap ka plan ya jawab nahi bhejte, aur hum aap ki Gmail, Drive ya contacts nahi dekh sakte.",
             "Aap chat mein jo likhte hain, woh aap ke jawabon ke saath Google ka Gemini parhta hai, taake jawab de sake. Google ise apne products behtar karne ke liye istemal kar sakta hai aur wahan log ise parh sakte hain, is liye koi private baat na likhein.",
             "Scam check mein hum pehle phone numbers, CNIC numbers aur emails hata dete hain, phir Gemini post parhta hai. Screenshot waise hi jata hai. Tavily us mein likhe naam web par dhoondta hai. Hum post save nahi karte.",

@@ -54,24 +54,34 @@ export const dueDeadlines = (deadlines: readonly Deadline[], rows: readonly Remi
   deadlines.filter((d) => rows.some((r) => r.item_kind === d.kind && r.item_id === d.id && sendDays(d).includes(r.send_on)));
 
 const escapeHtml = (text: string) => text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+const link = (href: string, text: string) => `<a href="${escapeHtml(href)}" style="color:#1d6f96">${escapeHtml(text)}</a>`;
 
 /** One email for everything due today. The days left are counted now, so a late reminder is still right. */
 export function reminderEmail(due: readonly Deadline[], today: IsoDate, links: { plan: string; stop: string }, messages: Messages, lang: Lang = "en"): { subject: string; html: string } {
   const t = messages.email;
   const left = (d: Deadline) => t.daysLeft(daysBetween(today, d.date));
   const subject = due.length === 1 ? t.subjectOne(left(due[0]), due[0].title) : t.subjectMany(due.length, left(due[0]).toLowerCase());
-  const link = (href: string, text: string) => `<a href="${escapeHtml(href)}" style="color:#1d6f96">${escapeHtml(text)}</a>`;
   const items = due.map(
     (d) => `<li style="margin:0 0 16px"><strong>${escapeHtml(d.title)}</strong><br>${escapeHtml(t.when(formatDate(d.date), left(d)))}${d.url ? `<br>${link(d.url, t.official)}` : ""}</li>`,
   );
-  const html = `<!doctype html><html lang="${HTML_LANG[lang]}"><body style="margin:0;padding:24px;background:#f4f6fa;color:#121a33;font:16px/1.6 Arial,sans-serif">
+  const body = `<ul style="margin:0;padding:0;list-style:none">${items.join("")}</ul>
+<p style="margin:0">${link(links.plan, t.plan)}<br><span style="color:#5e667a;font-size:14px">${escapeHtml(t.planNote)}</span></p>`;
+  return { subject, html: page(t.heading(due.length), body, `${escapeHtml(t.why)} ${link(links.stop, t.stop)}`, messages, lang) };
+}
+
+/** Asks whether an address belongs to the student who typed it. Reminders start after the tap behind this link. */
+export function confirmEmail(href: string, messages: Messages, lang: Lang = "en"): { subject: string; html: string } {
+  const t = messages.email.confirm;
+  const body = `<p style="margin:0 0 16px">${escapeHtml(t.text)}</p>
+<p style="margin:0"><strong>${link(href, t.link)}</strong></p>`;
+  return { subject: t.subject, html: page(t.subject, body, escapeHtml(t.notYou), messages, lang) };
+}
+
+const page = (heading: string, body: string, foot: string, messages: Messages, lang: Lang) => `<!doctype html><html lang="${HTML_LANG[lang]}"><body style="margin:0;padding:24px;background:#f4f6fa;color:#121a33;font:16px/1.6 Arial,sans-serif">
 <div style="max-width:560px;margin:0 auto;padding:24px;background:#ffffff;border-radius:20px">
 <p style="margin:0 0 8px;color:#1d6f96"><strong>${messages.site.name}</strong></p>
-<h1 style="margin:0 0 16px;font-size:22px;line-height:1.3">${escapeHtml(t.heading(due.length))}</h1>
-<ul style="margin:0;padding:0;list-style:none">${items.join("")}</ul>
-<p style="margin:0">${link(links.plan, t.plan)}<br><span style="color:#5e667a;font-size:14px">${escapeHtml(t.planNote)}</span></p>
+<h1 style="margin:0 0 16px;font-size:22px;line-height:1.3">${escapeHtml(heading)}</h1>
+${body}
 </div>
-<p style="max-width:560px;margin:16px auto 0;color:#5e667a;font-size:14px">${escapeHtml(t.why)} ${link(links.stop, t.stop)}</p>
+<p style="max-width:560px;margin:16px auto 0;color:#5e667a;font-size:14px">${foot}</p>
 </body></html>`;
-  return { subject, html };
-}

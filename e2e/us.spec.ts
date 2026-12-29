@@ -2,14 +2,16 @@
 // recorded answers are put in that student's own cache, and a visitor's were saved when the site was built, so nothing
 // here calls GradBuddy. The daily run gets a fake sender, so nothing is emailed.
 import { readFileSync } from "node:fs";
+import { createServer } from "node:http";
 import { expect, test, type Page } from "@playwright/test";
-import { karachiToday } from "../src/core/dates";
+import { MAIL_PORT } from "../playwright.config";
+import { addDays, karachiToday } from "../src/core/dates";
 import { collegeSchema, matchMajor, toCost, usd, type CollegeCost } from "../src/core/gradbuddy";
 import { planDeadlines, reminderChanges, type SavedReminder } from "../src/core/reminders";
 import type { FieldKey } from "../src/core/requirements";
 import { answerKey, gradbuddyEnv } from "../src/lib/gradbuddy/service";
 import { loadPlan, loadProfile, planCompetitions } from "../src/lib/plan/data";
-import { sendReminders, stopToken, type RunDeps } from "../src/lib/reminders/run";
+import { confirmToken, sendReminders, stopToken, type RunDeps } from "../src/lib/reminders/run";
 import { messages } from "../src/messages/en";
 import { chips, facts, launcher, makePlan } from "./chat";
 import { fitsPhone, main, ownDb, tap } from "./page";
@@ -59,13 +61,16 @@ async function seedCost(unitid: string, campusJob: boolean, body: CollegeCost) {
   expect((await own().from("gradbuddy_cache").upsert(row, { onConflict: "profile_id,request_hash" })).error).toBeNull();
 }
 
+const remindersOff = async () => expect((await own().from("profiles").update({ email: null, email_opt_in: false }).eq("id", student())).error).toBeNull();
+const linkFor = (email: string, days = 3) => `/settings?confirm=${confirmToken(student(), email, addDays(karachiToday(), days), serverKey)}`;
+
 /** Reminders on for this address, whatever the test before left. */
 async function turnOn(page: Page) {
-  expect((await own().from("profiles").update({ email: null, email_opt_in: false }).eq("id", student())).error).toBeNull();
-  await page.goto(made.path);
-  await tap(page.getByRole("button", { name: "Email me reminders" }));
-  await page.getByLabel("Your email address").fill(EMAIL);
+  await remindersOff();
+  await page.goto(linkFor(EMAIL));
   await tap(page.getByRole("button", { name: "Turn on reminders" }));
+  await expect(page.getByRole("heading", { name: "Your reminders are on" })).toBeVisible({ timeout: 15_000 });
+  await page.goto(made.path);
   await expect(page.getByText("Reminders are on for u•••@example.com")).toBeVisible({ timeout: 15_000 });
   await remindersMatchPlan();
 }
@@ -194,6 +199,53 @@ test("reminders: a wrong address is refused; a right one gets every open deadlin
   const never = plan.records.filter((r) => r.deadline_varies || (r.deadline !== null && r.deadline < today)).map((r) => r.id);
   expect(plan.records.some((r) => r.deadline_varies)).toBe(true);
   expect(saved.filter((r) => never.includes(r.item_id as string))).toEqual([]);
+});
+
+test("reminders start only after a tap on the link sent to that address, on any device", async ({ page, browser }) => {
+  test.skip(!!process.env.E2E_URL, "a deployed site would really send it");
+  await remindersOff();
+  const mails: { to: { email: string }[]; htmlContent: string }[] = [];
+  const brevo = createServer(async (request, response) => {
+    let body = "";
+    for await (const part of request) body += part;
+    mails.push(JSON.parse(body));
+    response.writeHead(201, { "content-type": "application/json" }).end('{"messageId":"1"}');
+  });
+  await new Promise<void>((ready) => brevo.listen(MAIL_PORT, "127.0.0.1", ready));
+  try {
+    await page.goto(made.path);
+    await tap(page.getByRole("button", { name: "Email me reminders" }));
+    await page.getByLabel("Your email address").fill(EMAIL);
+    await tap(page.getByRole("button", { name: "Turn on reminders" }));
+    await expect(page.getByText(`We sent a link to ${EMAIL}.`)).toBeVisible({ timeout: 15_000 });
+    await fitsPhone(page);
+  } finally {
+    brevo.close();
+  }
+  expect(mails.map((m) => m.to)).toEqual([[{ email: EMAIL }]]);
+  const link = new URL(/href="([^"]+confirm=[^"]+)"/.exec(mails[0].htmlContent)![1]);
+  const off = { email: null, email_opt_in: false };
+  expect((await rows("profiles"))[0]).toMatchObject(off);
+
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  const other = await context.newPage();
+  for (const wrong of [linkFor(EMAIL, -1), `${link.pathname}${link.search.slice(0, -4)}0000`]) {
+    await other.goto(wrong);
+    await expect(other.getByRole("heading", { name: "This link doesn't work" })).toBeVisible();
+  }
+  await other.goto(link.pathname + link.search);
+  await expect(other.getByText(EMAIL)).toBeVisible();
+  expect((await rows("profiles"))[0]).toMatchObject(off); // opening it changed nothing
+  await tap(other.getByRole("button", { name: "Turn on reminders" }));
+  await expect(other.getByRole("heading", { name: "Your reminders are on" })).toBeVisible({ timeout: 15_000 });
+  expect((await rows("profiles"))[0]).toMatchObject({ email: EMAIL, email_opt_in: true });
+
+  // an older link, sent to a mistyped address, can't take them over
+  await other.goto(linkFor("someone-else@example.com"));
+  await tap(other.getByRole("button", { name: "Turn on reminders" }));
+  await expect(other.getByRole("alert").filter({ hasText: "reminders already go to another address" })).toBeVisible();
+  expect((await rows("profiles"))[0]).toMatchObject({ email: EMAIL });
+  await context.close();
 });
 
 test("a new plan and a calendar choice change the reminders with them", async ({ page }) => {

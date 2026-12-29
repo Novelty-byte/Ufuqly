@@ -441,18 +441,26 @@ export const messages = {
     planNote: "It opens in the browser you made it in, or after you sign in if you saved it to Google.",
     why: "You get this because you turned on reminders in Ufuqly, which is free and never asks for payment.",
     stop: "Stop these emails",
+    confirm: {
+      subject: "Confirm your email for reminders",
+      text: "Someone asked Ufuqly to email deadline reminders to this address. If it was you, open the link and tap the button. The link works for 3 days.",
+      link: "Yes, send me reminders",
+      notYou: "If it wasn't you, do nothing. We haven't saved your address, and no reminders will come.",
+    },
   },
   reminders: {
     button: "Email me reminders",
     title: "Email reminders",
-    text: "One email 30, 7 and 1 days before each deadline in your plan, except the ones you untick in your calendar list. Your email is used only for this.",
+    text: "One email 30, 7 and 1 days before each deadline in your plan, except the ones you untick in your calendar list. Your email is used only for this. We send you a link first, to check that the address is yours.",
     label: "Your email address",
     submit: "Turn on reminders",
-    saving: "Turning on",
+    saving: "Sending the link",
+    sent: (email: string) => `We sent a link to ${email}. Open it to turn your reminders on. If it doesn't come, look in your spam folder, or check the address above and send it again.`,
     on: (email: string) => `Reminders are on for ${email}`,
     errors: {
       invalid: "That email address doesn't look right. Check it and try again.",
-      failed: "Reminders couldn't be turned on. Try again in a minute.",
+      failed: "The link couldn't be sent. Try again in a minute.",
+      tooMany: "Too many links were sent from your internet connection this hour. Try again in an hour.",
     },
   },
   settings: {
@@ -477,6 +485,13 @@ export const messages = {
       deleting: "Deleting",
       done: "Your data is deleted",
       doneText: "Your answers, plan, saved items and reminders are gone from Ufuqly.",
+    },
+    confirm: {
+      title: "Turn on email reminders?",
+      text: (email: string) => `They go to ${email}: one email 30, 7 and 1 days before each deadline in the plan.`,
+      invalidText: "It may be too old, or reminders already go to another address. Open your plan and ask for a new link.",
+      done: "Your reminders are on",
+      doneText: "You can turn them off in Settings, or with the link in every reminder email.",
     },
     stop: {
       title: "Stop reminder emails?",
@@ -527,7 +542,7 @@ export const messages = {
           items: [
             "The answers you give: birth year, board, group, class, marks or CGPA, countries, subjects, family budget and test scores.",
             "Your plan, with your to-do ticks, your calendar choices and everything you save.",
-            "Your email address, only if you turn on reminders.",
+            "Your email address, only after you confirm it for reminders.",
             "If you save your plan to Google: the name, email address and picture that Google sends us. We use them only to sign you in and to show you which account it is.",
             "We never ask for your CNIC, phone number or home address.",
           ],
@@ -544,7 +559,7 @@ export const messages = {
           title: "Who else sees it",
           items: [
             "Supabase stores our data and Vercel runs the site. Like any website, they see your device's IP address.",
-            "To stop anyone from using up the chat and the scam check, we count how often each internet connection uses them. We keep a scrambled form of its IP address for this, for two hours at most.",
+            "To stop anyone from using up the chat, the scam check and our confirmation emails, we count how often each internet connection uses them. We keep a scrambled form of its IP address for this, for two hours at most.",
             "Google knows that you sign in to Ufuqly, if you choose to. We don't send it your plan or your answers for that, and we can't see your Gmail, Drive or contacts.",
             "Google's Gemini reads what you type in the chat, together with the answers you gave, so that it can reply. Google may use this to improve its products, and people there may read it, so don't type anything private.",
             "In a scam check, Gemini reads the post after we take out phone numbers, CNIC numbers and emails. A screenshot goes as it is. Tavily searches the web for the names in it. We don't keep the post.",
