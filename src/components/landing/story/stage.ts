@@ -177,9 +177,7 @@ export async function mountStory(canvas: HTMLCanvasElement, files: StoryFiles, l
     gl.viewport(0, 0, wide, high);
     his(use.him, pose, model, view);
     lit(use.him, light);
-    gl.enable(gl.CULL_FACE);
     mesh(use.him, him.meshes[0]);
-    gl.disable(gl.CULL_FACE);
     if (carried.length) {
       gl.useProgram(use.body.it);
       gl.uniformMatrix4fv(use.body.at("uView"), false, view);

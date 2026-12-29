@@ -112,7 +112,7 @@ describe("the story's film", () => {
     expect(wide.far, `the furthest corner, at ${wide.t.toFixed(2)}`).toBeLessThan(1);
   });
 
-  it.each([[1440, 900], [1351, 607], [390, 844]])("lets no card cover another's words at %i by %i", (w, h) => {
+  it.each([[1440, 900], [1351, 607], [390, 844]])("lets no card and no cry cover a card's words at %i by %i", (w, h) => {
     // as in story-film.tsx: on an upright screen the scenes take only a part of the height
     const shape = Math.max(w / h, UPRIGHT);
     for (const [t, kind, count, words] of [
@@ -129,10 +129,12 @@ describe("the story's film", () => {
           const [a, b, q] = [0, 1, 3].map((r) => view[r] * p[0] + view[4 + r] * p[1] + view[8 + r] * p[2] + view[12 + r]);
           return [(a / q) * shape, -b / q];
         };
+        if (String(card.cut) === String(cut(AT.enough))) return [{ n: -1, on, edge: [on(10, 75), on(490, 75), on(490, 250), on(10, 250)] }];
         return n < 0 ? [] : [{ n, on, edge: [on(6, 6), on(494, 6), on(494, 322), on(6, 322)] }];
       });
       expect(papers.length).toBeGreaterThanOrEqual(4);
       papers.forEach(({ n, on }, i) => {
+        if (n < 0) return;
         for (const [left, right, top, bottom] of words)
           for (const x of [left, (left + right) / 2, right])
             for (const y of [top, bottom]) {

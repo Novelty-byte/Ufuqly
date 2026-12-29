@@ -1710,6 +1710,13 @@ html[data-intro] .wordmark-bottom {
       opacity 90ms 110ms,
       scale 340ms 110ms cubic-bezier(0.34, 1.56, 0.64, 1);
   }
+  /* in the airport the departures board goes by at the top: there the caption stands on the floor */
+  @media (orientation: landscape) {
+    .story li:nth-child(5) > .story-caption {
+      inset: auto max(1.5rem, (100vw - 84rem) / 2) calc(100lvh - 100svh + 1.5rem) auto;
+      transform-origin: 100% 100%;
+    }
+  }
   /* upright, the captions stand below him, over the chat button and never under the browser's own bars */
   @media (orientation: portrait) {
     .story img {
