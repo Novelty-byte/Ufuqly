@@ -577,64 +577,32 @@ html {
   }
 }
 
-/* ---------- ASCII wave (src/components/site/ascii-wave.tsx) ----------
-   Each letter fades into a sign and back. It takes two steps, and the letters start one step apart, so at most two
-   are signs at once. The letter keeps its place, so nothing around it moves. */
+/* ---------- Pulse wave (src/components/site/pulse-wave.tsx) ----------
+   A pulse runs through the letters. Each takes half of the wave's time, and the last one starts at the half, so
+   several are up at once. Only transforms move, so nothing around a letter does. */
 @layer components {
-  .ascii {
+  .pulse {
     white-space: nowrap;
   }
-  .site-menu li .ascii {
+  .site-menu li .pulse {
     white-space: normal; /* the longest link needs two lines on a small phone */
   }
-  .ascii > span {
-    position: relative;
+  .pulse-word {
+    display: inline-block;
+    white-space: nowrap;
+  }
+  .pulse-word > span {
+    display: inline-block;
   }
   @media (prefers-reduced-motion: no-preference) {
-    /* only where a sign can be kept from screen readers */
-    @supports (content: "#" / "") {
-      .ascii > span::after {
-        content: attr(data-sign) / "";
-        position: absolute;
-        inset: 0;
-        display: grid;
-        place-content: center;
-        opacity: 0;
-        -webkit-text-fill-color: currentColor;
-        pointer-events: none;
-      }
-      :is(a, button):is(:hover, :focus-visible) > .ascii > span,
-      :is(a, button):is(:hover, :focus-visible) > .ascii > span::after {
-        animation: ascii-letter calc(var(--step) * 2) calc(var(--step) * var(--n)) linear;
-      }
-      :is(a, button):is(:hover, :focus-visible) > .ascii > span::after {
-        animation-name: ascii-sign;
-      }
+    :is(a, button):is(:hover, :focus-visible) > .pulse .pulse-word > span {
+      animation: pulse-letter calc(var(--wave) / 2) calc(var(--wave) / 2 * var(--at)) ease-in-out;
     }
   }
 }
-@keyframes ascii-letter {
-  32%,
-  64% {
-    -webkit-text-fill-color: transparent;
-  }
-  96% {
-    -webkit-text-fill-color: currentColor;
-  }
-}
-@keyframes ascii-sign {
-  0% {
-    transform: translateY(0.25em);
-  }
-  32%,
-  64% {
-    opacity: 1;
-    transform: none;
-  }
-  96%,
-  100% {
-    opacity: 0;
-    transform: translateY(-0.25em);
+@keyframes pulse-letter {
+  50% {
+    transform: translateY(-0.24em) scale(1.08);
   }
 }
 

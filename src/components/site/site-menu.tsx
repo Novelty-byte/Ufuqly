@@ -3,7 +3,7 @@
 import { Link } from "@/components/flight/link";
 import { useRef, useState } from "react";
 import { useMessages } from "@/messages/client/context";
-import { AsciiWave } from "./ascii-wave";
+import { PulseWave } from "./pulse-wave";
 import { LanguageChoice } from "./language-choice";
 
 /** Every student screen, as large links over the dimmed page. A native dialog keeps the focus and closes on Esc. */
@@ -37,13 +37,13 @@ export function SiteMenu() {
         }}
         className="menu-toggle"
       >
-        <AsciiWave>{t.menu}</AsciiWave>
+        <PulseWave>{t.menu}</PulseWave>
         <span aria-hidden className="menu-lines" />
       </button>
       <dialog ref={dialog} aria-label={t.menu} onClose={() => setOpen(false)} onClick={(e) => e.target === e.currentTarget && close()} data-lenis-prevent className="site-menu dark">
         <div className="site-menu-top">
           <button type="button" aria-label={t.close} onClick={close} className="menu-toggle">
-            <AsciiWave>{t.close}</AsciiWave>
+            <PulseWave>{t.close}</PulseWave>
             <span aria-hidden className="menu-lines menu-lines-x" />
           </button>
         </div>
@@ -52,7 +52,7 @@ export function SiteMenu() {
             {LINKS.map(([href, label]) => (
               <li key={href}>
                 <Link href={href} aria-label={label} onClick={close} aria-current={path === href || path.startsWith(`${href}/`) ? "page" : undefined}>
-                  <AsciiWave>{label}</AsciiWave>
+                  <PulseWave>{label}</PulseWave>
                 </Link>
               </li>
             ))}

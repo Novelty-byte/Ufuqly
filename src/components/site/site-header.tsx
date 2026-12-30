@@ -2,7 +2,7 @@ import Image from "next/image";
 import { Link } from "@/components/flight/link";
 import { Suspense } from "react";
 import { getMessages } from "@/messages/server";
-import { AsciiWave } from "./ascii-wave";
+import { PulseWave } from "./pulse-wave";
 import { CurrentNavLinks, NavLinks } from "./nav-links";
 import { SiteMenu } from "./site-menu";
 import { Wordmark } from "./wordmark";
@@ -34,7 +34,7 @@ export async function SiteHeader({ landing = false }: { landing?: boolean }) {
         <div className="flex items-center justify-end gap-1.5">
           <Link href="/start" aria-label={t.start} className="site-cta">
             <Image src="/favicon.svg" alt="" width={24} height={24} unoptimized />
-            <AsciiWave>{t.start}</AsciiWave>
+            <PulseWave>{t.start}</PulseWave>
           </Link>
           <SiteMenu />
         </div>
