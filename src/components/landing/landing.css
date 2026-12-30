@@ -1721,6 +1721,12 @@ html[data-intro] .wordmark-bottom {
   }
   /* on a phone held sideways all of them do: at the top they'd cover his face */
   @media (orientation: landscape) and (height < 30rem) {
+    .story-stage {
+      padding-top: var(--site-header); /* the scenes begin under the header: story-film.tsx reads this */
+    }
+    .story img {
+      object-position: 50% 10%; /* and the still pictures keep more of their upper part, which the header would hide */
+    }
     .story li > .story-caption {
       inset: auto 1.5rem calc(100lvh - 100svh + 1rem) auto;
       max-width: calc(50vw - 9rem);

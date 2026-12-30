@@ -41,8 +41,9 @@ function whereAt(t: number) {
 }
 
 /**
- * The whole film, drawn at any moment: `draw(t, s, part)` with t from the scroll, s from the clock, and how much of the screen's height
- * the scenes take: under that stand the captions. It's ready as soon as the place at the moment `from` is; `has(t)` tells which others are.
+ * The whole film, drawn at any moment: `draw(t, s, part, above)` with t from the scroll, s from the clock, how much of the
+ * screen's height the scenes take (under that stand the captions) and how much is over them, behind the header. It's ready
+ * as soon as the place at the moment `from` is; `has(t)` tells which others are.
  */
 export async function mountStory(canvas: HTMLCanvasElement, files: StoryFiles, lamps: Lamps, text: StoryText, fonts: { head: string; body: string; comic: string }, from = 0) {
   const gl = canvas.getContext("webgl2", { antialias: false, alpha: false, depth: false, powerPreference: "high-performance" });
@@ -264,7 +265,7 @@ export async function mountStory(canvas: HTMLCanvasElement, files: StoryFiles, l
     gl.colorMask(true, true, true, true);
   };
   const tint = (n: string, k: number) => times(lamps[n].tint, k);
-  const seen = ({ eye, to, wide: angle }: Camera, near: number, far: number) => both4(lens(angle, shape, near, far, taken), look(eye, to));
+  const seen = ({ eye, to, wide: angle }: Camera, near: number, far: number) => both4(lens(angle, shape, near, far, taken, above), look(eye, to));
 
   /** What the film is drawn into, before its steps are smoothed. */
   const screen = gl.createFramebuffer();
@@ -273,6 +274,7 @@ export async function mountStory(canvas: HTMLCanvasElement, files: StoryFiles, l
   let wide = 0;
   let high = 0;
   let taken = 1;
+  let above = 0;
   let shape = 0;
   let desk: ReturnType<typeof deskCards>;
 
@@ -462,13 +464,14 @@ export async function mountStory(canvas: HTMLCanvasElement, files: StoryFiles, l
     gl.enable(gl.DEPTH_TEST);
   };
 
-  const draw = (t: number, s: number, share = 1) => {
-    if (wide !== canvas.width || high !== canvas.height || taken !== share) {
+  const draw = (t: number, s: number, share = 1, over = 0) => {
+    if (wide !== canvas.width || high !== canvas.height || taken !== share || above !== over) {
       wide = canvas.width;
       high = canvas.height;
       taken = share;
+      above = over;
       shape = wide / (high * share);
-      desk = deskCards(shape, cards.typed);
+      desk = deskCards(shape, cards.typed, above > 0);
       gl.deleteTexture(drawn ?? null);
       gl.deleteRenderbuffer(depth ?? null);
       drawn = texture(gl.RGBA8, wide, high, gl.LINEAR);

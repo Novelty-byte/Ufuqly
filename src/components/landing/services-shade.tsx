@@ -88,9 +88,9 @@ export function ServicesShade() {
       draw(performance.now());
     });
     fit.observe(el);
-    const near = new IntersectionObserver(([entry]) => {
+    const near = new IntersectionObserver((seen) => {
       cancelAnimationFrame(frame);
-      if (entry.isIntersecting && !still) frame = requestAnimationFrame(loop);
+      if (seen.at(-1)!.isIntersecting && !still) frame = requestAnimationFrame(loop); // the last message is how it is now
     });
     near.observe(el);
     return () => {

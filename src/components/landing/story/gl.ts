@@ -482,10 +482,10 @@ export function look(eye: V, to: V, tilt?: V) {
   const { right: x, up: y, back: z } = stand(eye, to, tilt);
   return new Float32Array([x[0], y[0], z[0], 0, x[1], y[1], z[1], 0, x[2], y[2], z[2], 0, -dot(x, eye), -dot(y, eye), -dot(z, eye), 1]);
 }
-/** `part`: how much of the screen's height the picture takes, from the top. Under it the view goes on. */
-export function lens(degrees: number, shape: number, near: number, far: number, part = 1) {
+/** `part`: how much of the screen's height the picture takes, and `above`: how much is over it. Over and under it the view goes on. */
+export function lens(degrees: number, shape: number, near: number, far: number, part = 1, above = 0) {
   const f = 1 / Math.tan((degrees * Math.PI) / 360);
-  return new Float32Array([f / shape, 0, 0, 0, 0, f * part, 0, 0, 0, part - 1, (far + near) / (near - far), -1, 0, 0, (2 * far * near) / (near - far), 0]);
+  return new Float32Array([f / shape, 0, 0, 0, 0, f * part, 0, 0, 0, part + 2 * above - 1, (far + near) / (near - far), -1, 0, 0, (2 * far * near) / (near - far), 0]);
 }
 export const flatLens = (half: number, near: number, far: number) => new Float32Array([1 / half, 0, 0, 0, 0, 1 / half, 0, 0, 0, 0, 2 / (near - far), 0, 0, 0, (far + near) / (near - far), 1]);
 /** Only a part of what a lens sees, filling the picture: its middle (-1 to 1, across and up) and how much of the half it reaches to each side. */

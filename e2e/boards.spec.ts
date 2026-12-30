@@ -1,6 +1,7 @@
 // "Same marks, two boards" on the landing page. The clock is the test's own, so a slow computer can't change the story.
 import { expect, test, type Page } from "@playwright/test";
 import { messages } from "../src/messages/en";
+import { busy } from "./busy";
 
 const t = messages.landing.boards;
 
@@ -58,6 +59,16 @@ test("a visitor who leaves in the middle and comes back sees the first pair agai
       return ends[0];
     }, { timeout: 30_000 })
     .toBe("Karachi end over, Punjab end under");
+});
+
+test("the story goes on for a visitor who gets to it while the browser is busy", async ({ page }) => {
+  await page.addInitScript(() => sessionStorage.setItem("ufuqly-intro", "1"));
+  const waits = await busy(page, ".boards-race");
+  await page.goto("/");
+  await waits(".boards-race");
+  const first = await pickers(page);
+  await page.locator(".boards-scene").evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }));
+  await expect.poll(() => pickers(page), { timeout: 20_000 }).not.toEqual(first); // the next pair
 });
 
 test("pause stops it, a picked pair plays once and stays, and play goes on to the next pair", async ({ page }) => {

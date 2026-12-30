@@ -112,6 +112,37 @@ describe("the story's film", () => {
     expect(wide.far, `the furthest corner, at ${wide.t.toFixed(2)}`).toBeLessThan(1);
   });
 
+  it("hangs only cards and words in his room, nothing that runs across it", () => {
+    for (const shape of [2.2, UPRIGHT]) {
+      const cards = deskCards(shape, [100, 460]);
+      for (let t = 0; t < CUTS[0][1]; t += 0.02) for (const { size } of cards(t, 1)) expect(size[0], `at ${t.toFixed(2)}`).toBeLessThan(1.2);
+    }
+  });
+
+  // the caption: how many lines it has there, and its place, as in landing.css
+  it.each([[844, 390, 3], [932, 430, 3], [667, 331, 4]])("leaves every card free of the header and the caption on a phone held sideways, %i by %i", (w, h, lines) => {
+    const header = 64;
+    const caption = { left: w - 24 - (w / 2 - 144), right: w - 24 + 5 };
+    const above = header / h;
+    const shape = w / (h - header);
+    for (const t of [1.98, 2.2, 3, 3.4, 3.9, 4.3]) {
+      // "Then he finds Ufuqly." is shorter
+      const top = h - 16 - ((t === 3 ? 2 : lines) * 17.7 + 19);
+      const { eye, to, wide } = cameraAt(t, shape);
+      const view = both4(lens(wide, shape, 0.05, 60, 1 - above, above), look(eye, to));
+      const cards = deskCards(shape, [100, 460], true)(t, 1).filter((card) => card.over);
+      expect(cards.length).toBeGreaterThan(0);
+      for (const { at, right, up, size } of cards)
+        for (const [x, y] of [[-0.5, -0.5], [0.5, -0.5], [-0.5, 0.5], [0.5, 0.5]]) {
+          const p = add(at, add(times(right, x * size[0]), times(up, y * size[1])));
+          const [a, b, q] = [0, 1, 3].map((r) => view[r] * p[0] + view[4 + r] * p[1] + view[8 + r] * p[2] + view[12 + r]);
+          const [px, py] = [((a / q + 1) / 2) * w, ((1 - b / q) / 2) * h];
+          expect(py, `a corner under the header at ${t}`).toBeGreaterThan(header - 8);
+          expect(px > caption.left && px < caption.right && py > top, `a corner under the caption at ${t}: ${Math.round(px)}, ${Math.round(py)}`).toBe(false);
+        }
+    }
+  });
+
   it.each([[1440, 900], [1351, 607], [390, 844]])("lets no card and no cry cover a card's words at %i by %i", (w, h) => {
     // as in story-film.tsx: on an upright screen the scenes take only a part of the height
     const shape = Math.max(w / h, UPRIGHT);

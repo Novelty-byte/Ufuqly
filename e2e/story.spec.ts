@@ -3,6 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { END, SCENES } from "../src/components/landing/story/film";
 import { messages as en } from "../src/messages/en";
 import { messages as ur } from "../src/messages/ur-roman";
+import { busy } from "./busy";
 
 /** Opens the page and gives a way to scroll to the middle of a scene. */
 async function open(page: Page) {
@@ -36,6 +37,14 @@ test("the film plays, and every scene has a caption that nothing covers", async 
     });
     expect(covered, text).toEqual([]);
   }
+});
+
+test("the story moves for a visitor who gets to it while the browser is busy", async ({ page }) => {
+  const waits = await busy(page, ".story");
+  const to = await open(page);
+  await waits(".story");
+  await to(3);
+  await expect(caption(page)).toHaveText(en.landing.story.scenes[3]);
 });
 
 test("without WebGL each scene is a still picture, an upright one on a phone so that it keeps its sides", async ({ page, isMobile }) => {

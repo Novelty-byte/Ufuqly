@@ -397,8 +397,9 @@ A comic that moves with the scroll: a student searches for scholarships abroad a
 wiser, finds Ufuqly, puts scholarships and competitions into one plan, and a year later walks to his gate, waves from the
 stairs and flies off (`src/components/landing/story/`).
 
-- **The look:** the same matte clay as the hero's book, no glow. Navy, amber and the logo's blues. The line that runs
-  through his room when he finds Ufuqly is the page's horizon, and the plane is the one from the flight between pages.
+- **The look:** the same matte clay as the hero's book, no glow. Navy, amber and the logo's blues. The plane is the one from
+  the flight between pages. The page's horizon ran through his room once; it looked like a mistake there and is gone (the
+  user's choice, 30 Dec).
 - **Comic, not cinema:** a caption box for every scene says what is going on, in hand lettering (Shantell Sans, only here).
   A few sounds are drawn: "TAP TAP TAP", "ARGH!", "WHOOSH". From one place to the next the gap between two panels sweeps
   across the screen.
@@ -422,6 +423,9 @@ stairs and flies off (`src/components/landing/story/`).
 - **A phone held upright** has its own cameras: he is in the middle, what he sees is above him, the caption below him.
   It also has its own still pictures (`stills/tall`), because a wide one would lose its sides there. A test keeps every
   card inside the screen.
+- **A phone held sideways** (less than 30rem high): the scenes begin under the header and the view goes on behind it, so
+  the header hides nothing. The caption stands at the bottom right, beside the chat button. One window fewer hangs there
+  and the others hang a little higher; a test keeps every card free of both.
 - **Without motion** (reduced motion, older browsers) it's a printed comic page: seven panels with their captions. No
   WebGL, or data saving: the stills stand in the film's place.
 - **His steps:** his feet stand still on the ground while he goes over them, whatever the speed of the scroll. The section

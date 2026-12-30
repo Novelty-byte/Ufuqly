@@ -1,6 +1,7 @@
 // The landing page and the header, on a phone and on a laptop. Nothing here calls Gemini or signs anyone in.
 import { expect, test, type Page } from "@playwright/test";
 import { messages } from "../src/messages/en";
+import { busy } from "./busy";
 import { leaveFirstScreen } from "./chat";
 import { main, ready } from "./page";
 
@@ -105,6 +106,35 @@ test("dragging turns the cards without opening a link; a click opens the one in 
   const to = (await link.getAttribute("href")) as string;
   await link.click();
   await expect(page).toHaveURL(new RegExp(`${to}$`));
+});
+
+test("the shade behind the cards moves for a visitor who gets to it while the browser is busy", async ({ page }) => {
+  const waits = await busy(page, ".services-shade");
+  await page.addInitScript(() => {
+    sessionStorage.setItem("ufuqly-intro", "1");
+    const draw = WebGLRenderingContext.prototype.drawArrays;
+    WebGLRenderingContext.prototype.drawArrays = function (...how) {
+      draw.apply(this, how);
+      const { dataset } = this.canvas as HTMLCanvasElement;
+      dataset.drawn = `${Number(dataset.drawn ?? 0) + 1}`;
+    };
+  });
+  await page.goto("/");
+  await waits(".services-shade");
+  const shade = page.locator(".services-shade");
+  await shade.evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }));
+  const drawn = async () => Number(await shade.getAttribute("data-drawn"));
+  const before = await drawn();
+  await expect.poll(drawn).toBeGreaterThan(before + 10);
+});
+
+test("the big name moves for a visitor who gets to it while the browser is busy", async ({ page }) => {
+  const waits = await busy(page, ".close");
+  await page.addInitScript(() => sessionStorage.setItem("ufuqly-intro", "1"));
+  await page.goto("/");
+  await waits(".close");
+  await page.locator(".close").evaluate((el) => el.scrollIntoView({ block: "end", behavior: "instant" }));
+  await expect(page.locator(".close")).toHaveAttribute("data-live", "");
 });
 
 test("with reduced motion: no intro, everything in place, and the cards still turn", async ({ page }) => {

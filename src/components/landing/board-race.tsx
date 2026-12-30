@@ -85,7 +85,8 @@ export function BoardRace({ boards, pairs, deadline, words }: { boards: BoardRow
     let near = false;
     const look = () => setSeen(near && !document.hidden);
     const watch = new IntersectionObserver(
-      ([scene]) => {
+      (messages) => {
+        const scene = messages.at(-1)!; // a busy browser hands over several at once: the last one is how it is now
         if (!story.current) {
           // wound back while it's off the screen; if it's being read already, it goes on from the result
           story.current = begin(pairs[0]).pause(scene.isIntersecting ? "end" : "day");

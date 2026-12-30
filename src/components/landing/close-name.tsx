@@ -14,7 +14,7 @@ export function CloseName({ children }: { children: ReactNode }) {
     const el = name.current;
     const footer = el?.closest<HTMLElement>(".close");
     if (!el || !footer || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const near = new IntersectionObserver(([entry]) => footer.toggleAttribute("data-live", entry.isIntersecting));
+    const near = new IntersectionObserver((seen) => footer.toggleAttribute("data-live", seen.at(-1)!.isIntersecting)); // the last message is how it is now
     near.observe(footer);
 
     const letters = [...el.querySelectorAll<HTMLElement>(".close-lift")].map((node) => ({ node, at: 0, speed: 0 }));

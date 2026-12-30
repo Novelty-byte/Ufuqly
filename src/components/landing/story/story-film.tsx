@@ -48,6 +48,7 @@ export function StoryFilm() {
     let rest = 20_000; // how long all has to go well before it tries more points again
     let tried = false;
     let part = 1; // how much of the screen's height the scenes take
+    let above = 0; // and how much of it is over them, behind the header
     let whole = false; // whether every place is there: getting them ready may hold up a picture too
 
     const fit = () => {
@@ -58,10 +59,13 @@ export function StoryFilm() {
       if (el.height !== high) el.height = high;
       // on an upright screen the captions stand under the scene, higher up where the browser's own bars need room
       part = h > w ? Math.min(1, w / (UPRIGHT * h), ...captions.map((c) => c.offsetTop / (0.78 * h))) : 1;
+      // on a phone held sideways they begin under the header (landing.css says where), and the view goes on behind it
+      above = parseFloat(getComputedStyle(stage).paddingTop) / h;
+      part -= above;
     };
     const draw = (now: number) => {
       const live = !!film?.has(t);
-      if (live) film!.draw(t, now / 1000, part);
+      if (live) film!.draw(t, now / 1000, part, above);
       if (live !== !!stage.dataset.live) {
         if (live) stage.dataset.live = "true";
         else delete stage.dataset.live;
@@ -108,10 +112,11 @@ export function StoryFilm() {
       }
       draw(now);
     };
-    const play = new IntersectionObserver(([{ isIntersecting }]) => {
+    // a busy browser hands over several messages at once: the last one is how it is now
+    const play = new IntersectionObserver((seen) => {
       cancelAnimationFrame(next);
       before = moved = performance.now();
-      if (isIntersecting) next = requestAnimationFrame(loop);
+      if (seen.at(-1)!.isIntersecting) next = requestAnimationFrame(loop);
     });
     play.observe(section);
     // a canvas is empty after it changes size, so it's drawn again before anyone sees that
@@ -141,7 +146,7 @@ export function StoryFilm() {
           await quiet();
           if (gone || mine !== turn) return;
           // nobody may see these: each time the right one goes over it before the screen shows it
-          made.draw(time, 0, part);
+          made.draw(time, 0, part, above);
           draw(performance.now());
           await frame();
         }
@@ -167,7 +172,7 @@ export function StoryFilm() {
       started = true;
       make().catch(() => {});
     };
-    const near = new IntersectionObserver(([{ isIntersecting }]) => isIntersecting && start(), { rootMargin: "500% 0px" });
+    const near = new IntersectionObserver((seen) => seen.at(-1)!.isIntersecting && start(), { rootMargin: "500% 0px" });
     near.observe(section);
     let later = 0;
     const loaded = () => {

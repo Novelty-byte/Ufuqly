@@ -13,7 +13,6 @@ export const pop = (k: number) => (k <= 0 ? 0 : k >= 1 ? 1 : 1 + 2.4 * (k - 1) *
 const LAPTOP: V = [0, -0.745, 0.9];
 const PAPER = [0.973, 0.957, 0.918] as const;
 const BLUE = [0.12, 0.5, 0.68] as const;
-const LIGHT = [0.72, 0.89, 0.95] as const;
 
 /** Where everything stands, for a wide screen and for a tall one. */
 const WIDE = {
@@ -27,10 +26,9 @@ const WIDE = {
   small: [0.2, 0.62, 0.6, 0, 0],
   // a step up for each month
   plan: [[0.09, -0.22, 0.64, -2, 0], [0.34, 0.01, 0.64, 1.5, 0], [0.59, 0.24, 0.64, -1.5, 0], [0.84, 0.47, 0.64, 2, 0]],
-  line: -0.135,
   pass: [0.36, 0.05, 1.45, -6, -6],
 } as const;
-type Spots = { [K in keyof typeof WIDE]: K extends "line" ? number : K extends "found" | "plan" ? readonly Spot[] : Spot };
+type Spots = { [K in keyof typeof WIDE]: K extends "found" | "plan" ? readonly Spot[] : Spot };
 const TALL: Spots = {
   search: [-0.22, 0.32, 0.64, 2, -4],
   typing: [-0.42, -0.36, 0.46, 0, 0],
@@ -41,13 +39,16 @@ const TALL: Spots = {
   small: [0, 0.75, 0.24, 0, 0],
   // two by two, each a little higher than the one before
   plan: [[-0.48, 0.235, 0.4, -2, 0], [0.48, 0.255, 0.4, 1.5, 0], [-0.48, 0.52, 0.4, 1.5, 0], [0.48, 0.54, 0.4, -1.5, 0]],
-  line: -0.02,
   pass: [0, 0.36, 0.84, -5, 0],
 };
 
-/** The cards of the room at a time of the film. `shape`: the screen's width for its height. */
-export function deskCards(shape: number, typed: readonly number[]) {
-  const spots: Spots = shape < 1 ? TALL : WIDE;
+/** On a phone held sideways the caption stands at the bottom right, and the chat button beside it: no window there, and the rest above them. */
+const LOW: Spots = { ...WIDE, typing: [-0.42, -0.26, 0.62, 0, 0], found: WIDE.found.map(([x, y, ...how]) => [x, x > 0 ? y + 0.1 : y, ...how] as const), pass: [0.36, 0.24, 1.1, -6, -6] };
+const UNDER_CAPTION = 6;
+
+/** The cards of the room at a time of the film. `shape`: the screen's width for its height. `low`: a phone held sideways. */
+export function deskCards(shape: number, typed: readonly number[], low = false) {
+  const spots: Spots = shape < 1 ? TALL : low ? LOW : WIDE;
   const fit = shape < 1 ? 1.08 : Math.min(1, shape / 2.2);
   /** From a place on the screen, as the camera sees it at `t`, to a place in the room. */
   const put = (t: number, far: number, [x, y, wide, lean, turn]: Spot) => {
@@ -67,7 +68,6 @@ export function deskCards(shape: number, typed: readonly number[]) {
   const U = put(2.8, 2.2, spots.ufuqly);
   const small = put(3.4, 2.45, spots.small);
   const P = spots.plan.map((spot) => put(3.4, 2.4, spot));
-  const L = put(3.4, 4.1, [0, spots.line, 1, 0, 0]);
   const B = put(4.1, 1.9, spots.pass);
 
   const out: Flat[] = [];
@@ -85,9 +85,6 @@ export function deskCards(shape: number, typed: readonly number[]) {
 
   return (t: number, s: number): Flat[] => {
     out.length = 0;
-    // the line behind him: the page's own horizon
-    const runs = ease(span(t, 2.3, 2.62));
-    if (runs > 0) out.push({ cut: cut(AT.tick, 216, 16, 24, 24), size: [9 * runs, 0.011], at: L.at, right: L.right, up: L.up, tint: [...LIGHT, 1] });
     // 1. he types; what he types stands beside him
     const asks = Math.min(pop(span(t, 0.1, 0.26)), 1 - ease(span(t, 0.98, 1.1)));
     if (asks > 0) {
@@ -106,8 +103,9 @@ export function deskCards(shape: number, typed: readonly number[]) {
       const beat = Math.max(0, Math.sin(s * 7.3));
       show(AT.typing, { ...T, at: add(T.at, [0, 0, 0.004 * beat]) }, Math.min(pop(span(t, 0.2, 0.32)), 1 - ease(span(t, 0.86, 0.96))) * (1 + 0.05 * beat));
     }
-    // 2. more and more windows; 3. all of them fall below the line
+    // 2. more and more windows; 3. all of them fall
     F.forEach((p, i) => {
+      if (low && i === UNDER_CAPTION) return;
       const k = span(t, 1.02 + 0.098 * i, 1.26 + 0.098 * i);
       const fall = Math.max(0, t - (2.34 + 0.02 * ((i * 5) % 8)));
       if (k <= 0 || fall > 0.5) return;
