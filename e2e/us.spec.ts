@@ -274,6 +274,13 @@ test("a new plan and a calendar choice change the reminders with them", async ({
   expect((await rows("profiles"))[0]).toMatchObject({ email: EMAIL, email_opt_in: true });
 });
 
+test("a student's own session can't write an address: only the emailed link does", async () => {
+  const before = (await rows("profiles"))[0];
+  const { error } = await own().from("profiles").update({ email: "someone-else@example.com", email_opt_in: true }).eq("id", student());
+  expect(error?.code).toBe("42501");
+  expect((await rows("profiles"))[0]).toEqual(before);
+});
+
 test("the daily run: one email a student, never twice, and a failed one is tried again", async ({ page }) => {
   await turnOn(page);
   const at = { db: own(), serverKey };

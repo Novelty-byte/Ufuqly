@@ -1,7 +1,7 @@
 import "server-only";
 import { createServerClient, DEFAULT_COOKIE_OPTIONS } from "@supabase/ssr";
 import { io } from "next/cache";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { accountOf, type Account } from "@/core/google";
 import { serverEnv } from "@/lib/env";
 
@@ -9,14 +9,18 @@ import { serverEnv } from "@/lib/env";
 const WAITING = "ufuqly-google";
 const WAITING_SECONDS = 15 * 60;
 
+/** Session cookies are never sent over plain http. Only a site on this computer has no https. */
+const secure = async () => (await headers()).get("x-forwarded-proto") === "https";
+
 /** A client with the student's own session, so RLS limits it to their rows. Make a new one per request. */
 export async function supabaseServer(whose: "student" | "google" = "student") {
   const waiting = whose === "google";
   const env = serverEnv();
   const store = await cookies();
+  const cookieOptions = waiting ? { name: WAITING, httpOnly: true, secure: true } : { secure: await secure() };
   await io(); // the client reads the clock, so it is only made for a real request, never for a prefetch
   return createServerClient(env.NEXT_PUBLIC_SUPABASE_URL, env.NEXT_PUBLIC_SUPABASE_ANON_KEY, {
-    cookieOptions: waiting ? { name: WAITING, httpOnly: true, secure: true } : undefined,
+    cookieOptions,
     cookies: {
       getAll: () => store.getAll(),
       setAll: (all) => {
@@ -46,7 +50,8 @@ export async function currentAccount(db: Awaited<ReturnType<typeof supabaseServe
  */
 export async function keepSession(): Promise<void> {
   const store = await cookies();
-  for (const { name, value } of store.getAll()) if (value && name.startsWith("sb-")) store.set(name, value, DEFAULT_COOKIE_OPTIONS);
+  const options = { ...DEFAULT_COOKIE_OPTIONS, secure: await secure() };
+  for (const { name, value } of store.getAll()) if (value && name.startsWith("sb-")) store.set(name, value, options);
 }
 
 /** Forgets a Google sign-in that isn't finished. */

@@ -29,6 +29,19 @@ export const messages: Messages = {
     us: "US college ka kharcha",
     settings: "Settings aur aap ka data",
   },
+  lost: {
+    title: "Yeh page maujood nahi hai",
+    text: "Ho sakta hai address mein koi ghalti ho, ya page kahin aur chala gaya ho.",
+    pull: "Plane ko ufuq ke saath saath kheenchein",
+    found: "Yeh raha ufuq, yani horizon. Ufuqly ka naam isi lafz se bana hai.",
+    again: "Dobara urayein",
+    home: "Home page par jayein",
+  },
+  broken: {
+    title: "Yeh page load nahi ho saka",
+    text: "Aap ka save kiya hua sab kuch mehfooz hai. Apna internet check karein aur dobara koshish karein.",
+    again: "Dobara koshish karein",
+  },
   landing: {
     title: "Ufuqly | Scholarships jin ke liye abhi time hai",
     description: "Ufuqly andaza lagata hai ke aap ka board result kab aayega, phir woh scholarships aur competitions plan karta hai jin ke liye abhi time hai. Pakistan ke students ke liye.",

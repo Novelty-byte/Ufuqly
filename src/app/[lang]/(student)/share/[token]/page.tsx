@@ -12,6 +12,7 @@ import { serverEnv } from "@/lib/env";
 import { loadSharedPlan } from "@/lib/plan/data";
 import { Scene } from "@/components/site/scene";
 import { getMessages } from "@/messages/server";
+import { shareImage } from "../../../../root";
 
 // The same preview for every plan: WhatsApp shows it, so it says nothing about the student.
 export async function generateMetadata(): Promise<Metadata> {
@@ -23,7 +24,7 @@ export async function generateMetadata(): Promise<Metadata> {
     description: t.description,
     robots: { index: false },
     referrer: "no-referrer",
-    openGraph: { title, description: t.description, siteName: messages.site.name, type: "website" },
+    openGraph: { title, description: t.description, siteName: messages.site.name, type: "website", images: shareImage },
   };
 }
 

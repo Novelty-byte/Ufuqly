@@ -5,7 +5,7 @@ import { BackToHash } from "@/components/site/back-to-hash";
 import { Messages } from "@/messages/client/provider";
 import { HTML_LANG, LANGS } from "@/messages/lang";
 import { getLang, getMessages } from "@/messages/server";
-import { htmlClass, icons } from "../root";
+import { htmlClass, icons, shareImage } from "../root";
 import "../globals.css";
 
 export { viewport } from "../root";
@@ -15,7 +15,15 @@ export const generateStaticParams = () => LANGS.map((lang) => ({ lang }));
 
 export async function generateMetadata(): Promise<Metadata> {
   const { site } = await getMessages();
-  return { title: site.name, description: site.description, icons, manifest: "/site.webmanifest" };
+  return {
+    metadataBase: new URL("https://www.ufuqly.xyz"),
+    title: site.name,
+    description: site.description,
+    icons,
+    manifest: "/site.webmanifest",
+    openGraph: { siteName: site.name, type: "website", images: shareImage },
+    twitter: { card: "summary_large_image" },
+  };
 }
 
 export default async function RootLayout({ children }: LayoutProps<"/[lang]">) {

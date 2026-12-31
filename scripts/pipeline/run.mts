@@ -101,7 +101,8 @@ async function download(url: string) {
 let lastScrape = 0;
 /**
  * Firecrawl's free plan allows 10 pages a minute and answers 429 past that, so they are spaced out and tried again.
- * Some Pakistani and Korean sites turn its proxies away: then we fetch the page, and Firecrawl only turns it into text.
+ * Some Pakistani and Korean sites turn its proxies away, some with an error page of their own: then we fetch the page,
+ * and Firecrawl only turns it into text.
  */
 async function scrape(url: string, onlyMainContent: boolean): Promise<string> {
   let direct = false;
@@ -116,7 +117,7 @@ async function scrape(url: string, onlyMainContent: boolean): Promise<string> {
       return doc.markdown ?? "";
     } catch (e) {
       const busy = (e as { status?: number }).status === 429;
-      if (e instanceof PageError || attempt === 4 || (direct && !busy)) throw e;
+      if (attempt === 4 || (direct && !busy)) throw e;
       if (busy) await new Promise((r) => setTimeout(r, 30_000));
       else direct = true;
     }

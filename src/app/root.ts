@@ -16,6 +16,9 @@ export const icons: Metadata["icons"] = {
   apple: "/apple-touch-icon.png",
 };
 
+/** What WhatsApp and others show beside a link to us: a still of the landing page. A page with its own `openGraph` has to name it again. */
+export const shareImage = { url: "/share.jpg", width: 1200, height: 630, alt: "Ufuqly" };
+
 export const viewport: Viewport = {
   themeColor: "#0e1530",
   // The phone keyboard shrinks the page, so the chat window (sized in dvh) stays above it.

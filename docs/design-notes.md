@@ -434,3 +434,18 @@ stairs and flies off (`src/components/landing/story/`).
   CC0 models from Poly Haven (by Yann Kervran, Kuutti Siitonen, Ethan Place, PierreB3D, Serhii Khromov, James Ray Cock and
   Rico Cilliers), repainted in our colours. His body began as Blender's CC0 base mesh; his hair, clothes and luggage, the
   rooms, the airport and the plane are ours.
+
+## 12. The page that doesn't exist (31 Dec 2026)
+
+- **The idea:** a 404 cut along the horizon like the logo, but its halves have slipped. The visitor pulls the plane along the
+  line: each digit closes as the plane passes, night turns to day, and a sun comes up inside the 0. At the end the plane takes
+  off, and one line says where the name comes from: "ufuq" is the horizon.
+- **How it works** (`src/components/lost`): the plane is an ordinary slider with nothing drawn on it, so a mouse, a finger and
+  the arrow keys all work, and a screen reader says how far along it is. One number, `--p`, drives everything in `lost.css`.
+  With reduced motion everything stands where it belongs at once and nothing flies.
+- **Loading:** Next sends `not-found.tsx` along with every page, so the scene is a download of its own that only a lost
+  visitor makes. The words are in the first HTML. That's why `not-here/page.tsx` draws the page itself and doesn't call
+  `notFound()`; the answer is then a 200 with `noindex`.
+- **The plane** (`plane.webp`) is cut from the flight's own first sheet (section 10), the cloud is the flight's too.
+- **A page that broke** (`error.tsx`) stays plain on purpose: it has to work when a download failed.
+- **Shared links** show `public/share.jpg`: the real hero at 1200x630 without its buttons.

@@ -13,6 +13,7 @@ import { Story } from "@/components/landing/story/story";
 import { SiteHeader } from "@/components/site/site-header";
 import "@/components/landing/landing.css";
 import { getMessages } from "@/messages/server";
+import { shareImage } from "../root";
 
 export async function generateMetadata(): Promise<Metadata> {
   const messages = await getMessages();
@@ -20,7 +21,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     title: t.title,
     description: t.description,
-    openGraph: { title: t.title, description: t.description, siteName: messages.site.name, type: "website" },
+    openGraph: { title: t.title, description: t.description, siteName: messages.site.name, type: "website", images: shareImage },
   };
 }
 

@@ -29,6 +29,21 @@ export const messages = {
     us: "US college costs",
     settings: "Settings and your data",
   },
+  // An address with no page: the 404 (src/components/lost).
+  lost: {
+    title: "This page doesn't exist",
+    text: "The address may have a mistake in it, or the page may have moved.",
+    pull: "Pull the plane along the horizon",
+    found: "There it is, the horizon. In Urdu it's “ufuq”, and that's where our name comes from.",
+    again: "Fly again",
+    home: "Go to the home page",
+  },
+  // A page that broke.
+  broken: {
+    title: "This page couldn't load",
+    text: "Nothing you saved is lost. Check your internet and try again.",
+    again: "Try again",
+  },
   landing: {
     title: "Ufuqly | Scholarships you can still make",
     description: "Ufuqly works out when your board result will arrive, then plans the scholarships and competitions you can still make. For students in Pakistan.",

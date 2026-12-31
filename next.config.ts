@@ -3,6 +3,8 @@ import type { NextConfig } from "next";
 // The student pages are built once per language, under app/[lang]. The `lang` cookie picks one; the address
 // stays the same. These are routing rules, so a visit runs no code of ours.
 const STUDENT_PAGES = ["/", "/start", "/example/:path*", "/plan/:path*", "/s/:path*", "/us/:path*", "/c/:path*", "/saved", "/share/:path*", "/settings", "/compete", "/check", "/privacy", "/terms"];
+// Every address that no page has goes to our own 404 page. The student pages above are already under /en or /ur by then.
+const NO_PAGE = "/:path((?!(?:en|ur|admin|api|auth|_next)(?:/|$)).+)";
 const to = (lang: string, source: string) => `/${lang}${source === "/" ? "" : source}`;
 
 const nextConfig: NextConfig = {
@@ -19,7 +21,10 @@ const nextConfig: NextConfig = {
       ...STUDENT_PAGES.map((source) => ({ source, has: [{ type: "cookie" as const, key: "lang", value: "ur" }], destination: to("ur", source) })),
       ...STUDENT_PAGES.map((source) => ({ source, destination: to("en", source) })),
     ],
-    afterFiles: [],
+    afterFiles: [
+      { source: NO_PAGE, has: [{ type: "cookie" as const, key: "lang", value: "ur" }], destination: "/ur/not-here" },
+      { source: NO_PAGE, destination: "/en/not-here" },
+    ],
     fallback: [],
   }),
   /* config options here */

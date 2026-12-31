@@ -1,0 +1,204 @@
+/* The page that doesn't exist (horizon.tsx, docs/design-notes.md section 12). --p is how far along the plane is, 0 to 1. */
+@property --p {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+.lost {
+  --line: 60%; /* the horizon */
+  --size: min(44vw, 21rem, 40dvh); /* the digits */
+  --plane: clamp(9rem, 25vw, 19rem);
+  --x: calc(var(--p) * (100cqw - var(--plane)));
+  container-type: inline-size;
+  position: relative;
+  height: clamp(20rem, 56dvh, 34rem);
+  overflow: clip;
+  color: #f3f7fa;
+  transition: --p 240ms var(--ease-out-soft); /* the plane has some weight: it follows the hand a little late */
+}
+.lost[data-again] {
+  transition-duration: 900ms;
+}
+.lost > * {
+  position: absolute;
+}
+.lost-sky {
+  inset: 0 0 auto;
+  height: var(--line);
+  overflow: clip;
+  background: linear-gradient(var(--sky), #1b3560);
+}
+.lost-sea {
+  inset: var(--line) 0 0;
+  background: linear-gradient(var(--sea), #08202f);
+}
+.lost-day {
+  position: absolute;
+  inset: 0;
+  opacity: var(--p);
+}
+.lost-sky > .lost-day {
+  background: linear-gradient(#1d4a7c, #2f7fae);
+}
+.lost-sea > .lost-day {
+  background: linear-gradient(#15486a, var(--sea));
+}
+/* it comes up inside the 0 */
+.lost-sun {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  width: calc(var(--size) * 0.3);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #7fd3f0;
+  translate: -50% calc(100% - 62% * clamp(0, (var(--p) - 0.3) * 1.6, 1));
+}
+.lost-cloud {
+  position: absolute;
+  width: calc(clamp(7rem, 17vw, 15rem) * var(--size));
+  max-width: none;
+  opacity: calc(0.12 + 0.8 * var(--p));
+  translate: calc(var(--p) * var(--drift) * -1cqw);
+}
+/* the logo's cut: the upper halves in white, the lower ones a little further down in horizon blue */
+.lost-code {
+  top: calc(var(--line) - var(--size) * 0.56);
+  left: 50%;
+  display: flex;
+  gap: 0.03em;
+  translate: -50%;
+  font: 600 var(--size) / 1 var(--font-display);
+  letter-spacing: -0.02em;
+  user-select: none;
+}
+.lost-code > span {
+  display: grid;
+  --off: clamp(0, (var(--closed) - var(--p)) * 6, 1);
+}
+.lost-code > span > span {
+  grid-area: 1 / 1;
+  clip-path: inset(0 -1em 45.5% -1em);
+  translate: calc(var(--off) * -0.11em);
+}
+.lost-code > span > span + span {
+  clip-path: inset(54.5% -1em -1em -1em);
+  color: var(--horizon);
+  translate: calc(var(--off) * 0.11em) 0.03em;
+}
+/* the way ahead, and the horizon the plane leaves behind it */
+.lost-line,
+.lost-trail {
+  top: var(--line);
+  width: 100%;
+  height: 1px;
+  background: repeating-linear-gradient(90deg, rgb(243 247 250 / 45%) 0 0.5rem, transparent 0.5rem 1.125rem);
+}
+.lost-trail {
+  height: 3px;
+  margin-top: -1px;
+  background: #f3f7fa;
+  translate: calc(var(--x) + var(--plane) * 0.072 - 100%); /* it ends at the tail */
+}
+.lost-plane {
+  --h: calc(var(--plane) * 0.3952);
+  top: calc(var(--line) - var(--h) * 0.5914); /* the tail's end is on the line */
+  width: var(--plane);
+  pointer-events: none;
+  translate: var(--x);
+  animation: lost-arrive 1.1s 0.25s var(--ease-out-soft) backwards;
+}
+[data-again] > .lost-plane {
+  animation-delay: 0.9s; /* once the night is back */
+}
+.lost-plane > img {
+  width: 100%;
+  height: auto;
+}
+@keyframes lost-arrive {
+  from {
+    opacity: 0;
+    transform: translateX(-120%);
+  }
+  1% {
+    opacity: 1;
+  }
+}
+/* the whole horizon is there, so the plane takes off */
+.lost[data-found] > .lost-trail {
+  translate: 0;
+  transition: translate 700ms var(--ease-out-soft);
+}
+.lost[data-found] .lost-plane > img {
+  transform: translate(70cqw, -45cqw) rotate(-24deg);
+  transition: transform 1.8s 200ms cubic-bezier(0.6, 0, 0.85, 0.6);
+}
+.lost-slider {
+  top: calc(var(--line) - var(--plane) * 0.2337);
+  left: 0;
+  width: 100%;
+  height: calc(var(--plane) * 0.3952);
+  margin: 0;
+  appearance: none;
+  background: none;
+  outline: none;
+  cursor: grab;
+  touch-action: pan-y; /* a finger moving up or down still scrolls the page */
+}
+.lost-slider:active {
+  cursor: grabbing;
+}
+.lost-slider::-webkit-slider-thumb {
+  appearance: none;
+  width: var(--plane);
+  height: calc(var(--plane) * 0.3952);
+}
+.lost-slider::-moz-range-thumb {
+  width: var(--plane);
+  height: calc(var(--plane) * 0.3952);
+  border: 0;
+  background: none;
+}
+.lost-slider:focus-visible + .lost-plane {
+  border-radius: 0.75rem;
+  outline: 2px solid #7fd3f0;
+  outline-offset: 2px;
+}
+.lost-words {
+  inset: auto 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 1rem;
+  min-height: 4.5rem;
+  max-width: 64rem;
+  margin-inline: auto;
+  padding: 0.75rem 1.5rem;
+  pointer-events: none;
+}
+.lost-words > button {
+  min-height: 2.75rem;
+  padding-inline: 1.125rem;
+  border: 1px solid rgb(243 247 250 / 60%);
+  border-radius: 0.75rem;
+  font-weight: 500;
+  cursor: pointer;
+  pointer-events: auto;
+  transition: background-color var(--motion-fast);
+}
+.lost-words > button:hover {
+  background: rgb(243 247 250 / 14%);
+}
+.lost-words > button:focus-visible {
+  outline: 2px solid #7fd3f0;
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .lost,
+  .lost *,
+  .lost[data-found] .lost-plane > img {
+    animation: none;
+    transition: none;
+  }
+}
