@@ -88,7 +88,7 @@ test("with reduced motion nothing moves by itself, and the scene still works", a
 
 test("a page that broke says so, and Try again brings it back", async ({ page }) => {
   let down = true;
-  await page.route("**/_next/static/chunks/*.js*", async (route) => {
+  await page.route(/\/_next\/static\/.*\.js/, async (route) => {
     const response = await route.fetch();
     return down && (await response.text()).includes("lost-slider") ? route.abort() : route.fulfill({ response });
   });
